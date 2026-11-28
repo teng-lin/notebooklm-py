@@ -74,7 +74,8 @@
       "source_ids": [],
       "last_modified_at": null,
       "etag": null,
-      "user_state": null
+      "user_state": null,
+      "producer_notes": null
     },
     {
       "id": "SCRUBBED_ARTIFACT_002",
@@ -93,7 +94,8 @@
       "source_ids": [],
       "last_modified_at": null,
       "etag": null,
-      "user_state": null
+      "user_state": null,
+      "producer_notes": null
     }
   ]
 }

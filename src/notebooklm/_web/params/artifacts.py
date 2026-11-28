@@ -251,6 +251,24 @@ def build_retry_artifact_params(artifact_id: str) -> list[Any]:
     return [_artifact_client_options(), artifact_id]
 
 
+def build_proceed_producer_notes_params(artifact_id: str, feedback: str | None) -> list[Any]:
+    """Build ``PROCEED_PRODUCER_NOTES`` params (resume after producer-notes review).
+
+    Observed (web UI, 2026-11-28) with feedback:
+    ``[client_options, artifact_id, None, [[feedback]]]``. The no-feedback form is
+    inferred: the feedback slot is sent as ``None`` (the UI's "Proceed" with an
+    empty box was not captured separately). The web UI sent a wider
+    capability list in ``client_options`` (``[[1, 25, 4, 8, 10, 14, 2, 3, 6]]``);
+    this uses the library's shared Studio envelope, as ``RETRY_ARTIFACT`` does.
+    """
+    return [
+        _artifact_client_options(),
+        artifact_id,
+        None,
+        [[feedback]] if feedback else None,
+    ]
+
+
 def build_data_table_artifact_params(
     notebook_id: str,
     source_ids: list[str],

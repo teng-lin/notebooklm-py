@@ -24,7 +24,7 @@ from ...exceptions import UnknownRPCMethodError
 from ...rpc import RPCMethod, safe_index
 
 if TYPE_CHECKING:
-    from ..._types.artifacts import Artifact
+    from ..._types.artifacts import Artifact, ProducerNotes
 
 __all__ = [
     "MIND_MAP_LEAF_ABSENT",
@@ -36,6 +36,7 @@ __all__ = [
     "extract_interactive_tree_leaf",
     "unwrap_artifact_rows",
     "unwrap_mind_map_generation_leaf",
+    "wrap_single_artifact_row",
 ]
 
 _INTERACTIVE_TREE_LEAF_POS = 3
@@ -76,6 +77,7 @@ def decode_artifact(cls: type[Artifact], data: list[Any]) -> Artifact:
         last_modified_at=row.last_modified_at,
         etag=row.etag,
         user_state=row.user_state,
+        producer_notes=row.producer_notes,
     )
 
 
@@ -260,6 +262,19 @@ def unwrap_artifact_rows(result: list[Any], *, method_id: str, source: str) -> l
 MIND_MAP_LEAF_ABSENT: Any = object()
 
 
+def wrap_single_artifact_row(result: Any) -> Any:
+    """Return ``result`` in the ``[row]`` envelope single-artifact replies use.
+
+    ``RETRY_ARTIFACT`` answers ``[row]``; ``PROCEED_PRODUCER_NOTES`` was captured
+    as "the artifact row" without the envelope being pinned. A bare row
+    (string id at slot 0) is wrapped so both decode through the same
+    ``_parse_generation_result`` path; anything else is returned unchanged.
+    """
+    if isinstance(result, list) and result and isinstance(result[0], str):
+        return [result]
+    return result
+
+
 def unwrap_mind_map_generation_leaf(result: Any, *, method_id: str, source: str) -> Any:
     """Return the JSON leaf at ``result[0][0]`` of a ``GENERATE_MIND_MAP`` reply.
 
@@ -377,6 +392,12 @@ class ArtifactRow:
     _ARTIFACT_USER_STATE_POS: ClassVar[int] = 17
     _DATA_TABLE_PAYLOAD_POS: ClassVar[int] = 18
     _ETAG_POS: ClassVar[int] = 21
+    # Video Overview "Review producer notes" (web UI capture 2026-11-28; see
+    # docs/android/producer-notes-evidence.md). While the row is PENDING_REVIEW,
+    # ``data[30]`` is ``[[[summary], [beat], ...]]`` and ``data[31]`` wraps the
+    # outline card JSON string. Both are null once the caller proceeds.
+    _PRODUCER_NOTES_POS: ClassVar[int] = 30
+    _PRODUCER_NOTES_CARD_POS: ClassVar[int] = 31
 
     # Per-type location of the user's generation prompt: the top-level block
     # index that holds the artifact's content, followed by the sub-path to the
@@ -1173,6 +1194,44 @@ class ArtifactRow:
             source="ArtifactRow.generation_prompt",
         )
         return value if isinstance(value, str) else None
+
+    @staticmethod
+    def _first_string(value: Any) -> str | None:
+        """Descend through leading list wrappers to the first string leaf."""
+        while isinstance(value, list) and value:
+            value = value[0]
+        return value if isinstance(value, str) else None
+
+    @property
+    def producer_notes(self) -> ProducerNotes | None:
+        """Draft producer notes at ``data[30]`` / ``data[31]``, or ``None``.
+
+        ``data[30][0]`` is a list of single-string entries: the first is a
+        one-line summary of the visual treatment, the rest are the narrative
+        beats. ``data[31]`` wraps the raw outline-card JSON string. Absent,
+        null, or unrecognised shapes return ``None`` (an optional enrichment,
+        like :attr:`generation_prompt`, must never break a listing).
+        """
+        entries: list[str] = []
+        if len(self._raw) > self._PRODUCER_NOTES_POS:
+            block = self._raw[self._PRODUCER_NOTES_POS]
+            if isinstance(block, list) and block and isinstance(block[0], list):
+                for entry in block[0]:
+                    text = self._first_string(entry)
+                    if text is not None:
+                        entries.append(text)
+        card_json = None
+        if len(self._raw) > self._PRODUCER_NOTES_CARD_POS:
+            card_json = self._first_string(self._raw[self._PRODUCER_NOTES_CARD_POS])
+        if not entries and card_json is None:
+            return None
+        from ..._types.artifacts import ProducerNotes
+
+        return ProducerNotes(
+            summary=entries[0] if entries else None,
+            beats=tuple(entries[1:]),
+            card_json=card_json,
+        )
 
     def artifact_url(
         self,

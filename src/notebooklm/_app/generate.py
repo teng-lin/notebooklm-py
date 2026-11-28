@@ -130,6 +130,8 @@ def _build_call_kwargs(request: GenerationRequest, *, sources: list[str] | None)
         _set_optional(base, "style_prompt", request.style_prompt)
         base["video_format"] = request.video_format
         base["video_style"] = request.video_style
+        if request.review_notes:
+            base["review_notes"] = True
     elif isinstance(request, CinematicVideoGenerationRequest):
         _set_optional(base, "language", request.language)
         _set_optional(base, "instructions", request.instructions)

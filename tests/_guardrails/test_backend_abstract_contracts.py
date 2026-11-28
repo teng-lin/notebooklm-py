@@ -55,6 +55,7 @@ BASE_ABSTRACT_CONTRACTS: tuple[_AbstractContract, ...] = (
                 "_send_copy",
                 "_send_create_artifact",
                 "_send_export",
+                "_send_proceed_producer_notes",
                 "delete",
                 "_download_with_legacy_prefetch",
                 "prepare_downloads",
@@ -75,6 +76,7 @@ BASE_ABSTRACT_CONTRACTS: tuple[_AbstractContract, ...] = (
                 "_send_copy",
                 "_send_create_artifact",
                 "_send_export",
+                "_send_proceed_producer_notes",
             }
         ),
     ),
@@ -556,6 +558,7 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
         "get",
         "get_customization_choices",
         "get_or_none",
+        "get_producer_notes",
         "lookup",
         "list_audio",
         "list_data_tables",
@@ -566,6 +569,7 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
         "list_slide_decks",
         "list_video",
         "poll_status",
+        "proceed_producer_notes",
         "wait_for_completion",
     }
     web_overrides = ArtifactsAPI.__abstractmethods__ - {
@@ -574,6 +578,7 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
         "_send_copy",
         "_send_create_artifact",
         "_send_export",
+        "_send_proceed_producer_notes",
         "_read_customization_choices",
     }
 
@@ -774,6 +779,7 @@ def test_artifact_shared_workflows_call_only_their_single_wire_hook() -> None:
     expected = {
         "_copy_in_scope": {"_send_copy"},
         "export": {"_send_export"},
+        "proceed_producer_notes": {"_send_proceed_producer_notes"},
     }
     for method_name, expected_hooks in expected.items():
         method = next(

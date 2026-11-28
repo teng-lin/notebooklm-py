@@ -56,6 +56,7 @@ from ..exceptions import (
     AuthError,
     DecodingError,
     RPCError,
+    UnsupportedOperationError,
     ValidationError,
 )
 from ..outcomes import CommitState
@@ -388,6 +389,12 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
                 (*cap.limitations, "question_types: the Android server ignores it; raises"),
             )
             if cap.family == "quiz"
+            else ArtifactCreationCapability(
+                cap.family,
+                tuple(o for o in cap.supported_options if o != "review_notes"),
+                (*cap.limitations, "review_notes: Web-only (no Android capture); raises"),
+            )
+            if cap.family == "video"
             else cap
             for cap in super().creation_capabilities
         )
@@ -399,6 +406,13 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
         self,
         creation: NormalizedArtifactCreationRequest,
     ) -> GenerationStatus:
+        if isinstance(creation, NormalizedVideo) and creation.review_notes:
+            # Producer-notes review is only evidenced on the Web front door
+            # (docs/android/producer-notes-evidence.md); fail loud rather than silently
+            # generating the video without the review pause.
+            raise UnsupportedOperationError(
+                "review_notes is not supported on the Android backend"
+            )
         notebook_id = creation.notebook_id
         source_ids = list(creation.source_ids)
         if isinstance(creation, NormalizedAudio):
@@ -562,6 +576,18 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
             task_id=artifact.id,
             status=_status_from_code(artifact.status),
             url=artifact.url,
+        )
+
+    async def _send_proceed_producer_notes(
+        self,
+        notebook_id: str,
+        artifact_id: str,
+        feedback: str | None,
+    ) -> GenerationStatus:
+        """Raise ``UnsupportedOperationError``: producer-notes review is Web-only."""
+        del notebook_id, artifact_id, feedback
+        raise UnsupportedOperationError(
+            "proceed_producer_notes is not supported on the Android backend"
         )
 
     async def retry_failed(self, notebook_id: str, artifact_id: str) -> GenerationStatus:

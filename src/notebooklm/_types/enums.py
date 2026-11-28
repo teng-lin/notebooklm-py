@@ -162,13 +162,13 @@ class ArtifactStatus(int, Enum):
     FAILED = 4  # Generation failed
     SUGGESTED = 5  # A suggestion, not a real artifact; LIST_ARTIFACTS filters these out
     # Backend spelling is ARTIFACT_PENDING_REVIEW (no ``ARTIFACT_STATUS_``
-    # prefix). Semantics are UNCONFIRMED: the member exists in the backend enum
-    # dump but has never been observed on this transport (0 of 42 live
-    # artifacts, 0 of 301 recorded rows). It is modeled so a caller can *detect*
-    # it distinctly instead of having it collapse into "unknown" — do not infer
-    # a workflow from the name. Despite the shared prefix it is UNRELATED to
-    # PENDING above; the collision is the backend's own spelling, kept so the
-    # member stays greppable against the recovered dump.
+    # prefix). Observed on the web transport (UI capture 2026-11-28) as the
+    # pause of a Video Overview created with "Review producer notes" on: the
+    # row carries the draft notes at [30]/[31] until the caller proceeds
+    # (``artifacts.proceed_producer_notes``), which moves it back to
+    # PROCESSING. No other producer is known. Despite the shared prefix it is
+    # UNRELATED to PENDING above; the collision is the backend's own spelling,
+    # kept so the member stays greppable against the recovered dump.
     PENDING_REVIEW = 6
     SCHEDULED = 7  # ARTIFACT_STATUS_SCHEDULED — deferred generation
 

@@ -175,6 +175,37 @@ def _extract_artifact_url(data: list[Any], artifact_type: int | None) -> str | N
     return ArtifactRow(data).artifact_url(artifact_type, suppress_drift=True)
 
 
+@dataclass(frozen=True)
+class ProducerNotes:
+    """Draft "producer notes" a Video Overview pauses on for review.
+
+    Produced when a video is generated with ``review_notes=True`` (the web UI
+    "Review producer notes" toggle). While the artifact sits in
+    ``ARTIFACT_PENDING_REVIEW`` (status code 6) the listing row carries the
+    notes; :meth:`ArtifactsAPI.proceed_producer_notes` resumes generation,
+    optionally with feedback, after which the server clears them.
+
+    Attributes:
+        summary: One-line description of the planned visual treatment (the
+            first notes entry), or ``None`` when absent.
+        beats: The planned narrative beats in order. Entries may contain
+            Markdown bold (``**Title**: ...``) exactly as the server wrote them.
+        card_json: The raw JSON string of the web UI's outline card
+            (``CoOutlinerCard``: title, description, items, feedback flags), kept
+            verbatim for callers that want the UI's own structure. ``None`` when
+            absent. Its schema is undocumented and may change.
+    """
+
+    summary: str | None = None
+    beats: tuple[str, ...] = ()
+    card_json: str | None = None
+
+    @property
+    def items(self) -> tuple[str, ...]:
+        """Every notes entry in order: the summary (when present) then the beats."""
+        return ((self.summary,) if self.summary is not None else ()) + self.beats
+
+
 @dataclass
 class Artifact:
     """Represents a NotebookLM artifact (studio content).
@@ -235,6 +266,9 @@ class Artifact:
     etag: str | None = None
     #: Per-user audio resume or flashcard study state.
     user_state: ArtifactUserState | None = None
+    #: Draft producer notes awaiting review (Video Overviews generated with
+    #: ``review_notes=True`` while status is ``pending_review``), else ``None``.
+    producer_notes: ProducerNotes | None = None
 
     @property
     def kind(self) -> ArtifactType:
@@ -339,6 +373,16 @@ class Artifact:
     def is_failed(self) -> bool:
         """Check if artifact generation failed (status=FAILED)."""
         return self.status == ArtifactStatus.FAILED
+
+    @property
+    def is_pending_review(self) -> bool:
+        """Check if generation is paused awaiting producer-notes review (code 6).
+
+        Observed for Video Overviews generated with ``review_notes=True``; the
+        draft notes are on :attr:`producer_notes`. Resume with
+        :meth:`ArtifactsAPI.proceed_producer_notes`.
+        """
+        return self.status == ArtifactStatus.PENDING_REVIEW
 
     @property
     def status_str(self) -> str:
@@ -523,8 +567,13 @@ class GenerationState(str, Enum):
     # PENDING_REVIEW mirrors backend ``ARTIFACT_PENDING_REVIEW`` and is NOT
     # related to PENDING above despite the shared prefix — that collision comes
     # from the backend's own spelling, which we keep so the member stays
-    # greppable against the recovered enum dump. Semantics unconfirmed; see
-    # :class:`~notebooklm.rpc.types.ArtifactStatus`.
+    # greppable against the recovered enum dump. Observed (web UI capture
+    # 2026-11-28) as the pause a Video Overview generated with
+    # ``review_notes=True`` sits in while its producer notes await review; it
+    # stays non-terminal because generation resumes after
+    # ``proceed_producer_notes``. The poll loop nevertheless *returns* on it
+    # (see ``ArtifactPollingService._run_poll_loop``) since nothing changes
+    # until the caller acts.
     PENDING_REVIEW = "pending_review"
     SCHEDULED = "scheduled"
     # Legacy client-synthesized outcome; retained for compatibility, no longer emitted.
@@ -668,6 +717,17 @@ class GenerationStatus:
     def is_scheduled(self) -> bool:
         """Check if generation is deferred until a server-selected time."""
         return self.status == "scheduled"
+
+    @property
+    def is_pending_review(self) -> bool:
+        """Check if generation is paused awaiting producer-notes review.
+
+        Not terminal (generation resumes after
+        :meth:`ArtifactsAPI.proceed_producer_notes`), but
+        ``wait_for_completion`` returns on it because nothing will change until
+        the caller acts.
+        """
+        return self.status == "pending_review"
 
     @property
     def is_not_found(self) -> bool:

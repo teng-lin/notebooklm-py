@@ -286,6 +286,15 @@ class WebArtifactsAPI(RequestPolicyOwner, ArtifactsAPI):
         """
         return await self._generation.retry_failed(notebook_id, artifact_id)
 
+    async def _send_proceed_producer_notes(
+        self,
+        notebook_id: str,
+        artifact_id: str,
+        feedback: str | None,
+    ) -> GenerationStatus:
+        """Send ``PROCEED_PRODUCER_NOTES`` (``hRBcub``) for one paused video."""
+        return await self._generation.proceed_producer_notes(notebook_id, artifact_id, feedback)
+
     async def generate_mind_map(
         self,
         notebook_id: str,

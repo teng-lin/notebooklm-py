@@ -320,7 +320,9 @@ def test_generation_outcome_terminality_agrees_with_the_enum():
         outcome = generation_outcome_from_status(
             GenerationStatus(task_id="t", status=state), "audio"
         )
-        assert (outcome.status not in {"pending", "scheduled"}) == state.is_terminal, state
+        assert (
+            outcome.status not in {"pending", "scheduled", "pending_review"}
+        ) == state.is_terminal, state
 
 
 def test_rare_backend_states_are_distinguishable_from_unknown():
@@ -541,3 +543,15 @@ def test_scheduled_artifact_and_generation_are_distinct_from_pending():
     assert artifact.is_scheduled and not artifact.is_pending and not artifact.is_processing
     assert status.is_scheduled and not status.is_pending and not status.is_in_progress
     assert not status.is_terminal
+
+
+def test_pending_review_is_non_terminal_but_maps_to_its_own_outcome():
+    """Producer-notes review pauses: not terminal, not a failure, not "pending"."""
+    from notebooklm._app.generate_retry import generation_outcome_from_status
+
+    status = GenerationStatus(task_id="t", status=GenerationState.PENDING_REVIEW)
+    assert status.is_pending_review
+    assert not status.is_terminal
+    outcome = generation_outcome_from_status(status, "video")
+    assert outcome.status == "pending_review"
+    assert outcome.task_id == "t"

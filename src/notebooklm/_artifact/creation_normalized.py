@@ -35,6 +35,7 @@ class NormalizedVideo(_NormalizedCreation):
     style_code: int
     style_prompt: str | None
     later: bool = False
+    review_notes: bool = False
 
 
 @dataclass(frozen=True)

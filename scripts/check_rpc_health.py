@@ -106,7 +106,10 @@ from notebooklm._url_utils import is_notebooklm_unavailable_redirect
 from notebooklm._web.params.artifacts import (
     build_customization_choices_params as _build_customization_choices_params,
 )
-from notebooklm._web.params.artifacts import build_retry_artifact_params
+from notebooklm._web.params.artifacts import (
+    build_proceed_producer_notes_params,
+    build_retry_artifact_params,
+)
 from notebooklm._web.params.chat_stream import build_streaming_chat_request
 from notebooklm._web.params.notebooks import (
     build_create_notebook_params,
@@ -857,6 +860,12 @@ def get_test_params(method: RPCMethod, notebook_id: str | None) -> list[Any] | N
         # actual retry is kicked off) that still echoes the method ID in the
         # error response — same posture as REVISE_SLIDE/RENAME_ARTIFACT above.
         return build_retry_artifact_params("placeholder_artifact_id")
+
+    if method == RPCMethod.PROCEED_PRODUCER_NOTES:
+        # Params: [options, artifact_id, None, None]. The placeholder artifact_id
+        # matches no paused video, so nothing is resumed; the error response
+        # still echoes the method ID (same posture as RETRY_ARTIFACT above).
+        return build_proceed_producer_notes_params("placeholder_artifact_id", None)
 
     # Research operations (read-only - poll/import only)
     if method == RPCMethod.POLL_RESEARCH:

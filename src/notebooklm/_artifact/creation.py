@@ -49,6 +49,10 @@ class VideoCreationRequest(_CreationRequest):
     video_style: VideoStyle | None
     style_prompt: str | None
     later: bool = False
+    #: Ask the server to pause after drafting "producer notes" for review
+    #: (web UI "Review producer notes"); proceed with
+    #: :meth:`ArtifactsAPI.proceed_producer_notes`.
+    review_notes: bool = False
 
 
 @dataclass(frozen=True)

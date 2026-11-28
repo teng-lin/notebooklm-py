@@ -23,7 +23,9 @@
       "get",
       "get-prompt",
       "list",
+      "notes",
       "poll",
+      "proceed",
       "rename",
       "retry",
       "suggestions",
@@ -179,7 +181,9 @@
         "get",
         "get-prompt",
         "list",
+        "notes",
         "poll",
+        "proceed",
         "rename",
         "retry",
         "suggestions",
@@ -684,6 +688,58 @@
       ],
       "short_help": "List artifacts in a notebook."
     },
+    "artifact notes": {
+      "class": "Command",
+      "params": [
+        {
+          "kind": "argument",
+          "name": "artifact_id",
+          "nargs": 1,
+          "required": true,
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": null,
+          "envvar": "NOTEBOOKLM_NOTEBOOK",
+          "has_custom_shell_complete": true,
+          "help": "Notebook ID (uses current if not set). Supports partial IDs.",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "notebook_id",
+          "opts": [
+            "-n",
+            "--notebook"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Output as JSON",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "json_output",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "short_help": "Show the producer notes of a video paused..."
+    },
     "artifact poll": {
       "class": "Command",
       "params": [
@@ -735,6 +791,151 @@
         }
       ],
       "short_help": "Single non-blocking generation status check."
+    },
+    "artifact proceed": {
+      "class": "Command",
+      "params": [
+        {
+          "kind": "argument",
+          "name": "artifact_id",
+          "nargs": 1,
+          "required": true,
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": null,
+          "envvar": "NOTEBOOKLM_NOTEBOOK",
+          "has_custom_shell_complete": true,
+          "help": "Notebook ID (uses current if not set). Supports partial IDs.",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "notebook_id",
+          "opts": [
+            "-n",
+            "--notebook"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": null,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Feedback applied while the video is produced",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "feedback",
+          "opts": [
+            "--feedback"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": null,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Read the feedback from a file (or '-' for stdin)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "feedback_file",
+          "opts": [
+            "--feedback-file"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "prompt_file"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Block until the video finishes",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "wait",
+          "opts": [
+            "--wait"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": 1800,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Maximum seconds to wait (default: 1800)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "timeout",
+          "opts": [
+            "--timeout"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "default": 2,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Seconds between status checks (default: 2)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "interval",
+          "opts": [
+            "--interval"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "clamp": false,
+            "max": null,
+            "min": 1,
+            "name": "integer range"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Output as JSON",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "json_output",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "short_help": "Resume a video paused for producer-notes..."
     },
     "artifact rename": {
       "class": "Command",
@@ -4846,6 +5047,24 @@
           }
         },
         {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Pause for producer-notes review before rendering (web UI 'Review producer notes'). Then use 'artifact notes' and 'artifact proceed'. Not for cinematic.",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "review_notes",
+          "opts": [
+            "--review-notes"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
           "default": null,
           "envvar": null,
           "has_custom_shell_complete": false,
@@ -6965,6 +7184,24 @@
           "secondary_opts": [],
           "type": {
             "name": "text"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Pause for producer-notes review before rendering (web UI 'Review producer notes'). Then use 'artifact notes' and 'artifact proceed'. Not for cinematic.",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "review_notes",
+          "opts": [
+            "--review-notes"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
           }
         },
         {

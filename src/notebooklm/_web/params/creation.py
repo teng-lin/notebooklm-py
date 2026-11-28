@@ -12,6 +12,12 @@ from ...rpc import nest_source_ids
 from .artifacts import _artifact_client_options
 
 
+#: ``params`` index of the producer-notes review flag (``[1]``).
+_REVIEW_NOTES_SLOT = 5
+#: ``params`` index of the deferred-generation flag (``[True]``).
+_DEFERRED_GENERATION_SLOT = 6
+
+
 def _image_option(request: n.NormalizedQuiz | n.NormalizedFlashcards) -> list[Any] | None:
     """``image_option { disabled_source_images }`` or ``None`` when not requested."""
     if request.disabled_source_images is None:
@@ -153,6 +159,15 @@ def encode_creation(request: n.NormalizedArtifactCreationRequest) -> tuple[list[
     descriptor.extend([None] * (slot - len(descriptor)))
     descriptor.append(config)
     params: list[Any] = [_artifact_client_options(), request.notebook_id, descriptor]
+    # Optional trailing CreateArtifactRequest slots, keyed by params index.
+    trailing: dict[int, Any] = {}
+    if isinstance(request, n.NormalizedVideo) and request.review_notes:
+        # Web UI "Review producer notes" toggle (capture 2026-11-28): the
+        # request carried ``[opts, nb, descriptor, None, None, [1]]``. Only
+        # review-alone was observed; composing it with ``later`` (slot 6) is
+        # inferred from the two independent captures.
+        # See docs/android/producer-notes-evidence.md.
+        trailing[_REVIEW_NOTES_SLOT] = [1]
     if (
         isinstance(
             request,
@@ -170,5 +185,9 @@ def encode_creation(request: n.NormalizedArtifactCreationRequest) -> tuple[list[
     ):
         # CreateArtifactRequest #7 wraps the deferred-generation bool at #1.
         # See docs/android/deferred-audio-generation-evidence.md.
-        params.extend([None, None, None, [True]])
+        trailing[_DEFERRED_GENERATION_SLOT] = [True]
+    if trailing:
+        params.extend([None] * (max(trailing) + 1 - len(params)))
+        for slot, value in trailing.items():
+            params[slot] = value
     return params, label

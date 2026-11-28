@@ -1076,6 +1076,22 @@ UNMAPPED: tuple[Unmapped, ...] = (
     # NOTE: _META_GOOGLE_DOCS_POS (index 0) is a real mapping (see MAPPINGS) —
     # it is SourceMetadata.googleDocsMetadata, not a bare URL.
     Unmapped("sources", "SourceRow", "_META_TIMESTAMP_POS", _UNRECOVERED),
+    Unmapped(
+        "artifacts",
+        "ArtifactRow",
+        "_PRODUCER_NOTES_POS",
+        "Artifact tag 31: not in the recovered Android Artifact schema. Web UI "
+        "capture (2026-11-28) carries the video producer-notes entries here "
+        "while status is ARTIFACT_PENDING_REVIEW; see docs/android/producer-notes-evidence.md.",
+    ),
+    Unmapped(
+        "artifacts",
+        "ArtifactRow",
+        "_PRODUCER_NOTES_CARD_POS",
+        "Artifact tag 32: not in the recovered Android Artifact schema. Web UI "
+        "capture (2026-11-28) carries the producer-notes outline-card JSON here; "
+        "see docs/android/producer-notes-evidence.md.",
+    ),
     Unmapped("sources", "SourceRow", "_META_YOUTUBE_POS", _UNRECOVERED),
     Unmapped("sources", "SourceRow", "_META_MIME_POS", _UNRECOVERED),
     Unmapped(

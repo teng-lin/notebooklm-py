@@ -394,9 +394,14 @@ class VideoGenerationRequest(_DeferredGenerationRequest):
     video_format: VideoFormat = VideoFormat.EXPLAINER
     video_style: VideoStyle = VideoStyle.AUTO_SELECT
     style_prompt: OptionalText = UNSET
+    review_notes: bool = False
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if not isinstance(self.review_notes, bool):
+            raise ValidationError("review_notes must be a bool")
+        if self.review_notes and self.video_format is VideoFormat.CINEMATIC:
+            raise ValidationError("Producer-notes review is not supported for cinematic video")
         prompt = self.style_prompt
         normalized = prompt.strip() if isinstance(prompt, str) else prompt
         has_prompt = isinstance(normalized, str) and bool(normalized)
@@ -417,6 +422,9 @@ class VideoGenerationRequest(_DeferredGenerationRequest):
             # Cinematic video has no style input.  Preserve the historical
             # contract by ignoring every video_style value, including CUSTOM,
             # instead of applying the explainer-video style/prompt coupling.
+        # Kept deliberately even though the web UI was observed sending a style
+        # prompt with format 4 (SHORT) and the server accepting it; see the NOTE
+        # on ``normalize_video_prompt`` in ``_artifact/creation_policy.py``.
         elif self.video_format is VideoFormat.SHORT and (
             self.video_style is not VideoStyle.AUTO_SELECT or has_prompt
         ):
@@ -686,6 +694,7 @@ def build_generation_request(
     instructions: OptionalText = UNSET,
     wait: bool = False,
     later: bool = False,
+    review_notes: bool = False,
     timeout: float = 300.0,
     interval: float = 2.0,
     max_retries: int = 0,
@@ -712,6 +721,8 @@ def build_generation_request(
 
     if later and kind in ("cinematic-video", "data-table", "mind-map", "revise-slide"):
         raise ValidationError(f"Deferred generation is not supported for {kind}")
+    if review_notes and kind != "video":
+        raise ValidationError(f"Producer-notes review is not supported for {kind}")
 
     normalized = _normalize_generation_options(
         kind,
@@ -764,6 +775,7 @@ def build_generation_request(
             video_style=normalized.get("video_style", VideoStyle.AUTO_SELECT),  # type: ignore[arg-type]
             style_prompt=normalized.get("style_prompt", UNSET),  # type: ignore[arg-type]
             later=later,
+            review_notes=review_notes,
             wait=wait,
             timeout=timeout,
             interval=interval,

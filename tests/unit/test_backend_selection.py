@@ -304,6 +304,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
             "get",
             "get_or_none",
             "get_prompt",
+            "get_producer_notes",
             "list",
             "list_audio",
             "list_data_tables",
@@ -314,6 +315,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
             "list_slide_decks",
             "list_video",
             "poll_status",
+            "proceed_producer_notes",
             "rename",
             "retry_failed",
             "revise_slide",
@@ -425,7 +427,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
     }
 
     assert observed_names == expected_names
-    assert sum(map(len, observed_names.values())) == 167
+    assert sum(map(len, observed_names.values())) == 169
 
 
 @pytest.mark.parametrize("backend", [None, "web"])

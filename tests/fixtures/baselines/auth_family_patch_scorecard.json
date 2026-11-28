@@ -1488,6 +1488,16 @@
       "owner_kind": "fixture",
       "owner_qualname": "mock_auth",
       "package": "notebooklm.auth",
+      "path": "tests/unit/cli/test_producer_notes_cli.py"
+    },
+    {
+      "attribute": "fetch_tokens_with_domains",
+      "count": 1,
+      "idiom": "patch.object",
+      "module": "auth",
+      "owner_kind": "fixture",
+      "owner_qualname": "mock_auth",
+      "package": "notebooklm.auth",
       "path": "tests/unit/test_cli_source_delete.py"
     },
     {
@@ -6934,16 +6944,16 @@
   "packages": {
     "notebooklm._auth": 85,
     "notebooklm._browser": 83,
-    "notebooklm.auth": 526
+    "notebooklm.auth": 527
   },
   "summary": {
     "assignments": 0,
     "distinct_targets": 64,
-    "files": 85,
-    "lexical_owners": 639,
+    "files": 86,
+    "lexical_owners": 640,
     "private": 50,
-    "public": 644,
-    "total": 694
+    "public": 645,
+    "total": 695
   },
   "version": 1
 }

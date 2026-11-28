@@ -46,7 +46,9 @@ calculate_backoff_delay = artifact_retry.calculate_backoff_delay
 class GenerationOutcome:
     """Semantic result of generation orchestration, independent of rendering."""
 
-    status: Literal["failed", "rate_limited", "completed", "pending", "scheduled"]
+    status: Literal[
+        "failed", "rate_limited", "completed", "pending", "scheduled", "pending_review"
+    ]
     kind: GenerationKind
     task_id: str | None = None
     url: str | None = None
@@ -147,6 +149,16 @@ def generation_outcome_from_status(status: Any, kind: GenerationKind) -> Generat
             kind=kind,
             task_id=getattr(status, "task_id", None),
             url=getattr(status, "url", None),
+            raw_status=status,
+        )
+
+    if isinstance(status, GenerationStatus) and status.is_pending_review:
+        # Paused for producer-notes review (video review_notes=True): not a
+        # failure and not terminal; the caller proceeds explicitly.
+        return GenerationOutcome(
+            status="pending_review",
+            kind=kind,
+            task_id=_extract_task_id(status),
             raw_status=status,
         )
 

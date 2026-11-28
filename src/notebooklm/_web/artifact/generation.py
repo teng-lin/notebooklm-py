@@ -59,6 +59,7 @@ from ..params.artifacts import (
     build_flashcards_artifact_params,
     build_infographic_artifact_params,
     build_mind_map_params,
+    build_proceed_producer_notes_params,
     build_quiz_artifact_params,
     build_report_artifact_params,
     build_retry_artifact_params,
@@ -456,6 +457,41 @@ class ArtifactGenerationService(RequestPolicyOwner):
                 method_id=RPCMethod.RETRY_ARTIFACT.value,
             )
         return status
+
+    async def proceed_producer_notes(
+        self,
+        notebook_id: str,
+        artifact_id: str,
+        feedback: str | None,
+    ) -> GenerationStatus:
+        """Resume a Video Overview paused for producer-notes review.
+
+        Same async-kickoff contract as :meth:`retry_failed`: a refusal raises,
+        a null result raises :class:`ArtifactFeatureUnavailableError`, and an
+        accepted proceed returns the same ``artifact_id`` (observed back in
+        ``ARTIFACT_STATUS_PROCESSING`` -> ``"in_progress"``). The response was
+        captured as the artifact row; both the bare row and the
+        ``[row]`` envelope ``RETRY_ARTIFACT`` uses are accepted.
+        """
+        params = build_proceed_producer_notes_params(artifact_id, feedback)
+        method = RPCMethod.PROCEED_PRODUCER_NOTES
+        result = await call_unconfirmed_on_transport_loss(
+            lambda: self._rpc.rpc_call(
+                method,
+                params,
+                source_path=f"/notebook/{notebook_id}",
+                allow_null=True,
+                raise_on_null_status=True,
+            ),
+            method=method,
+            what="the producer-notes proceed",
+        )
+        result = _artifact_rows.wrap_single_artifact_row(result)
+        if result is None:
+            logger.warning("PROCEED_PRODUCER_NOTES returned null result for artifact %s", artifact_id)
+            raise ArtifactFeatureUnavailableError("producer notes", method_id=method.value)
+        # A row with no id raises inside _parse_generation_result (#1342).
+        return self._parse_generation_result(result, method_id=method.value)
 
     @request_scoped
     async def generate_data_table(

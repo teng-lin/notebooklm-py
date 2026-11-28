@@ -856,6 +856,16 @@ def register_default_policies(registry: IdempotencyRegistry) -> None:
             "whether to re-invoke (issue #1319)"
         ),
     )
+    registry.register(
+        RPCMethod.PROCEED_PRODUCER_NOTES,
+        IdempotencyPolicy.NON_IDEMPOTENT_NO_RETRY,
+        notes=(
+            "resumes a video paused for producer-notes review, optionally with "
+            "feedback, and kicks off rendering; no client-token slot, and whether a "
+            "replay against an already-proceeded artifact is refused or re-applies "
+            "feedback is unverified, so surface the first failure"
+        ),
+    )
 
     # ----------------------------------------------------------------------------
     # Source labels (multi-mode CREATE_LABEL / batch DELETE_LABEL / fieldmask

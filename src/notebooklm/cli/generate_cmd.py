@@ -339,6 +339,12 @@ def _output_generation_outcome(
     elif outcome.status == "scheduled":
         console.print(f"[yellow]Scheduled:[/yellow] {outcome.task_id}")
         console.print("Generation will run later at a time chosen by the server.")
+    elif outcome.status == "pending_review":
+        console.print(f"[yellow]Producer notes ready for review:[/yellow] {outcome.task_id}")
+        console.print(
+            f"Review: notebooklm artifact notes {outcome.task_id}\n"
+            f"Proceed: notebooklm artifact proceed {outcome.task_id} [--feedback TEXT]"
+        )
     else:
         console.print(f"[yellow]Started:[/yellow] {outcome.task_id or outcome.raw_status}")
 
@@ -492,6 +498,15 @@ def _with_deferred_client(f):
                 message = "Deferred generation is not supported for cinematic video"
             if message is not None:
                 output_error(message, "VALIDATION_ERROR", kwargs.get("json_output", False), 1)
+        if kwargs.get("review_notes") and (
+            kwargs.get("video_format") == "cinematic" or ctx.info_name == "cinematic-video"
+        ):
+            output_error(
+                "--review-notes is not supported for cinematic video",
+                "VALIDATION_ERROR",
+                kwargs.get("json_output", False),
+                1,
+            )
         return authenticated(*args, **kwargs)
 
     return wrapper
@@ -606,6 +621,14 @@ def generate_audio(
     ),
 )
 @click.option("--style-prompt", default=None, help="Custom visual style prompt")
+@click.option(
+    "--review-notes",
+    is_flag=True,
+    help=(
+        "Pause for producer-notes review before rendering (web UI 'Review producer "
+        "notes'). Then use 'artifact notes' and 'artifact proceed'. Not for cinematic."
+    ),
+)
 @language_option
 @multi_source_option
 @wait_option
@@ -625,6 +648,7 @@ def generate_video(
     video_format,
     style,
     style_prompt,
+    review_notes,
     language,
     source_ids,
     later,
@@ -650,6 +674,7 @@ def generate_video(
       notebooklm generate video --style custom --style-prompt "hand-drawn diagrams"
       notebooklm generate video --format cinematic "documentary overview"
       notebooklm generate video -s src_001 "from specific source"
+      notebooklm generate video --review-notes --wait "explainer for beginners"
     """
     description = resolve_prompt(description, prompt_file, "description")
     source_selection = _source_selection(ctx, source_ids)
@@ -678,6 +703,7 @@ def generate_video(
             video_style=_VIDEO_STYLE_MAP[style],
             style_prompt=style_prompt,
             later=later,
+            review_notes=review_notes,
             wait=wait,
             timeout=(
                 timeout

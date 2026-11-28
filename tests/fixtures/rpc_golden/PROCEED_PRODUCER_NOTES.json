@@ -1,0 +1,130 @@
+{
+  "method_name": "PROCEED_PRODUCER_NOTES",
+  "method_id": "hRBcub",
+  "description": "Resume a Video Overview paused for producer-notes review, with optional feedback (web UI capture 2026-11-28; the [row] response envelope is inferred from RETRY_ARTIFACT, the row itself was captured).",
+  "request": {
+    "params": [
+      [
+        2,
+        null,
+        null,
+        [
+          1,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          [
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            4,
+            8,
+            2,
+            3,
+            6
+          ]
+        ]
+      ],
+      "SCRUBBED_ARTIFACT_001",
+      null,
+      [
+        [
+          "Scrubbed reviewer feedback"
+        ]
+      ]
+    ],
+    "expected_f_req": [
+      [
+        [
+          "hRBcub",
+          "[[2,null,null,[1,null,null,null,null,null,null,null,null,null,[1]],[[1,4,8,2,3,6]]],\"SCRUBBED_ARTIFACT_001\",null,[[\"Scrubbed reviewer feedback\"]]]",
+          null,
+          "generic"
+        ]
+      ]
+    ]
+  },
+  "response": {
+    "chunks": [
+      [
+        [
+          "wrb.fr",
+          "hRBcub",
+          "[[\"SCRUBBED_ARTIFACT_001\",\"Scrubbed video title\",3,[[[\"SCRUBBED_SRC_001\"],null,5]],2,null,null,null,null,null,null,null,null,null,null,null,null,[null,null,null,null,true],null,null,null,null,null,null,null,null,6,null,null,null,null,null,null,null,null,null,null,[true]]]",
+          null,
+          null,
+          null,
+          "generic"
+        ]
+      ]
+    ],
+    "allow_null": false,
+    "expected_decoded": [
+      [
+        "SCRUBBED_ARTIFACT_001",
+        "Scrubbed video title",
+        3,
+        [
+          [
+            [
+              "SCRUBBED_SRC_001"
+            ],
+            null,
+            5
+          ]
+        ],
+        2,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        [
+          null,
+          null,
+          null,
+          null,
+          true
+        ],
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        6,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        [
+          true
+        ]
+      ]
+    ]
+  }
+}

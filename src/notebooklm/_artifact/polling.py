@@ -374,6 +374,12 @@ class ArtifactPollingService:
 
             if status.is_complete or status.is_failed:
                 return status
+            # PENDING_REVIEW is not terminal, but it is a caller-owned pause:
+            # a Video Overview created with review_notes=True waits here for
+            # proceed_producer_notes() and will never advance on its own, so
+            # return instead of polling until the timeout.
+            if status.is_pending_review:
+                return status
 
             # List absence is an observation, not a generation outcome (#2432).
             # Track it only for diagnostics and keep the original task ID until

@@ -41,6 +41,7 @@ from ._types.artifacts import (
     CustomizationChoice,
     GenerationState,
     GenerationStatus,
+    ProducerNotes,
     ReportPreset,
     ReportSuggestion,
 )
@@ -285,6 +286,7 @@ __all__ = [
     "CopiedArtifact",
     "CustomizationChoice",
     "ReportPreset",
+    "ProducerNotes",
     "ArtifactCustomizationChoices",
     "ArtifactCreationCapability",
     "Note",
@@ -454,6 +456,7 @@ for _public_moved_type in (
     PremiumFeatureInfo,
     PromptSuggestion,
     ReportPreset,
+    ProducerNotes,
     ReportSuggestion,
     ResearchSource,
     ResearchStart,

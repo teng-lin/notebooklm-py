@@ -105,6 +105,14 @@ class RPCMethod(str, Enum):
     REVISE_SLIDE = "KmcKPe"  # -> DeriveArtifact (generic derive op; we use it to revise a slide)
     # -> GenerateArtifact. Retry a failed Studio artifact in place (UI "Retry")
     RETRY_ARTIFACT = "Rytqqe"
+    # Proceed past the Video Overview "Review producer notes" pause, optionally
+    # carrying reviewer feedback (web UI capture 2026-11-28; see
+    # docs/android/producer-notes-evidence.md). The response is the artifact row, back
+    # in ARTIFACT_STATUS_PROCESSING with the notes slots cleared. The sibling
+    # read the notes panel fires, ``HpN0Ub`` (get-artifacts-by-id), was captured
+    # request-only and is deliberately not modelled: LIST_ARTIFACTS already
+    # carries the notes at row[30]/row[31].
+    PROCEED_PRODUCER_NOTES = "hRBcub"
     # -> CopyArtifactsAsync. Copies Studio artifacts into another notebook; the
     # response carries each new artifact row inline. The sync twin CopyArtifacts
     # (zVGIdd) is a no-op stub that reports success and copies nothing — never

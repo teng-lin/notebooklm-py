@@ -10,7 +10,7 @@
     "ENUM_GAPS": 34,
     "MAPPINGS": 821,
     "PINNED": 227,
-    "UNMAPPED": 359
+    "UNMAPPED": 367
   },
   "tests/_guardrails/test_android_retry_manifest.py": {
     "_WEB_CLASS_BY_ANDROID_NAME": 99
@@ -74,7 +74,7 @@
     "_NON_AUTHTOKENS_CANDIDATES": 30
   },
   "tests/_guardrails/test_backend_abstract_contracts.py": {
-    "BASE_ABSTRACT_CONTRACTS": 169,
+    "BASE_ABSTRACT_CONTRACTS": 171,
     "_ANDROID_IMPLEMENTATIONS": 33,
     "_ANDROID_INHERITED_WORKFLOWS": 112
   },

@@ -10,6 +10,8 @@ Commands:
     poll        Poll generation status (single check)
     wait        Wait for generation to complete (blocking)
     retry       Retry a failed artifact in place
+    notes       Show a video's producer notes awaiting review
+    proceed     Resume a video after producer-notes review
     suggestions Get AI-suggested report topics
 """
 
@@ -25,7 +27,9 @@ from .._app.artifacts import (
     export_artifact,
     get_artifact,
     get_artifact_prompt,
+    get_producer_notes,
     poll_artifact,
+    proceed_producer_notes,
     rename_artifact,
     retry_artifact,
     wait_for_artifact,
@@ -33,9 +37,11 @@ from .._app.artifacts import (
 from ..exceptions import ArtifactNotFoundError
 from .auth_runtime import resolve_client_factory, with_client
 from .context import get_current_notebook
-from .error_handler import _output_error, exit_with_code
+from .error_handler import _output_error, exit_with_code, output_error
+from .input import resolve_prompt
 from .options import (
     _complete_artifacts,
+    _PromptFilePath,
     json_option,
     list_options,
     notebook_option,
@@ -77,6 +83,8 @@ def artifact():
       poll         Poll generation status (single check)
       wait         Wait for generation to complete (blocking)
       retry        Retry a failed artifact in place
+      notes        Show a video's producer notes awaiting review
+      proceed      Resume a video after producer-notes review
       suggestions  Get AI-suggested report topics
       copy         Copy artifacts into another notebook
       choices      Show the Studio "Customize" option tables
@@ -614,14 +622,26 @@ def artifact_wait(ctx, artifact_id, notebook_id, timeout, interval, json_output,
                     # intentionally stricter than the non-JSON path (which
                     # exits 0 for unknown/pending statuses). Without this,
                     # automation sees a JSON payload with an "error" message
-                    # but the command still exits 0.
-                    if not status.is_complete:
+                    # but the command still exits 0. ``pending_review`` is the
+                    # exception: a video paused for producer-notes review is a
+                    # successful, caller-owned stop (wait returns there).
+                    if not (status.is_complete or status.is_pending_review):
                         exit_with_code(1)
                 else:
                     if status.is_complete:
                         console.print(f"[green]✓ Artifact completed:[/green] {resolved_id}")
                         if status.url:
                             console.print(f"[dim]URL:[/dim] {status.url}")
+                    elif status.is_pending_review:
+                        console.print(
+                            f"[yellow]Producer notes ready for review:[/yellow] {resolved_id}"
+                        )
+                        console.print(
+                            f"Review: notebooklm artifact notes {resolved_id}\n"
+                            f"Proceed: notebooklm artifact proceed {resolved_id} "
+                            "[--feedback TEXT]",
+                            markup=False,
+                        )
                     elif status.error:
                         console.print(f"[red]✗ Generation failed:[/red] {status.error}")
                         exit_with_code(1)
@@ -765,6 +785,214 @@ def artifact_retry(
                     )
                 else:
                     console.print(f"[red]✗ Timeout after {timeout}s[/red]")
+                exit_with_code(1)
+
+    return _run()
+
+
+def _producer_notes_payload(notes) -> dict | None:
+    if notes is None:
+        return None
+    return {"summary": notes.summary, "beats": list(notes.beats), "card_json": notes.card_json}
+
+
+@artifact.command("notes")
+@click.argument("artifact_id")
+@notebook_option
+@json_option
+@with_client
+def artifact_notes(ctx, artifact_id, notebook_id, json_output, client_auth):
+    """Show the producer notes of a video paused for review.
+
+    \b
+    Videos generated with `generate video --review-notes` pause in
+    `pending_review` with a one-line summary and the planned beats. Review them
+    here, then resume with `artifact proceed`. Any other artifact (or a video
+    that already proceeded) has no notes. ARTIFACT_ID can be a full UUID or a
+    unique prefix.
+
+    \b
+    Examples:
+      notebooklm artifact notes abc123 -n nb_456
+      notebooklm artifact notes abc123 --json
+    """
+    nb_id = require_notebook(notebook_id)
+
+    async def _run():
+        async with resolve_client_factory(ctx)(client_auth) as client:
+            nb_id_resolved = await resolve_notebook_id(client, nb_id, json_output=json_output)
+            resolved_id = await resolve_artifact_id(
+                client, nb_id_resolved, artifact_id, json_output=json_output
+            )
+            try:
+                view = await get_producer_notes(client, nb_id_resolved, resolved_id)
+            except ArtifactNotFoundError:
+                _output_error(
+                    "Artifact not found",
+                    code="NOT_FOUND",
+                    json_output=json_output,
+                    exit_code=1,
+                    extra={"id": resolved_id, "notebook_id": nb_id_resolved},
+                )
+                raise AssertionError("unreachable") from None  # pragma: no cover
+
+            if json_output:
+                json_output_response(
+                    {
+                        "notebook_id": nb_id_resolved,
+                        "artifact_id": view.artifact_id,
+                        "status": view.status,
+                        "pending_review": view.is_pending_review,
+                        "notes": _producer_notes_payload(view.notes),
+                    }
+                )
+                return
+
+            if view.notes is None:
+                console.print(
+                    f"[yellow]No producer notes to review[/yellow] (status: {view.status})."
+                )
+                return
+            console.print(f"[bold cyan]Producer notes:[/bold cyan] {view.artifact_id}")
+            console.print(f"[bold]Status:[/bold] {view.status}")
+            if view.notes.summary:
+                console.print()
+                console.print(view.notes.summary, markup=False)
+            if view.notes.beats:
+                console.print()
+                for index, beat in enumerate(view.notes.beats, start=1):
+                    console.print(f"{index}. {beat}", markup=False)
+            if view.is_pending_review:
+                console.print()
+                console.print(
+                    f"[dim]Proceed: notebooklm artifact proceed {view.artifact_id} "
+                    "[--feedback TEXT][/dim]",
+                    markup=False,
+                )
+
+    return _run()
+
+
+@artifact.command("proceed")
+@click.argument("artifact_id")
+@notebook_option
+@click.option("--feedback", default=None, help="Feedback applied while the video is produced")
+@click.option(
+    "--feedback-file",
+    type=_PromptFilePath(),
+    default=None,
+    help="Read the feedback from a file (or '-' for stdin)",
+)
+@click.option("--wait", is_flag=True, help="Block until the video finishes")
+@wait_polling_options(default_timeout=1800, default_interval=2)
+@json_option
+@with_client
+def artifact_proceed(
+    ctx,
+    artifact_id,
+    notebook_id,
+    feedback,
+    feedback_file,
+    wait,
+    timeout,
+    interval,
+    json_output,
+    client_auth,
+):
+    """Resume a video paused for producer-notes review (the UI "Proceed").
+
+    \b
+    Optional feedback (--feedback TEXT or --feedback-file PATH) is applied as
+    the video is produced; the web UI has no separate re-review step. The same
+    ARTIFACT_ID keeps working with `poll`/`wait`; pass --wait to block here.
+
+    \b
+    Examples:
+      notebooklm artifact proceed abc123 -n nb_456
+      notebooklm artifact proceed abc123 --feedback "Open with the 35% drop"
+      notebooklm artifact proceed abc123 --feedback-file notes.txt --wait
+    """
+    if feedback is not None and feedback_file is not None:
+        output_error(
+            "Use either --feedback or --feedback-file, not both",
+            "VALIDATION_ERROR",
+            json_output,
+            1,
+        )
+    if feedback_file is not None:
+        feedback = resolve_prompt(None, feedback_file, "feedback")
+    feedback = (feedback or "").strip() or None
+    nb_id = require_notebook(notebook_id)
+
+    async def _run():
+        async with resolve_client_factory(ctx)(client_auth) as client:
+            nb_id_resolved = await resolve_notebook_id(client, nb_id, json_output=json_output)
+            resolved_id = await resolve_artifact_id(
+                client, nb_id_resolved, artifact_id, json_output=json_output
+            )
+
+            status = await proceed_producer_notes(client, nb_id_resolved, resolved_id, feedback)
+
+            if not wait:
+                if json_output:
+                    json_output_response(
+                        {
+                            "task_id": status.task_id,
+                            "status": status.status,
+                            "feedback_sent": feedback is not None,
+                        }
+                    )
+                else:
+                    console.print(f"[green]Proceeding:[/green] {status.task_id}")
+                    console.print(f"[bold]Status:[/bold] {status.status}")
+                return
+
+            try:
+                async with status_with_elapsed(
+                    f"Waiting for video {status.task_id} to complete...",
+                    json_output=json_output,
+                    resume_hint=f"notebooklm artifact poll {status.task_id}",
+                ):
+                    final = await wait_for_artifact(
+                        client,
+                        nb_id_resolved,
+                        status.task_id,
+                        initial_interval=float(interval),
+                        timeout=float(timeout),
+                    )
+            except TimeoutError:
+                if json_output:
+                    json_output_response(
+                        {
+                            "artifact_id": status.task_id,
+                            "status": "timeout",
+                            "error": f"Timed out after {timeout} seconds",
+                        }
+                    )
+                else:
+                    console.print(f"[red]✗ Timeout after {timeout}s[/red]")
+                exit_with_code(1)
+                return
+
+            if json_output:
+                json_output_response(
+                    {
+                        "artifact_id": final.task_id,
+                        "status": final.status,
+                        "url": final.url,
+                        "error": final.error,
+                    }
+                )
+                if not final.is_complete:
+                    exit_with_code(1)
+            elif final.is_complete:
+                console.print(f"[green]✓ Video completed:[/green] {final.task_id}")
+                if final.url:
+                    console.print(f"[dim]URL:[/dim] {final.url}")
+            else:
+                console.print(f"[yellow]Status:[/yellow] {final.status}")
+                if final.error:
+                    console.print(f"[red]{final.error}[/red]", markup=False)
                 exit_with_code(1)
 
     return _run()

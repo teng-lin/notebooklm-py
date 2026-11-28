@@ -57,6 +57,7 @@
     "GenerationState",
     "GenerationStatus",
     "ReportPreset",
+    "ProducerNotes",
     "ReportSuggestion",
     "MindMap",
     "MindMapKind",

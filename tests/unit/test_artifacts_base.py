@@ -8,9 +8,16 @@ from typing import Any
 import pytest
 
 from notebooklm._artifacts import ArtifactsAPI, _ArtifactCopyResult
-from notebooklm._types.enums import ExportType
+from notebooklm._types.enums import ExportType, VideoFormat
 from notebooklm.exceptions import ArtifactNotFoundError, DecodingError, RPCError, ValidationError
-from notebooklm.types import Artifact, ArtifactCustomizationChoices, CopiedArtifact
+from notebooklm.types import (
+    Artifact,
+    ArtifactCustomizationChoices,
+    CopiedArtifact,
+    GenerationState,
+    GenerationStatus,
+    ProducerNotes,
+)
 from tests._fixtures.fake_core import declared_noop_operation_scope
 
 
@@ -32,6 +39,7 @@ class _ConcreteArtifacts(ArtifactsAPI):
         self.copy_calls: list[tuple[str, list[str], str]] = []
         self.export_calls: list[tuple[str, str | None, str, ExportType, str | None]] = []
         self.customization_calls: list[str | None] = []
+        self.proceed_calls: list[tuple[str, str, str | None]] = []
 
     async def _send_copy(
         self,
@@ -62,6 +70,12 @@ class _ConcreteArtifacts(ArtifactsAPI):
     ) -> ArtifactCustomizationChoices:
         self.customization_calls.append(notebook_id)
         return self.customization_result
+
+    async def _send_proceed_producer_notes(
+        self, notebook_id: str, artifact_id: str, feedback: str | None
+    ) -> GenerationStatus:
+        self.proceed_calls.append((notebook_id, artifact_id, feedback))
+        return GenerationStatus(task_id=artifact_id, status=GenerationState.IN_PROGRESS)
 
     async def _unsupported(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError
@@ -134,6 +148,7 @@ def test_creation_capabilities_are_immutable_implementation_metadata() -> None:
         "video_style",
         "style_prompt",
         "later",
+        "review_notes",
     )
     deferred_families = {
         "audio",
@@ -280,3 +295,74 @@ async def test_copy_propagates_the_backend_exception_by_identity() -> None:
         await api.copy("nb", ["artifact-a"], "target")
 
     assert raised.value is error
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("feedback", "sent"),
+    [(None, None), ("", None), ("   ", None), ("  Open with the number  ", "Open with the number")],
+)
+async def test_proceed_producer_notes_normalizes_feedback_before_the_hook(feedback, sent) -> None:
+    api = _ConcreteArtifacts()
+    status = await api.proceed_producer_notes("nb", "art", feedback)
+    assert api.proceed_calls == [("nb", "art", sent)]
+    assert status.task_id == "art"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("artifact_id", "feedback", "message"),
+    [
+        ("", None, "artifact_id must be a non-empty string"),
+        ("  ", None, "artifact_id must be a non-empty string"),
+        ("art", 42, "feedback must be a string or None"),
+    ],
+)
+async def test_proceed_producer_notes_rejects_invalid_inputs_before_the_hook(
+    artifact_id, feedback, message
+) -> None:
+    api = _ConcreteArtifacts()
+    with pytest.raises(ValidationError, match=message):
+        await api.proceed_producer_notes("nb", artifact_id, feedback)
+    assert api.proceed_calls == []
+
+
+@pytest.mark.asyncio
+async def test_get_producer_notes_reads_the_decoded_artifact() -> None:
+    notes = ProducerNotes(summary="Dashboard", beats=("**One**: a",), card_json=None)
+    api = _ConcreteArtifacts()
+
+    async def fake_get(notebook_id: str, artifact_id: str) -> Artifact:
+        return Artifact(
+            id=artifact_id, title="t", _artifact_type=3, status=6, producer_notes=notes
+        )
+
+    api.get = fake_get  # type: ignore[method-assign]
+    assert await api.get_producer_notes("nb", "art") is notes
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"review_notes": "yes"}, "review_notes must be a bool"),
+        (
+            {"review_notes": True, "video_format": VideoFormat.CINEMATIC},
+            "Producer-notes review is not supported for cinematic video",
+        ),
+    ],
+)
+async def test_generate_video_validates_review_notes_before_io(kwargs, message) -> None:
+    api = _CreationArtifacts()
+    with pytest.raises(ValidationError, match=message):
+        await api.generate_video("nb", None, **kwargs)
+    assert api.requests == []
+
+
+@pytest.mark.asyncio
+async def test_generate_video_carries_review_notes_into_the_creation_request() -> None:
+    api = _CreationArtifacts()
+    await api.generate_video("nb", ["src"], review_notes=True, later=True)
+    (request,) = api.requests
+    assert request.review_notes is True
+    assert request.later is True

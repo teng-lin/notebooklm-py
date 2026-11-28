@@ -135,6 +135,13 @@ def normalize_video_prompt(
     prompt = style_prompt.strip() if style_prompt is not None else None
     if video_format == VideoFormat.CINEMATIC and prompt:
         raise ValidationError("style_prompt is not supported for cinematic videos")
+    # NOTE (2026-11-28, unverified server semantics): the web UI was observed
+    # sending a custom style prompt WITH format 4 (SHORT): the video config was
+    # ``[sources, "en", focus, None, 4, None, "<style prompt>"]`` (style code
+    # slot null, prompt appended) and the server accepted and stored it (the
+    # listing row echoed the prompt). A render made that way (2026-11-28) still
+    # used the fixed Short look, so the server stores the prompt but the renderer
+    # ignores it: this guard stays. Evidence: docs/android/producer-notes-evidence.md.
     if video_format == VideoFormat.SHORT and (
         (video_style is not None and video_style != VideoStyle.AUTO_SELECT) or prompt
     ):
@@ -195,6 +202,7 @@ def normalize_creation(
             style_code,
             prompt,
             request.later,
+            request.review_notes,
         )
     if isinstance(request, raw.CinematicVideoCreationRequest):
         return normalized.NormalizedCinematicVideo(

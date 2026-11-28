@@ -71,6 +71,7 @@ from .types import (
     ArtifactType,
     CopiedArtifact,
     GenerationStatus,
+    ProducerNotes,
     ReportSuggestion,
 )
 
@@ -187,6 +188,7 @@ class ArtifactsAPI(ABC):
                     "video_style",
                     "style_prompt",
                     "later",
+                    "review_notes",
                 ),
             ),
             ArtifactCreationCapability("cinematic_video", ("language", "instructions")),
@@ -446,16 +448,28 @@ class ArtifactsAPI(ABC):
         style_prompt: str | None = None,
         *,
         later: bool = False,
+        review_notes: bool = False,
     ) -> GenerationStatus:
         """Generate a Video Overview.
 
         Set ``later=True`` to queue generation; the returned status is ``scheduled``.
         The server chooses when to run it; account quota and availability still apply.
+
+        Set ``review_notes=True`` for the web UI's "Review producer notes" step:
+        the server drafts a summary and narrative beats, then pauses in
+        ``pending_review`` (``wait_for_completion`` returns there). Read the
+        notes with :meth:`get_producer_notes` and resume, optionally with
+        feedback, via :meth:`proceed_producer_notes`. Not supported for
+        cinematic video.
         """
         if not isinstance(later, bool):
             raise ValidationError("later must be a bool")
+        if not isinstance(review_notes, bool):
+            raise ValidationError("review_notes must be a bool")
         if later and video_format == VideoFormat.CINEMATIC:
             raise ValidationError("Deferred generation is not supported for cinematic video")
+        if review_notes and video_format == VideoFormat.CINEMATIC:
+            raise ValidationError("Producer-notes review is not supported for cinematic video")
         language = self._resolve_language(language)
         normalized_style_prompt = normalize_video_prompt(video_format, video_style, style_prompt)
         async with self._operation_scope("artifacts.generate_video"):
@@ -470,6 +484,7 @@ class ArtifactsAPI(ABC):
                     video_style,
                     normalized_style_prompt,
                     later=later,
+                    review_notes=review_notes,
                 )
             )
 
@@ -742,6 +757,57 @@ class ArtifactsAPI(ABC):
         is routing-only (sets the ``source_path`` header); the artifact is
         identified solely by ``artifact_id``.
         """
+
+    async def get_producer_notes(self, notebook_id: str, artifact_id: str) -> ProducerNotes | None:
+        """Return the draft producer notes of a video awaiting review, or ``None``.
+
+        Notes exist only while a Video Overview generated with
+        ``review_notes=True`` is ``pending_review``; any other artifact (or one
+        that has already proceeded) returns ``None``. Read from the regular
+        artifact listing, so it costs one ``LIST_ARTIFACTS`` call.
+
+        Raises:
+            ArtifactNotFoundError: if the artifact does not exist.
+
+        .. versionadded:: 0.9.0
+        """
+        artifact = await self.get(notebook_id, artifact_id)
+        return artifact.producer_notes
+
+    async def proceed_producer_notes(
+        self,
+        notebook_id: str,
+        artifact_id: str,
+        feedback: str | None = None,
+    ) -> GenerationStatus:
+        """Resume a video paused for producer-notes review (UI "Proceed").
+
+        ``feedback`` is optional free text applied as the video is produced; the
+        web UI has no separate refine-and-re-review step, so feedback is only
+        sent with this call. Returns the resumed status (normally
+        ``in_progress``) for the same ``artifact_id``, so :meth:`poll_status` /
+        :meth:`wait_for_completion` keep working. Follows the ADR-0019 async
+        kickoff contract: a server refusal raises rather than returning
+        ``failed``.
+
+        .. versionadded:: 0.9.0
+        """
+        if not isinstance(artifact_id, str) or not artifact_id.strip():
+            raise ValidationError("artifact_id must be a non-empty string")
+        if feedback is not None:
+            if not isinstance(feedback, str):
+                raise ValidationError("feedback must be a string or None")
+            feedback = feedback.strip() or None
+        return await self._send_proceed_producer_notes(notebook_id, artifact_id, feedback)
+
+    @abstractmethod
+    async def _send_proceed_producer_notes(
+        self,
+        notebook_id: str,
+        artifact_id: str,
+        feedback: str | None,
+    ) -> GenerationStatus:
+        """Send one backend-specific producer-notes proceed request."""
 
     @abstractmethod
     async def generate_mind_map(

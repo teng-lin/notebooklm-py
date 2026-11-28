@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..exceptions import ArtifactNotFoundError, RPCError
 from ..options import USE_DEFAULT
-from ..types import Artifact, ArtifactLookupStatus, ExportType
+from ..types import Artifact, ArtifactLookupStatus, ExportType, ProducerNotes
 
 if TYPE_CHECKING:
     from ..client import NotebookLMClient
@@ -134,6 +134,58 @@ async def get_artifact_prompt(
         artifact_id,
         require_complete=True,
     )
+
+
+# ---------------------------------------------------------------------------
+# producer notes (Video Overview "Review producer notes")
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ProducerNotesView:
+    """Producer-notes read result for one artifact.
+
+    ``notes`` is ``None`` unless the artifact is a video paused in
+    ``pending_review`` with draft notes; ``status`` is the artifact's
+    ``status_str`` so adapters can explain why there is nothing to review.
+    """
+
+    artifact_id: str
+    status: str
+    notes: ProducerNotes | None
+
+    @property
+    def is_pending_review(self) -> bool:
+        """Whether the artifact is waiting for :func:`proceed_producer_notes`."""
+        return self.status == "pending_review"
+
+
+async def get_producer_notes(
+    client: NotebookLMClient,
+    notebook_id: str,
+    artifact_id: str,
+) -> ProducerNotesView:
+    """Read an artifact's draft producer notes (one ``LIST_ARTIFACTS`` read).
+
+    Raises :class:`ArtifactNotFoundError` on an authoritative miss, like
+    :func:`get_artifact`.
+    """
+    artifact = await get_artifact(client, notebook_id, artifact_id)
+    return ProducerNotesView(
+        artifact_id=artifact.id,
+        status=artifact.status_str,
+        notes=artifact.producer_notes,
+    )
+
+
+async def proceed_producer_notes(
+    client: NotebookLMClient,
+    notebook_id: str,
+    artifact_id: str,
+    feedback: str | None = None,
+) -> GenerationStatus:
+    """Resume a video paused for producer-notes review, with optional feedback."""
+    return await client.artifacts.proceed_producer_notes(notebook_id, artifact_id, feedback)
 
 
 # ---------------------------------------------------------------------------
@@ -401,11 +453,14 @@ __all__ = [
     "ArtifactExportResult",
     "ArtifactRenameResult",
     "ArtifactStatusView",
+    "ProducerNotesView",
     "delete_artifact",
     "export_artifact",
     "get_artifact",
     "get_artifact_prompt",
+    "get_producer_notes",
     "poll_artifact",
+    "proceed_producer_notes",
     "rename_artifact",
     "require_complete_artifact_listing",
     "retry_artifact",

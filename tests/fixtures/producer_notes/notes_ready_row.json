@@ -1,0 +1,111 @@
+[
+ "SCRUBBED_ARTIFACT_001",
+ "Scrubbed video title",
+ 3,
+ [
+  [
+   [
+    "SCRUBBED_SRC_001"
+   ],
+   null,
+   5
+  ]
+ ],
+ 6,
+ null,
+ null,
+ null,
+ [
+  null,
+  null,
+  [
+   [
+    [
+     [
+      "SCRUBBED_SRC_001"
+     ]
+    ]
+   ],
+   "en",
+   "Scrubbed focus prompt",
+   null,
+   4,
+   null,
+   "Scrubbed custom style prompt"
+  ]
+ ],
+ null,
+ [
+  1795848436,
+  87552000
+ ],
+ null,
+ null,
+ null,
+ null,
+ [
+  1795848408,
+  322366000
+ ],
+ null,
+ [
+  null,
+  null,
+  null,
+  null,
+  true
+ ],
+ null,
+ 1,
+ null,
+ "SCRUBBED_ETAG",
+ null,
+ null,
+ null,
+ null,
+ 6,
+ null,
+ null,
+ null,
+ [
+  [
+   [
+    "Scrubbed one-line summary of the visual treatment."
+   ],
+   [
+    "**Scrubbed beat 1**: Scrubbed beat description 1."
+   ],
+   [
+    "**Scrubbed beat 2**: Scrubbed beat description 2."
+   ],
+   [
+    "**Scrubbed beat 3**: Scrubbed beat description 3."
+   ],
+   [
+    "**Scrubbed beat 4**: Scrubbed beat description 4."
+   ],
+   [
+    "**Scrubbed beat 5**: Scrubbed beat description 5."
+   ],
+   [
+    "**Scrubbed beat 6**: Scrubbed beat description 6."
+   ],
+   [
+    "**Scrubbed beat 7**: Scrubbed beat description 7."
+   ]
+  ]
+ ],
+ [
+  [
+   "{\"surfaceId\":\"cooutline-slides-001\",\"component\":\"CoOutlinerCard\",\"title\":\"Scrubbed card title\",\"description\":\"Scrubbed card description\",\"items\":[{\"id\":\"item-1\",\"label\":\"**Scrubbed beat 1**: Scrubbed beat description 1.\"},{\"id\":\"item-2\",\"label\":\"**Scrubbed beat 2**: Scrubbed beat description 2.\"},{\"id\":\"item-3\",\"label\":\"**Scrubbed beat 3**: Scrubbed beat description 3.\"},{\"id\":\"item-4\",\"label\":\"**Scrubbed beat 4**: Scrubbed beat description 4.\"},{\"id\":\"item-5\",\"label\":\"**Scrubbed beat 5**: Scrubbed beat description 5.\"},{\"id\":\"item-6\",\"label\":\"**Scrubbed beat 6**: Scrubbed beat description 6.\"},{\"id\":\"item-7\",\"label\":\"**Scrubbed beat 7**: Scrubbed beat description 7.\"}],\"showFeedbackInput\":true,\"editable\":false}"
+  ]
+ ],
+ null,
+ null,
+ null,
+ null,
+ null,
+ [
+  true
+ ]
+]

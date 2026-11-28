@@ -113,6 +113,10 @@
       "path": "tests/unit/cli/test_playwright_login_render_contract.py"
     },
     {
+      "count": 1,
+      "path": "tests/unit/cli/test_producer_notes_cli.py"
+    },
+    {
       "count": 5,
       "path": "tests/unit/cli/test_profile_account_app_adapters.py"
     },
@@ -3850,6 +3854,16 @@
       "idiom": "patch.object",
       "module": "auth",
       "owner_kind": "fixture",
+      "owner_qualname": "mock_auth",
+      "package": "notebooklm.auth",
+      "path": "tests/unit/cli/test_producer_notes_cli.py"
+    },
+    {
+      "attribute": "fetch_tokens_with_domains",
+      "count": 1,
+      "idiom": "patch.object",
+      "module": "auth",
+      "owner_kind": "fixture",
       "owner_qualname": "fetch_tokens",
       "package": "notebooklm.auth",
       "path": "tests/unit/cli/test_quiet_flag.py"
@@ -7558,6 +7572,12 @@
     },
     {
       "count": 1,
+      "owner_kind": "fixture",
+      "owner_qualname": "mock_auth",
+      "path": "tests/unit/cli/test_producer_notes_cli.py"
+    },
+    {
+      "count": 1,
       "owner_kind": "test",
       "owner_qualname": "test_profile_target_wrappers_use_app_observations_and_preserve_signatures",
       "path": "tests/unit/cli/test_profile_account_app_adapters.py"
@@ -8545,7 +8565,7 @@
     },
     {
       "attribute": "fetch_tokens_with_domains",
-      "count": 448,
+      "count": 449,
       "idiom": "patch.object",
       "module": "auth"
     },
@@ -8583,13 +8603,13 @@
   "summary": {
     "TOTAL": {
       "private": 0,
-      "public": 526,
-      "total": 526
+      "public": 527,
+      "total": 527
     },
     "auth": {
       "private": 0,
-      "public": 526,
-      "total": 526
+      "public": 527,
+      "total": 527
     }
   },
   "version": 2
