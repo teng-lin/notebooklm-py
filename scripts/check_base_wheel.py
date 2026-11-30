@@ -46,6 +46,19 @@ def _requirement_name(requirement: str) -> str:
     return re.sub(r"[-_.]+", "-", match.group()).lower() if match else ""
 
 
+def _has_marker(requirement: str) -> bool:
+    """Report whether a requirement has an environment marker, using only the stdlib.
+
+    A direct-reference URL runs to the first whitespace, so a semicolon inside it
+    belongs to the URL; its marker must follow whitespace (PEP 508).
+    """
+    name_part, at, url_part = requirement.partition("@")
+    if not at or ";" in name_part:
+        return ";" in requirement
+    url_and_rest = url_part.split(None, 1)
+    return len(url_and_rest) == 2 and url_and_rest[1].startswith(";")
+
+
 def _inspect_wheel(wheel: Path) -> None:
     """Validate browser modules and required dependency declarations in a built wheel."""
     with zipfile.ZipFile(wheel) as archive:
@@ -68,7 +81,7 @@ def _inspect_wheel(wheel: Path) -> None:
     # Older Python versions and optional extras can supply this transitively,
     # hiding a missing direct dependency even in a clean-install smoke test.
     if not any(
-        _requirement_name(requirement) == "typing-extensions" and ";" not in requirement
+        _requirement_name(requirement) == "typing-extensions" and not _has_marker(requirement)
         for requirement in requirements
     ):
         raise RuntimeError("wheel metadata has no unconditional typing_extensions requirement")

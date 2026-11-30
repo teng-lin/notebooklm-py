@@ -14,8 +14,9 @@ from scripts.check_base_wheel import EXPECTED_BROWSER_FILES, _inspect_wheel
         'Requires-Dist: typing-extensions>=4.4; extra == "dev"\n',
         'Requires-Dist: typing-extensions>=4.4; python_version < "3.11"\n',
         "Requires-Dist: typing-extensions-other>=4.4\n",
+        'Requires-Dist: typing-extensions @ https://example.com/te.whl ; extra == "dev"\n',
     ],
-    ids=["missing", "extra-only", "older-python-only", "different-package"],
+    ids=["missing", "extra-only", "older-python-only", "different-package", "url-extra-only"],
 )
 def test_wheel_rejects_missing_unconditional_typing_extensions(
     tmp_path: Path, requirement: str
@@ -33,6 +34,19 @@ def test_wheel_rejects_missing_unconditional_typing_extensions(
 def test_wheel_accepts_direct_typing_extensions_dependency(tmp_path: Path, name: str) -> None:
     """Equivalent distribution-name spellings satisfy the direct dependency guard."""
     _inspect_wheel(_wheel(tmp_path, f"Requires-Dist: {name}<5,>=4.4\n"))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/typing_extensions-4.15.0-py3-none-any.whl",
+        "https://example.com/typing_extensions-4.15.0-py3-none-any.whl;download=1",
+    ],
+    ids=["plain", "semicolon-in-url"],
+)
+def test_wheel_accepts_direct_reference_typing_extensions(tmp_path: Path, url: str) -> None:
+    """A semicolon inside a direct-reference URL is not an environment marker."""
+    _inspect_wheel(_wheel(tmp_path, f"Requires-Dist: typing_extensions @ {url}\n"))
 
 
 def _wheel(tmp_path: Path, typing_requirement: str) -> Path:
