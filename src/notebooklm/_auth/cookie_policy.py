@@ -16,6 +16,8 @@ from notebooklm._env import (
     get_base_host,
 )
 
+from . import cookie_semantics as _cookie_semantics
+
 logger = logging.getLogger("notebooklm.auth")
 
 # Closed enum of reasons a pure loader may reject a cookie set. Kept small and
@@ -244,17 +246,21 @@ def _secondary_binding_is_live(rows: Any, now: float | None = None) -> bool:
     """Return whether unexpired storage rows hold a complete secondary binding.
 
     With one, ``__Secure-1PSIDTS`` is optional (#2534), so it need not route to
-    the rotate URL either. Rows whose ``expires`` has passed do not count.
+    the rotate URL either. Expiry is read the way the cookie loaders read it
+    (:func:`~notebooklm._auth.cookie_semantics.normalize_cookie_expiry`): rows
+    whose expiry has passed or is malformed do not count.
     """
     now = time.time() if now is None else now
     names: set[str] = set()
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, Mapping) or not isinstance(row.get("name"), str):
             continue
-        expires = row.get("expires")
-        if isinstance(expires, (int, float)) and not isinstance(expires, bool):
-            if 0 < expires <= now:
-                continue
+        try:
+            expiry = _cookie_semantics.normalize_cookie_expiry(row.get("expires"))
+        except _cookie_semantics.CookieRowError:
+            continue
+        if not expiry.session and expiry.value is not None and expiry.value <= now:
+            continue
         names.add(row["name"])
     return _has_valid_secondary_binding(names)
 

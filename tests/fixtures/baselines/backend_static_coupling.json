@@ -11957,7 +11957,7 @@
       "modules": 47
     },
     "auth": {
-      "lines": 13937,
+      "lines": 13943,
       "modules": 33
     },
     "cli": {
@@ -11994,7 +11994,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157393,
+    "authored_lines": 157399,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

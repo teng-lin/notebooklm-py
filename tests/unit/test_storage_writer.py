@@ -405,12 +405,13 @@ def test_replace_from_login_required_dropped_writes_nothing(tmp_path: Path) -> N
     [
         (("SID", "OSID"), -1, ()),
         (("SID", "OSID"), 1, ("__Secure-1PSIDTS",)),
+        (("SID", "OSID"), "1", ("__Secure-1PSIDTS",)),
         (("SID", "APISID", "SAPISID"), -1, ("__Secure-1PSIDTS",)),
     ],
-    ids=["complete-binding", "expired-binding", "incomplete-binding"],
+    ids=["complete-binding", "expired-binding", "expired-string-expiry", "incomplete-binding"],
 )
 def test_replace_from_login_requires_psidts_only_without_a_live_binding(
-    tmp_path: Path, names: tuple[str, ...], osid_expires: int, missing: tuple[str, ...]
+    tmp_path: Path, names: tuple[str, ...], osid_expires: int | str, missing: tuple[str, ...]
 ) -> None:
     """#2534: a live, complete binding is written without PSIDTS; otherwise nothing is."""
     path = tmp_path / "storage_state.json"

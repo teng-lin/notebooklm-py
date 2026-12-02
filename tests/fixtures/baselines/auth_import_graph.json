@@ -102,6 +102,11 @@
     },
     {
       "scope": "module",
+      "source": "cookie_policy",
+      "target": "cookie_semantics"
+    },
+    {
+      "scope": "module",
       "source": "cookie_types",
       "target": "cookie_policy"
     },
@@ -668,7 +673,7 @@
       "path": "src/notebooklm/_auth/cookie_merge.py"
     },
     {
-      "lines": 950,
+      "lines": 956,
       "name": "cookie_policy",
       "path": "src/notebooklm/_auth/cookie_policy.py"
     },
@@ -799,10 +804,10 @@
   },
   "summary": {
     "function_local_edges": 12,
-    "module_edges": 113,
+    "module_edges": 114,
     "modules": 33,
-    "total_lines": 13937,
-    "unique_edges": 125
+    "total_lines": 13943,
+    "unique_edges": 126
   },
   "version": 1
 }
