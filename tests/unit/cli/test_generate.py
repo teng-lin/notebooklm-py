@@ -162,7 +162,7 @@ def test_generate_data_table_rejection_guidance(
         )
         guidance = data.get("hint", "")
     else:
-        guidance = result.stderr
+        guidance = result.stderr if result.stderr_bytes is not None else result.output
     assert ("notebooklm ask" in guidance) is show_workaround
 
 
