@@ -11953,7 +11953,7 @@
       "modules": 56
     },
     "app": {
-      "lines": 14608,
+      "lines": 14624,
       "modules": 47
     },
     "auth": {
@@ -11961,7 +11961,7 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23187,
+      "lines": 23208,
       "modules": 76
     },
     "mcp": {
@@ -11994,7 +11994,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157307,
+    "authored_lines": 157344,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

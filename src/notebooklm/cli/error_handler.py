@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 
 import click
 
-from .._app.errors import did_you_mean_hint, unconfirmed_hint
+from .._app.errors import did_you_mean_hint, is_artifact_create_argument_rejection, unconfirmed_hint
 from ..exceptions import (
     ArtifactTimeoutError,
     AuthError,
@@ -140,6 +140,24 @@ def exception_json_fields(exc: BaseException | None) -> dict[str, Any]:
         extra["unconfirmed"] = True
         extra["hint"] = _unconfirmed_write_note(exc)
     return extra
+
+
+def _data_table_rejection_hint(error: NotebookLMError) -> str | None:
+    """Offer the CSV workaround for the confirmed Studio rejection in #2571."""
+    if not is_artifact_create_argument_rejection(error):
+        return None
+    ctx = click.get_current_context(silent=True)
+    if (
+        ctx is not None
+        and ctx.command.name == "data-table"
+        and ctx.parent is not None
+        and ctx.parent.command.name == "generate"
+    ):
+        return (
+            "Check the notebook's Studio panel for Data Table. If it is unavailable, "
+            "use 'notebooklm ask' on the source to request CSV text."
+        )
+    return None
 
 
 def _retained_source_note(source_id: str, stage: str) -> str:
@@ -460,7 +478,10 @@ def handle_errors(verbose: bool = False, json_output: bool = False) -> Generator
         extra_info: dict[str, Any] | None = None
         if verbose and isinstance(e, RPCError) and e.method_id:
             extra_info = {"method_id": e.method_id}
-        emit(e, f"Error: {e}", "NOTEBOOKLM_ERROR", json_output, 1, extra=extra_info)
+        hint = _data_table_rejection_hint(e)
+        if hint and json_output:
+            extra_info = {**(extra_info or {}), "hint": hint}
+        emit(e, f"Error: {e}", "NOTEBOOKLM_ERROR", json_output, 1, extra=extra_info, hint=hint)
     except click.ClickException:
         # Let Click handle its own exceptions (--help, bad args, etc.)
         raise
