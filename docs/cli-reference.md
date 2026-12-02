@@ -660,7 +660,7 @@ notebooklm auth import-cookies JSON_PATH [OPTIONS]
 
 Accepts either a Playwright `storage_state` object (`{"cookies": [...]}`) or a bare JSON list of cookie objects (the shape most browser cookie-export tools produce). Use `-` to read JSON from stdin. Common export fields are normalized (e.g. `expirationDate` → `expires`), `__Secure-`/`__Host-` cookies are forced `Secure`, and any `storage_state` `origins` (localStorage/sessionStorage) are dropped.
 
-Imported cookies use the same domain allowlist as browser login. An import requires `SID` and either `__Secure-1PSIDTS` or a complete secondary binding. A complete binding is `OSID` or all three of `APISID`, `SAPISID`, and `LSID`. Any supplied `__Secure-1PSIDTS` must be live and routable to the `accounts.google.com/RotateCookies` endpoint. The command checks the export locally. Use `notebooklm auth check --test --passive` to verify that Google accepts the saved session. The command writes the import atomically with private (`0o600`) permissions and saves the previous session as `storage_state.json.bak`. Each successful import replaces the previous backup.
+Imported cookies are filtered through the same domain allowlist as browser login. An import requires `SID` and either `__Secure-1PSIDTS` or a complete secondary binding. The binding uses `OSID`, or `APISID`+`SAPISID` together with bare `LSID`. Any supplied `__Secure-1PSIDTS` must be live and routable to the `accounts.google.com/RotateCookies` endpoint. The command checks the export locally. Use `notebooklm auth check --test --passive` to verify that Google accepts the saved session. The command writes the import atomically with private (`0o600`) permissions and saves the previous session as `storage_state.json.bak`. Each successful import replaces the previous backup.
 
 Incompatible with `NOTEBOOKLM_AUTH_JSON`: unset that env var first, or the command exits with an error (it does not silently fall back to the env auth).
 
@@ -910,7 +910,7 @@ notebooklm auth check --json
 **Checks performed:**
 1. Storage file exists and is readable
 2. JSON structure is valid
-3. Required cookies (`SID` + `__Secure-1PSIDTS`) are present (the Tier 1 `MINIMUM_REQUIRED_COOKIES` set). The loader also evaluates the warning-only secondary-binding check — `OSID`, or `APISID`+`SAPISID` together with bare `LSID` — but `auth check` does not mark a Tier 2 warning as failure; see [auth-cookie-lifecycle.md](auth-cookie-lifecycle.md#33-empirical-cookie-requirements)
+3. `SID` is present. When `__Secure-1PSIDTS` is absent, the secondary-binding check requires `OSID`, or `APISID`+`SAPISID` together with bare `LSID`. [Cookie requirements](auth-cookie-lifecycle.md#33-empirical-cookie-requirements)
 4. Cookie domains are correct (.google.com vs regional)
 5. (With `--test`) Token fetch succeeds
 

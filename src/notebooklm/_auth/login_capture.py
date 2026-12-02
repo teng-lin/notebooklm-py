@@ -12,7 +12,7 @@ from .._env import get_base_url
 from .._url_utils import is_notebooklm_app_host
 from .account import authuser_query, extract_email_from_html
 from .cookie_merge import decide_cookie_merge
-from .cookie_policy import cookie_names_from_storage
+from .cookie_policy import _AUTH_MATERIAL_COOKIE_NAMES, cookie_names_from_storage
 from .cookie_types import CookieJar
 from .cookies import _build_cookie_pair_from_storage_state, _storage_has_routable_cookie
 from .extraction import (
@@ -72,7 +72,7 @@ def prepare_verified_login_capture(
             baseline=pair.baseline,
             recovery_observation=None,
         )
-        if decision.rejected:
+        if any(key.name in _AUTH_MATERIAL_COOKIE_NAMES for key in decision.rejected):
             return None
         if decision.document is not None:
             filtered = decision.document.to_json()

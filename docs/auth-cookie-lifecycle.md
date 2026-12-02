@@ -69,6 +69,9 @@ It distinguishes the strict validation rule from the weaker precondition used
 only to decide whether a rotation attempt is worthwhile.
 
 ```python
+MINIMUM_REQUIRED_COOKIES = {"SID", "__Secure-1PSIDTS"}
+
+
 def _has_valid_secondary_binding(cookie_names: set[str]) -> bool:
     if "OSID" in cookie_names:
         return True
@@ -76,7 +79,7 @@ def _has_valid_secondary_binding(cookie_names: set[str]) -> bool:
 
 
 def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
-    missing = {"SID", "__Secure-1PSIDTS"} - cookie_names
+    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
     if _has_valid_secondary_binding(cookie_names):
         missing.discard("__Secure-1PSIDTS")
     return missing

@@ -23,6 +23,7 @@ from notebooklm._auth.cookie_policy import (
     MINIMUM_REQUIRED_COOKIES,
     _has_rotatable_secondary_binding,
     _has_valid_secondary_binding,
+    _missing_required_cookies,
 )
 
 pytestmark = pytest.mark.repo_lint
@@ -87,6 +88,7 @@ def _documented_policy() -> tuple[
     dict[str, Callable[[set[str]], bool]],
     dict[str, ast.FunctionDef],
     set[str],
+    Callable[[set[str]], set[str]],
 ]:
     text = LIFECYCLE_DOC.read_text(encoding="utf-8")
     marker_at = text.find(SNIPPET_MARKER)
@@ -116,7 +118,9 @@ def _documented_policy() -> tuple[
     assert all(callable(predicate) for predicate in predicates.values())
     assert isinstance(minimum_required, set)
     assert all(isinstance(name, str) for name in minimum_required)
-    return predicates, predicate_nodes, set(minimum_required)
+    missing_required = namespace["_missing_required_cookies"]
+    assert callable(missing_required)
+    return predicates, predicate_nodes, set(minimum_required), missing_required
 
 
 def _cookie_names(predicate_node: ast.FunctionDef) -> set[str]:
@@ -189,7 +193,7 @@ def _cookiejar_contract_problems(document: str) -> set[str]:
 
 def test_lifecycle_predicate_snippet_matches_runtime_for_every_cookie_subset() -> None:
     """The guide's executable predicates must remain truth-table-equivalent to runtime."""
-    documented, documented_nodes, documented_minimum = _documented_policy()
+    documented, documented_nodes, documented_minimum, documented_missing = _documented_policy()
     assert documented_minimum == MINIMUM_REQUIRED_COOKIES
 
     runtime_predicates = {
@@ -211,6 +215,11 @@ def test_lifecycle_predicate_snippet_matches_runtime_for_every_cookie_subset() -
                     f"documented {name} disagrees with runtime for cookies {sorted(cookie_set)}"
                 )
     assert documented_cookie_names == SECONDARY_BINDING_COOKIE_NAMES
+    all_names = sorted(SECONDARY_BINDING_COOKIE_NAMES | MINIMUM_REQUIRED_COOKIES)
+    for size in range(len(all_names) + 1):
+        for present in itertools.combinations(all_names, size):
+            cookies = set(present)
+            assert documented_missing(cookies) == _missing_required_cookies(cookies)
 
 
 def test_user_facing_secondary_binding_summaries_match_strict_rule() -> None:

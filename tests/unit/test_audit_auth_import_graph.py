@@ -165,6 +165,7 @@ def test_live_projection_is_the_frozen_scorecard(audit):
     assert {edge for edge in edges if "profile_document" in edge[:2]} == {
         ("account_email", "profile_document", "module"),
         ("cookie_merge", "profile_document", "module"),
+        ("login_capture", "profile_document", "module"),
         ("profile_migration", "profile_document", "module"),
         ("psidts_recovery", "profile_document", "module"),
         ("profile_document", "cookie_types", "module"),
@@ -178,6 +179,7 @@ def test_live_projection_is_the_frozen_scorecard(audit):
         ("cookie_merge", "cookie_semantics", "module"),
         ("cookie_merge", "cookie_types", "module"),
         ("cookie_merge", "profile_document", "module"),
+        ("login_capture", "cookie_merge", "module"),
         ("profile_store", "cookie_merge", "module"),
         ("psidts_recovery", "cookie_merge", "module"),
         ("storage", "cookie_merge", "module"),
