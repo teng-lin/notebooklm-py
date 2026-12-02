@@ -769,12 +769,14 @@ def test_recovered_on_app_page_without_a_commit_reports_navigation_failure(
         assert "Login navigation never committed" in str(exc_info.value)
 
 
+@pytest.mark.parametrize("expired_sid", [False, True])
 def test_forcing_commits_after_initial_goto_races_permit_sid_capture(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, expired_sid: bool
 ) -> None:
     from playwright.sync_api import Error as PlaywrightError
 
-    browser = _Browser(cookies=[SID])
+    browser = _Browser(cookies=[{**SID, "value": "expired-sid"} if expired_sid else SID])
+    browser.finish_sign_in = expired_sid
     initial_attempts = 0
 
     def goto_after_initial_races(url: str, **kwargs: Any) -> None:
@@ -784,14 +786,21 @@ def test_forcing_commits_after_initial_goto_races_permit_sid_capture(
             raise PlaywrightError("net::ERR_ABORTED")
         browser.goto(url, **kwargs)
 
+    def probe(url: str, **kwargs: Any) -> MagicMock:
+        return MagicMock(url=APP if browser.browser_cookies == [SID] else SIGN_IN, ok=True)
+
     browser.page.goto.side_effect = goto_after_initial_races
+    browser.context.request.get.side_effect = probe
     heal = _install_browser(monkeypatch, browser)
     monkeypatch.setattr(capture, "heal_captured_state", heal)
     plan = _existing_plan(tmp_path)
 
     _run("interactive", plan, _IO())
 
-    assert browser.page.goto.call_count == capture.LOGIN_MAX_RETRIES + 2
+    assert browser.page.goto.call_count == capture.LOGIN_MAX_RETRIES + 2 + int(expired_sid)
+    assert any("ServiceLogin?" in call.args[0] for call in browser.page.goto.call_args_list) == (
+        expired_sid
+    )
     assert [call.args[0] for call in browser.page.goto.call_args_list[-2:]] == [
         capture.GOOGLE_ACCOUNTS_URL,
         APP,
@@ -1316,19 +1325,93 @@ def test_unanswered_sign_in_check_keeps_the_existing_capture_behaviour(
     assert "secret=abc" not in caplog.text
 
 
-def test_interactive_login_does_not_run_the_sign_in_check(
+@pytest.mark.parametrize(
+    "sign_in_outcome",
+    ["complete", "remain_on_google", "anonymous_return", "inconclusive_probe", "late_sid"],
+)
+def test_interactive_expired_sid_waits_for_google_sign_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sign_in_outcome: str
+) -> None:
+    browser = _Browser(cookies=[{**SID, "value": "expired-sid"}])
+    browser.finish_sign_in = sign_in_outcome == "complete"
+    if sign_in_outcome == "late_sid":
+        browser.arrive_at = browser.now + 1
+
+    def goto(url: str, **kwargs: Any) -> None:
+        browser.goto(url, **kwargs)
+        if "ServiceLogin?" in url and sign_in_outcome in {
+            "anonymous_return",
+            "inconclusive_probe",
+            "late_sid",
+        }:
+            browser.page.url = APP
+
+    def probe(url: str, **kwargs: Any) -> MagicMock:
+        if browser.context.request.get.call_count == 1:
+            # The app may update its query string while the probe pumps events.
+            browser.page.url = f"{APP}?authuser=0"
+            return MagicMock(url=SIGN_IN, ok=True)
+        if sign_in_outcome == "inconclusive_probe":
+            return MagicMock(url=f"{APP}login", ok=True)
+        return MagicMock(url=APP if browser.browser_cookies == [SID] else SIGN_IN, ok=True)
+
+    browser.page.goto.side_effect = goto
+    browser.context.request.get.side_effect = probe
+    heal = _install_browser(monkeypatch, browser)
+    monkeypatch.setattr(capture, "heal_captured_state", heal)
+    plan = _existing_plan(tmp_path, timeout=2 if sign_in_outcome == "late_sid" else 6)
+    before = plan.storage_path.read_bytes()
+    io = _IO()
+
+    if sign_in_outcome in {"complete", "late_sid"}:
+        _run("interactive", plan, io)
+        heal.assert_called_once()
+        assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    else:
+        with pytest.raises(_InteractiveExit):
+            _run("interactive", plan, io)
+        assert any("Login not detected" in message for message in io.messages)
+        browser.context.storage_state.assert_not_called()
+        heal.assert_not_called()
+        assert plan.storage_path.read_bytes() == before
+
+    (continuation,) = [
+        call for call in browser.page.goto.call_args_list if "ServiceLogin?" in call.args[0]
+    ]
+    assert parse_qs(urlparse(continuation.args[0]).query) == {"continue": [APP]}
+    if sign_in_outcome in {"anonymous_return", "inconclusive_probe"}:
+        assert browser.page.wait_for_url.call_count > 1
+        assert browser.context.request.get.call_count == 4
+        assert browser.now == 1006.0
+    elif sign_in_outcome == "late_sid":
+        assert browser.now == 1001.0
+    else:
+        browser.page.wait_for_url.assert_called_once()
+    browser.context.close.assert_called_once()
+
+
+def test_interactive_sign_out_after_initial_probe_preserves_storage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     browser = _Browser(cookies=[SID])
-    _probe_lands_on(browser, SIGN_IN)
+    browser.context.request.get.side_effect = [
+        MagicMock(url=APP, ok=True),
+        MagicMock(url=SIGN_IN, ok=True),
+    ]
     heal = _install_browser(monkeypatch, browser)
     monkeypatch.setattr(capture, "heal_captured_state", heal)
     plan = _existing_plan(tmp_path)
+    before = plan.storage_path.read_bytes()
+    io = _IO()
 
-    _run("interactive", plan, _IO())
+    with pytest.raises(_InteractiveExit):
+        _run("interactive", plan, io)
 
-    browser.context.request.get.assert_not_called()
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert any("session is signed out" in message for message in io.messages)
+    browser.page.wait_for_url.assert_not_called()
+    browser.context.storage_state.assert_not_called()
+    heal.assert_not_called()
+    assert plan.storage_path.read_bytes() == before
 
 
 @pytest.mark.parametrize("mode", ["headless", "cdp"])

@@ -23,7 +23,7 @@ import logging
 import time
 from collections.abc import Awaitable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn, Protocol
@@ -127,6 +127,7 @@ INSTANT_FAILURE_SECONDS = 0.25
 CAPTURE_SETTLE_SECONDS = 2.0
 CAPTURE_POLL_MS = 500
 SIGN_IN_CHECK_TIMEOUT_MS = 30_000
+SIGN_IN_RECHECK_SECONDS = 2.0
 CAPTURE_SNAPSHOT_ATTEMPTS = 3
 BROWSER_CLOSED_HELP = (
     "[red]The browser window was closed during login.[/red]\n"
@@ -399,10 +400,10 @@ def _current_url(page: Any) -> str:
 
 @dataclass(frozen=True)
 class _CaptureCookieObservation:
-    """Stable app URL and its browser-scoped SID availability."""
+    """Stable app URL and the SID values eligible for that URL."""
 
     url: str
-    has_sid: bool
+    sids: tuple[str, ...] = field(repr=False)
 
 
 def _capture_cookie_observation(page: Any, context: Any) -> _CaptureCookieObservation | None:
@@ -421,21 +422,22 @@ def _capture_cookie_observation(page: Any, context: Any) -> _CaptureCookieObserv
         cookies = context.cookies([url])
         if _current_url(page) != url:
             continue
-        has_sid = any(
-            isinstance(cookie, dict)
+        sids = tuple(
+            cookie["value"]
+            for cookie in cookies
+            if isinstance(cookie, dict)
             and cookie.get("name") == "SID"
             and isinstance(cookie.get("value"), str)
-            and bool(cookie["value"])
-            for cookie in cookies
+            and cookie["value"]
         )
-        return _CaptureCookieObservation(url=url, has_sid=has_sid)
+        return _CaptureCookieObservation(url=url, sids=sids)
     return None
 
 
 def _capture_candidate_url(page: Any, context: Any) -> str | None:
     """Find an app URL with a browser-routable SID, without claiming liveness."""
     observation = _capture_cookie_observation(page, context)
-    return observation.url if observation is not None and observation.has_sid else None
+    return observation.url if observation is not None and observation.sids else None
 
 
 def _settle_capture_candidate(page: Any, context: Any, *, deadline: float) -> bool:
@@ -495,7 +497,9 @@ def _refuse_signed_out_capture() -> NoReturn:
     )
 
 
-def _browser_session_is_signed_out(context: Any) -> bool:
+def _browser_session_is_signed_out(
+    context: Any, *, timeout_ms: float = SIGN_IN_CHECK_TIMEOUT_MS
+) -> bool | None:
     """Ask the app's ``/login`` through the browser context whether it is signed out.
 
     An app-host landing with a ``SID`` cookie does not prove a live session:
@@ -503,20 +507,21 @@ def _browser_session_is_signed_out(context: Any) -> bool:
     passes the candidate check. ``/login`` still enforces a session -- signed in
     it redirects back to the app, signed out to ``accounts.google.com`` (the
     probe behind #2481). The request shares the context's cookies. Only a
-    successful response that ended on a sign-in page returns ``True``; an HTTP
-    error such as 403 or 429 on that host does not establish session state.
+    successful response that ended on a sign-in page returns ``True``. A
+    successful redirect to an app landing returns ``False``. Other responses
+    leave the session state unknown.
 
     This is a liveness check for the browser's Google session, not an account
     check: ``/login`` ignores ``authuser``, so it cannot say whether a stored
     non-default account is the one signed in. A closed browser is re-raised so
     the caller's abort routing handles it. Any other Playwright failure (timeout,
-    network, redirect loop) keeps the existing behaviour and is logged as a
+    network, redirect loop) leaves the session state unknown and is logged as a
     warning, type only, because Playwright errors embed URLs.
     """
     from playwright.sync_api import Error as PlaywrightError
 
     try:
-        response = context.request.get(f"{get_base_url()}/login", timeout=SIGN_IN_CHECK_TIMEOUT_MS)
+        response = context.request.get(f"{get_base_url()}/login", timeout=timeout_ms)
         final_url = str(response.url)
         answered = bool(response.ok)
         try:
@@ -527,18 +532,18 @@ def _browser_session_is_signed_out(context: Any) -> bool:
         if TARGET_CLOSED_ERROR in str(exc):
             raise
         logger.warning(
-            "Browser capture: could not confirm the browser's Google session is signed in "
-            "(%s); continuing without that check.",
+            "Browser capture: could not check the browser's Google session (%s).",
             type(exc).__name__,
         )
-        return False
+        return None
     # A CookieMismatch interstitial is also served from accounts.google.com but
     # is a cookie-scoping fault, not a signed-out session.
-    return (
-        answered
-        and is_google_auth_redirect(final_url)
-        and not is_cookie_mismatch_redirect(final_url)
-    )
+    if answered:
+        if is_google_auth_redirect(final_url) and not is_cookie_mismatch_redirect(final_url):
+            return True
+        if url_matches_base_host(final_url) and urlparse(final_url).path.rstrip("/") != "/login":
+            return False
+    return None
 
 
 def wait_for_login_landing(
@@ -548,8 +553,12 @@ def wait_for_login_landing(
     io: BrowserCaptureIO | None = None,
     context: Any = None,
     deadline: float | None = None,
+    require_live_session: bool = False,
 ) -> int:
     """Wait for an app landing with a routed SID; return tolerated failures.
+
+    After confirmed expiry, also verify that the app accepts the session. An
+    anonymous return from Google sign-in can still carry the original SID.
 
     Playwright rejects ``wait_for_url`` on any failed main-frame navigation,
     including unrelated sign-in hops (#2257). A failure need not mean login
@@ -570,6 +579,29 @@ def wait_for_login_landing(
     supplied_deadline = deadline is not None
     if deadline is None:
         deadline = time.monotonic() + timeout_s
+
+    last_checked: _CaptureCookieObservation | None = None
+    next_sign_in_check = 0.0
+
+    def landing_is_ready() -> bool:
+        nonlocal last_checked, next_sign_in_check
+        observation = _capture_cookie_observation(page, context)
+        if observation is None or not observation.sids:
+            return False
+        if not require_live_session:
+            return True
+        now = time.monotonic()
+        budget_ms = (deadline - now) * 1000
+        if budget_ms <= 0 or (observation == last_checked and now < next_sign_in_check):
+            return False
+        signed_out = _browser_session_is_signed_out(
+            context, timeout_ms=min(budget_ms, SIGN_IN_CHECK_TIMEOUT_MS)
+        )
+        # Pace checks on an unchanged landing, but check fresh cookies promptly.
+        last_checked = observation
+        next_sign_in_check = time.monotonic() + SIGN_IN_RECHECK_SECONDS
+        return signed_out is False and _capture_candidate_url(page, context) == observation.url
+
     # Standalone callers seed from the timeout value, preserving the exact
     # initial Playwright budget. Capture supplies its existing deadline so the
     # initial settle and the sign-in continuation spend the same budget.
@@ -588,7 +620,7 @@ def wait_for_login_landing(
             # navigation can commit between the failure arm's URL read and this
             # deadline test, and a completed sign-in must never be reported as a
             # timeout.
-            if _capture_candidate_url(page, context) is not None:
+            if landing_is_ready():
                 return tolerated
             raise PlaywrightTimeout(f"Timeout {timeout_s * 1000:.0f}ms exceeded.")
         attempt_started = time.monotonic()
@@ -601,7 +633,7 @@ def wait_for_login_landing(
                 wait_until="commit",
                 timeout=remaining_ms,
             )
-            if _capture_candidate_url(page, context) is not None:
+            if landing_is_ready():
                 return tolerated
             instant_failures = 0
             remaining_ms = min(remaining_ms, (deadline - time.monotonic()) * 1000)
@@ -614,7 +646,7 @@ def wait_for_login_landing(
             # landed anyway before reporting "not detected". Same reasoning as
             # the navigation-failure arm below — the accept predicate, not the
             # exception, decides whether we are done.
-            if _capture_candidate_url(page, context) is not None:
+            if landing_is_ready():
                 return tolerated
             raise
         except PlaywrightError as exc:
@@ -623,7 +655,7 @@ def wait_for_login_landing(
             # The failed navigation may be a *later* hop than the one that landed
             # us, and the human can arrive between the rejection and the re-arm.
             # The accept predicate, not the exception, decides if we are done.
-            if _capture_candidate_url(page, context) is not None:
+            if landing_is_ready():
                 return tolerated
             tolerated += 1
             # A failure that took real time is the page pacing us and RESETS the
@@ -985,27 +1017,36 @@ def run_browser_capture(
                         raise
 
             login_deadline = time.monotonic() + plan.login_timeout_s
-            if headless:
-                # There is no human to complete a form. Allow only a brief
-                # cookie settle, then fail with the existing typed outcome.
-                # Host + SID permits capture; it does not prove server liveness.
-                if not navigation_committed or not _settle_capture_candidate(
-                    page, context, deadline=login_deadline
-                ):
-                    logger.warning(
-                        "Headless re-auth: no app landing with a routed SID "
-                        "after navigation; cannot silently re-mint cookies."
-                    )
-                    raise HeadlessLoginRequiredError(
-                        "Headless re-auth could not reach NotebookLM: the "
-                        "persisted browser profile has no usable Google "
-                        "session cookies. Run 'notebooklm login' to re-authenticate."
-                    )
-            elif navigation_committed and _settle_capture_candidate(
+            has_candidate = navigation_committed and _settle_capture_candidate(
                 page, context, deadline=login_deadline
+            )
+            if headless and not has_candidate:
+                logger.warning(
+                    "Headless re-auth: no app landing with a routed SID "
+                    "after navigation; cannot silently re-mint cookies."
+                )
+                raise HeadlessLoginRequiredError(
+                    "Headless re-auth could not reach NotebookLM: the "
+                    "persisted browser profile has no usable Google "
+                    "session cookies. Run 'notebooklm login' to re-authenticate."
+                )
+
+            signed_out = False
+            # A restored app page can guide interactive sign-in after a navigation
+            # race. The commit check below still gates export.
+            if interactive and (has_candidate or _capture_candidate_url(page, context) is not None):
+                remaining_ms = (login_deadline - time.monotonic()) * 1000
+                if remaining_ms > 0:
+                    signed_out = (
+                        _browser_session_is_signed_out(
+                            context, timeout_ms=min(remaining_ms, SIGN_IN_CHECK_TIMEOUT_MS)
+                        )
+                        is True
+                    )
+
+            if interactive and (
+                not has_candidate or signed_out or _capture_candidate_url(page, context) is None
             ):
-                io.emit("[dim]Capturing Google cookies...[/dim]")
-            else:
                 io.emit("\n[bold green]Instructions:[/bold green]")
                 io.emit("1. Complete the Google login in the browser window")
                 io.emit("2. Authentication will be saved automatically once login is detected\n")
@@ -1025,16 +1066,16 @@ def run_browser_capture(
                 try:
                     with log_observed_navigations(page):
                         # Anonymous app pages never redirect on their own. Give
-                        # an initial on-app, SID-less landing one Google sign-in
+                        # an initial anonymous landing one Google sign-in
                         # continuation; never steer an in-progress off-host SSO
                         # flow or repeatedly redirect a human entering credentials.
-                        # A missing candidate can also mean a moving/off-host page;
-                        # steer only a still-current stable no-SID observation.
+                        # Verify the landing again since the probe can pump
+                        # a pending navigation and update the context's cookies.
                         observation = _capture_cookie_observation(page, context)
                         remaining_ms = (login_deadline - time.monotonic()) * 1000
                         if (
                             observation is not None
-                            and not observation.has_sid
+                            and (signed_out or not observation.sids)
                             and _current_url(page) == observation.url
                             and remaining_ms > 0
                         ):
@@ -1057,6 +1098,7 @@ def run_browser_capture(
                             io=io,
                             context=context,
                             deadline=login_deadline,
+                            require_live_session=signed_out,
                         )
                         # A restored wait-only match adds no commit evidence.
                         # Cookie-forcing gotos may still establish a real commit;
@@ -1093,6 +1135,7 @@ def run_browser_capture(
                             kind=_CaptureAbortKind.BROWSER_CLOSED,
                         )
                     raise
+            if interactive:
                 io.emit("[dim]Capturing Google cookies...[/dim]")
 
             active_page_html = _capture_page_html(page)
@@ -1170,8 +1213,15 @@ def run_browser_capture(
             # (ADR-0033 D3). It runs BEFORE ``heal_captured_state``, so the heal's
             # routing preflight and recovery-jar build see domain-filtered rows,
             # not sibling-product cookies + domain-variant name collisions (#2054).
-            if headless and _browser_session_is_signed_out(context):
-                _refuse_signed_out_capture()
+            if _browser_session_is_signed_out(context):
+                if headless:
+                    _refuse_signed_out_capture()
+                io.emit(
+                    "[red]The browser's Google session is signed out. "
+                    "The saved authentication was not replaced.[/red]\n"
+                    "Try: notebooklm login --fresh"
+                )
+                io.fail(1)
             playwright_state = context.storage_state()
             filtered_state: dict[str, Any] = filter_storage_state_cookies_by_domain_policy(
                 dict(playwright_state), include_domains=include_domains

@@ -118,7 +118,7 @@
       "path": "src/notebooklm/_browser/__init__.py"
     },
     {
-      "lines": 1481,
+      "lines": 1531,
       "name": "browser_capture",
       "path": "src/notebooklm/_browser/browser_capture.py"
     },
@@ -156,7 +156,7 @@
     "function_local_edges": 1,
     "module_edges": 21,
     "modules": 7,
-    "total_lines": 3129,
+    "total_lines": 3179,
     "unique_edges": 22
   },
   "version": 1
