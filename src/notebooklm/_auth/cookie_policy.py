@@ -72,8 +72,9 @@ def cookie_names_from_storage(storage_state: Mapping[str, Any]) -> set[str]:
     return names
 
 
-# Baseline for legacy cookie sets. A complete secondary binding also permits
-# a session without PSIDTS to reach Google's live authentication check (#2534).
+# Legacy name retained for compatibility. Use _missing_required_cookies for
+# validation. A session can reach Google's live check without PSIDTS when its
+# secondary binding is complete (#2534).
 MINIMUM_REQUIRED_COOKIES = {"SID", "__Secure-1PSIDTS"}
 
 # Rows whose pre-POST value PSIDTS recovery observes for the compare-and-set

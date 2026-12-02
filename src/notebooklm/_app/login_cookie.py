@@ -304,11 +304,19 @@ def import_cookie_payload(
                 )
             except ValueError:
                 continue
+        sanitized_rows = []
+        for raw_cookie in filtered_state.get("cookies", []):
+            sanitized = auth._sanitize_cookie_entry(raw_cookie)
+            if sanitized is not None:
+                sanitized_rows.append(sanitized)
+        sanitized_state = {"cookies": sanitized_rows, "origins": []}
         raw_names = {entry["name"] for entry in shaped_entries}
+        has_binding = has_usable_secondary_binding(sanitized_state)
         empty_required = sorted(
             name
             for name in auth.MINIMUM_REQUIRED_COOKIES
-            if any(entry["name"] == name and not entry["value"] for entry in shaped_entries)
+            if (name == "SID" or not has_binding)
+            and any(entry["name"] == name and not entry["value"] for entry in shaped_entries)
         )
         if empty_required:
             result = CookieImportFailure(
@@ -320,20 +328,16 @@ def import_cookie_payload(
             )
             return result
 
-        sanitized_rows = []
-        for raw_cookie in filtered_state.get("cookies", []):
-            sanitized = auth._sanitize_cookie_entry(raw_cookie)
-            if sanitized is not None:
-                sanitized_rows.append(sanitized)
-        sanitized_state = {"cookies": sanitized_rows, "origins": []}
         cookie_names = auth.cookie_names_from_storage(sanitized_state)
         try:
             auth.extract_cookies_from_storage(sanitized_state)
             auth._validate_routable_entries(
                 auth._sanitized_auth_entries(sanitized_state),
                 to_cookie=auth._storage_entry_to_cookie,
-                require_routable=True,
+                require_routable=not has_binding,
             )
+            if has_binding and not auth._storage_has_routable_cookie(sanitized_state, "SID"):
+                raise ValueError("SID cannot be sent to the configured NotebookLM URL.")
         except ValueError as exc:
             result = CookieImportFailure(
                 code="INVALID_REQUIRED",
@@ -342,7 +346,7 @@ def import_cookie_payload(
             return result
 
         secondary_present = {"OSID", "APISID", "SAPISID", "LSID"} & raw_names
-        if secondary_present and not has_usable_secondary_binding({"cookies": shaped_entries}):
+        if secondary_present and not has_binding:
             result = CookieImportFailure(
                 code="INVALID_BINDING",
                 message=(

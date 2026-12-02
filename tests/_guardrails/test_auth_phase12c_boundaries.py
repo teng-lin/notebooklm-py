@@ -37,12 +37,12 @@ _MODULE_HASHES = {
     "profile_account.py": "899baf4cc0c748740247b68c3adfa2a3754bb565b143d4a1150329a05f456ce4",
     "cookie_types.py": "4cb8725cbbcb0dbdbb49f81e8495695bd98b6dc2e475ad8ea6bd137e392df5cb",
     "cookies.py": "374dae4296fadf8ff6d0f2a10d198ae97244d6b534d616136e67c379b0669543",
-    "keepalive.py": "c3a0f9c36f416b11f7621a191d4da42ca048f7e27e3277a2a77d9224ed2564fb",
+    "keepalive.py": "8823e10e93bdeb1a20ae0606db6215eb4c11a47f22db1bdecf10203f7f97b6b3",
     "master_token.py": "42b3d3c3a4bc96c860d454ef8defd243b5d55617df7d3b4fc95467ae675bab78",
     "master_token_types.py": "856c741582249f7049fca0030e7af84cbda9141c7099a7aad6be6066090e5d57",
     "profile_migration.py": "ea6408a76890563c6f0f948e8031038436687611c0dd832b19c07b0177ede582",
     "profile_store.py": "1ea671a1de0e79626c6d80b8f64bbb50d714f8a27e4bbc81a8b7d761c8baaa9f",
-    "psidts_recovery.py": "20c57862fc5a9700b639d54c75ba1b31a52f286480808666bd00cfb36c970783",
+    "psidts_recovery.py": "7f36081193b8e6be9cce7781ee8e361b3a1a1981320c5b4f85fc72d341f7e0bf",
     "recovery.py": "500bb249b58d186ab3e43392ce39c1f1240e31edf7e811b64e0c7340519f2167",
     "refresh.py": "7dd74b1cf799dfe3aa69d34928e03691e170ea561e477e1111f82d5e719cf68a",
     "single_flight.py": "b48c3efeeaff9d03ddce7c3f50c60ead2e60cfe9f5bd6832a7a7632b03714e44",
@@ -173,7 +173,7 @@ _NODE_HASHES = {
     (
         "psidts_recovery.py",
         "_attempt_rotation",
-    ): "0c758ef4a8c225f08054f0ffc7e6b13677dc74cafe929c7c4632b62a5fcaee9c",
+    ): "f0ff4527b0d7ed1d1c8776808ed8febd4dd6d843716329ffbf6c34d2a59cc1a0",
     (
         "psidts_recovery.py",
         "_psidts_is_live",

@@ -51,11 +51,18 @@ _PROFILE_COMMIT_CALLERS = frozenset(
 _TOKEN_COMMIT_CALLERS = frozenset({"_auth/master_token_file.MasterTokenFile.write"})
 
 _PUBLIC_ATOMIC_IMPORTERS = frozenset(
-    {"_auth/profile_migration.py", "cli/context.py", "io.py", "mcp/_oauth.py"}
+    {
+        "_auth/profile_migration.py",
+        "_auth/rotation_cooldown.py",
+        "cli/context.py",
+        "io.py",
+        "mcp/_oauth.py",
+    }
 )
 _PUBLIC_ATOMIC_CALLERS = frozenset(
     {
         "_auth/profile_migration.LegacyAccountContext.scrub",
+        "_auth/rotation_cooldown.RotationCooldown.record_refusal",
         "cli/context._clear_context_file_locked",
         "mcp/_oauth.SelfHostedOAuthProvider._write_state_file",
     }
@@ -63,7 +70,7 @@ _PUBLIC_ATOMIC_CALLERS = frozenset(
 _REPLACE_FILE_IMPORTERS = frozenset({"cli/skill_cmd.py", "io.py", "migration.py"})
 _STORAGE_STATE_WRITE_EXEMPTIONS = frozenset({"migration.py"})
 _AUTH_ATOMIC_PRIMITIVE_IMPORTERS = frozenset(
-    {"_auth/credential_io.py", "_auth/profile_migration.py"}
+    {"_auth/credential_io.py", "_auth/profile_migration.py", "_auth/rotation_cooldown.py"}
 )
 
 _ATOMIC_MODULES = frozenset({"_atomic_io", "io", "notebooklm._atomic_io", "notebooklm.io"})

@@ -108,6 +108,9 @@ a live Web-auth probe.
 <a id="4--the-recovery-ladder"></a>
 
 The client makes a best-effort cookie-rotation request while it is open.
+After Google returns 401 from rotation, file-backed sessions wait up to
+30 minutes before retrying with the same rotation credentials. Changes to the
+session or freshness cookies allow another attempt. App requests still run.
 Long-running SDK clients can add a periodic keepalive:
 
 ```python

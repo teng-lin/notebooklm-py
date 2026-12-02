@@ -2447,7 +2447,9 @@ src/notebooklm/
 │   ├── account_email.py         # Generation-safe account-email matching, probing, caching, and CAS self-heal
 │   ├── storage.py               # v0.x facade; raw adapters + minted snapshot/error + token policy
 │   ├── keepalive.py             # Keepalive/PSIDTS rotation policy + raw-wire re-exports
+│   ├── login_capture.py         # Live verification of browser exports before profile replacement
 │   ├── psidts_recovery.py       # Inline PSIDTS recovery (issue #865) + the one load→heal→retry composition + the captured-cookie validate/heal seam
+│   ├── rotation_cooldown.py     # Profile-local cooldown after RotateCookies returns 401
 │   ├── master_token_types.py    # Dependency-bottom MasterTokenError/value + pure legacy-record codec
 │   ├── master_token_file.py     # Explicit-path one-sample token I/O + canonical bounded-lock commit (ADR-0034)
 │   ├── mint_service.py          # Typed OAuth/exchange/web-mint owner + sole perform_oauth/RotateCookies wires

@@ -204,6 +204,40 @@ def test_import_preserves_callback_order_identity_and_backup(tmp_path: Path) -> 
     assert [event[0] for event in events] == ["filter", "writer"]
 
 
+@pytest.mark.parametrize("psidts", [None, _row("__Secure-1PSIDTS", "")])
+def test_import_accepts_complete_binding_without_a_freshness_cookie(
+    tmp_path: Path, psidts: dict[str, Any] | None
+) -> None:
+    rows = [_row("SID"), _row("OSID")]
+    if psidts is not None:
+        rows.append(psidts)
+    storage = tmp_path / "state.json"
+    result = import_cookie_payload(
+        CookieImportRequest(rows, storage, set(), False),
+        filter_storage_state=auth.filter_storage_state_cookies_by_domain_policy,
+        replace_profile_from_login=auth.replace_profile_from_login,
+    )
+    assert isinstance(result, CookieImportSuccess)
+    assert {row["name"] for row in result.storage_state["cookies"]} == {"SID", "OSID"}
+
+
+def test_import_requires_a_routable_sid_when_using_the_binding(tmp_path: Path) -> None:
+    writer = MagicMock()
+    result = import_cookie_payload(
+        CookieImportRequest(
+            [{**_row("SID"), "path": "/other"}, _row("OSID")],
+            tmp_path / "state.json",
+            set(),
+            False,
+        ),
+        filter_storage_state=auth.filter_storage_state_cookies_by_domain_policy,
+        replace_profile_from_login=writer,
+    )
+    assert isinstance(result, CookieImportFailure)
+    assert "SID cannot be sent" in result.message
+    writer.assert_not_called()
+
+
 def test_import_failure_precedence_and_no_extra_write(tmp_path: Path) -> None:
     writer = MagicMock()
     request = CookieImportRequest(
@@ -467,7 +501,7 @@ def test_quiet_network_error_is_reraised_same_object(monkeypatch: pytest.MonkeyP
 #: cookie-policy calls were routed through identity-equal ``auth`` facade
 #: aliases, preserving the CLI boundary without changing their behavior.
 _SEMANTIC_HASHES = {
-    "login_cookie": "69da26847891c6936dff31363b66c4f6c20296104a933e542e1e9bab8e7a6af9",
+    "login_cookie": "dcd9a74baff29ece1d363abe08b5bd5d2255f0772adac39f13be8759cb8c9bfb",
     "cookie_import": "eae4f81f14a18dadfb980155145f9b77b00fd856f9f04fb4e21c654dbb466021",
     "browser_accounts": "0b4278d9971e3522be70481aa98d0dde869455be703aa8f24e61840fb16e79ed",
     "chromium_accounts": "3f7241d07681f66823c212bb3b8292caa59b65a402d022537b134ca3e6995c92",

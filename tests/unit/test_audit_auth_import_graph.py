@@ -121,11 +121,11 @@ def test_live_projection_is_the_frozen_scorecard(audit):
     """The live auth inventory matches its reviewed size and import graph."""
     result = audit.build_projection()
     assert result["summary"] == {
-        "modules": 34,
-        "total_lines": 13961,
-        "unique_edges": 134,
-        "module_edges": 122,
-        "function_local_edges": 12,
+        "modules": 35,
+        "total_lines": 14039,
+        "unique_edges": 140,
+        "module_edges": 126,
+        "function_local_edges": 14,
     }
     assert result["sccs"] == {
         "module_level": [],
@@ -230,6 +230,7 @@ def test_live_projection_is_the_frozen_scorecard(audit):
         ("master_token_bootstrap", "mint_service", "module"),
         ("mint_service", "master_token_types", "module"),
         ("profile_store", "mint_service", "module"),
+        ("rotation_cooldown", "mint_service", "module"),
     }
     assert {edge for edge in edges if "profile_store" in edge[:2]} == {
         ("account_email", "profile_store", "module"),
@@ -318,7 +319,16 @@ def test_live_projection_is_the_frozen_scorecard(audit):
         ("psidts_recovery", "paths", "module"),
         ("psidts_recovery", "profile_document", "module"),
         ("psidts_recovery", "profile_store", "module"),
+        ("psidts_recovery", "rotation_cooldown", "function"),
         ("tokens", "psidts_recovery", "module"),
+    }
+    assert {edge for edge in edges if "rotation_cooldown" in edge[:2]} == {
+        ("keepalive", "rotation_cooldown", "function"),
+        ("psidts_recovery", "rotation_cooldown", "function"),
+        ("rotation_cooldown", "cookie_policy", "module"),
+        ("rotation_cooldown", "cookie_types", "module"),
+        ("rotation_cooldown", "mint_service", "module"),
+        ("rotation_cooldown", "paths", "module"),
     }
     assert ("storage", "master_token", "function") not in edges
     assert ("refresh", "cookie_types", "module") in edges

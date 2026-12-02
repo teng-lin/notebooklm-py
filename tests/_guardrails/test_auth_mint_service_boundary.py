@@ -1058,6 +1058,7 @@ def test_service_importers_callers_and_lock_boundary_are_exact() -> None:
         "_auth/master_token.py",
         "_auth/master_token_bootstrap.py",
         "_auth/profile_store.py",
+        "_auth/rotation_cooldown.py",
     }
     assert _service_calls() == {
         ("_android/assembly.py", "assemble_android_backend", "construct"),

@@ -53,12 +53,9 @@ _rotate_post_sync = _mint_service._rotate_post_sync
 
 # --- Keepalive constants -----------------------------------------------------
 # Google's __Secure-1PSIDTS / __Secure-3PSIDTS cookies are the rotating freshness
-# partners of __Secure-1PSID / __Secure-3PSID. Their server-side validity window
-# is short (minutes-to-hours scale) and Google only emits a rotated value when
-# the client asks the identity surface to rotate. Pure RPC traffic against
-# the app host never triggers rotation, so a long-lived storage_state
-# silently stales out and every subsequent call fails with the
-# "Authentication expired or invalid" redirect (see issue #312).
+# partners of __Secure-1PSID / __Secure-3PSID. Rotation can extend session
+# lifetime (#312); live NotebookLM GET and RPC requests can also succeed
+# without either freshness cookie when the session binding is intact (#2534).
 #
 # We POST to ``accounts.google.com/RotateCookies`` — the dedicated rotation
 # endpoint Chrome itself calls for legacy cookie rotation. Empirically validated
@@ -424,6 +421,14 @@ async def _rotate_cookies(client: httpx.AsyncClient, storage_path: Path | None =
     """
     if os.environ.get(NOTEBOOKLM_DISABLE_KEEPALIVE_POKE_ENV) == "1":
         return
+    from .rotation_cooldown import RotationCooldown
+
+    cooldown = RotationCooldown.for_session(storage_path, client.cookies)
+    if cooldown is not None:
+        cooling_down = await asyncio.to_thread(cooldown.active)
+        # A concurrent app request can replace SID while we read the marker.
+        if cooling_down or cooldown != RotationCooldown.for_session(storage_path, client.cookies):
+            return
     # Atomic check-and-claim: another caller (a sibling layer-2 keepalive
     # loop, a layer-1 ``_poke_session`` on a different event loop, etc.) may
     # have already taken the slot for this profile within the rate-limit
@@ -438,4 +443,8 @@ async def _rotate_cookies(client: httpx.AsyncClient, storage_path: Path | None =
     try:
         await _rotate_post(client)
     except httpx.HTTPError as exc:
+        if cooldown is not None and cooldown == RotationCooldown.for_session(
+            storage_path, client.cookies
+        ):
+            await asyncio.to_thread(cooldown.record_refusal, exc)
         logger.debug("Keepalive RotateCookies POST failed (non-fatal): %s", exc)

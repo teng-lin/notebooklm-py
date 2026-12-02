@@ -553,6 +553,12 @@ def _attempt_rotation(storage_path: Path, cookie_entries: list[dict]) -> bool:
     every guard (preconditions, cross-process flock) has passed. Split out so
     the cross-process flock context manager has one clean exit point.
     """
+    from .rotation_cooldown import RotationCooldown
+
+    jar = _build_recovery_jar(cookie_entries, _storage_cookie)
+    cooldown = RotationCooldown.for_session(storage_path, jar)
+    if cooldown is not None and cooldown.active():
+        return False
     if not _try_claim_rotation(storage_path):
         logger.debug(
             "PSIDTS recovery skipped: %s claimed by another in-process caller",
@@ -560,12 +566,7 @@ def _attempt_rotation(storage_path: Path, cookie_entries: list[dict]) -> bool:
         )
         return False
 
-    jar = _build_recovery_jar(cookie_entries, _storage_cookie)
-
-    # ``httpx.Client(cookies=jar)`` copies the source jar into a private client
-    # jar; Set-Cookie responses land in ``client.cookies``, not in ``jar``. So
-    # we snapshot and check the *client's* jar, mirroring how the async
-    # keepalive in ``_runtime.lifecycle.save_cookies`` reads ``client.cookies``.
+    # Only the client's cookie jar receives the response cookies.
     observation = _recovery_observation(cookie_entries)
     try:
         with _rotation_http_client(jar) as client:
@@ -573,15 +574,12 @@ def _attempt_rotation(storage_path: Path, cookie_entries: list[dict]) -> bool:
             _rotate_post_sync(client)
             rotated_jar = client.cookies
             rotated = CookieJar.from_live_httpx_for_merge(rotated_jar, include_none=False)
-            # ROUTABLE, not merely present-by-name. The request jar still holds
-            # whatever PSIDTS was already on disk, so a name-only check would see
-            # that pre-existing cookie and report a mint that never happened —
-            # defeating the withheld-rotation detection below. Asking whether a
-            # PSIDTS now routes to the rotate URL is also proof of NEWNESS here:
-            # we only reach this line because the gate found nothing routable, so
-            # anything routable now must have arrived in the response.
+            # The preflight found no routable PSIDTS, so a routable cookie
+            # here must have arrived in the response.
             psidts_minted = _cookies_route_psidts(rotated_jar.jar)
     except httpx.HTTPError as exc:
+        if cooldown is not None:
+            cooldown.record_refusal(exc)
         logger.debug(
             "Inline PSIDTS recovery POST failed (non-fatal): %s",
             type(exc).__name__,

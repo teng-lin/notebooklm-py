@@ -151,6 +151,11 @@
       "target": "paths"
     },
     {
+      "scope": "function",
+      "source": "keepalive",
+      "target": "rotation_cooldown"
+    },
+    {
       "scope": "module",
       "source": "keepalive",
       "target": "storage_lock"
@@ -426,6 +431,11 @@
       "target": "profile_store"
     },
     {
+      "scope": "function",
+      "source": "psidts_recovery",
+      "target": "rotation_cooldown"
+    },
+    {
       "scope": "module",
       "source": "recovery",
       "target": "cookie_types"
@@ -549,6 +559,26 @@
       "scope": "module",
       "source": "refresh",
       "target": "storage"
+    },
+    {
+      "scope": "module",
+      "source": "rotation_cooldown",
+      "target": "cookie_policy"
+    },
+    {
+      "scope": "module",
+      "source": "rotation_cooldown",
+      "target": "cookie_types"
+    },
+    {
+      "scope": "module",
+      "source": "rotation_cooldown",
+      "target": "mint_service"
+    },
+    {
+      "scope": "module",
+      "source": "rotation_cooldown",
+      "target": "paths"
     },
     {
       "scope": "module",
@@ -713,7 +743,7 @@
       "path": "src/notebooklm/_auth/cookie_merge.py"
     },
     {
-      "lines": 903,
+      "lines": 904,
       "name": "cookie_policy",
       "path": "src/notebooklm/_auth/cookie_policy.py"
     },
@@ -743,7 +773,7 @@
       "path": "src/notebooklm/_auth/extraction.py"
     },
     {
-      "lines": 441,
+      "lines": 450,
       "name": "keepalive",
       "path": "src/notebooklm/_auth/keepalive.py"
     },
@@ -803,7 +833,7 @@
       "path": "src/notebooklm/_auth/profile_store.py"
     },
     {
-      "lines": 1033,
+      "lines": 1031,
       "name": "psidts_recovery",
       "path": "src/notebooklm/_auth/psidts_recovery.py"
     },
@@ -821,6 +851,11 @@
       "lines": 1226,
       "name": "refresh",
       "path": "src/notebooklm/_auth/refresh.py"
+    },
+    {
+      "lines": 70,
+      "name": "rotation_cooldown",
+      "path": "src/notebooklm/_auth/rotation_cooldown.py"
     },
     {
       "lines": 293,
@@ -848,11 +883,11 @@
     "module_level": []
   },
   "summary": {
-    "function_local_edges": 12,
-    "module_edges": 122,
-    "modules": 34,
-    "total_lines": 13961,
-    "unique_edges": 134
+    "function_local_edges": 14,
+    "module_edges": 126,
+    "modules": 35,
+    "total_lines": 14039,
+    "unique_edges": 140
   },
   "version": 1
 }

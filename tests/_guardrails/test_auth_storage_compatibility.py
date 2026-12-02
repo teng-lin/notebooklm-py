@@ -1208,15 +1208,10 @@ EXPECTED_ALIAS_CALLERS = {
         "src/notebooklm/_app/login_cookie.py",
         "src/notebooklm/_app/web_profiles.py",
     ],
-    "_storage_entry_to_cookie": [
-        "src/notebooklm/_app/auth_check.py",
-        "src/notebooklm/_app/login_cookie.py",
-    ],
+    "_storage_entry_to_cookie": ["src/notebooklm/_app/login_cookie.py"],
+    "_storage_has_routable_cookie": ["src/notebooklm/_app/login_cookie.py"],
     "_validate_cookie_shape": ["src/notebooklm/_app/login_cookie.py"],
-    "_validate_routable_entries": [
-        "src/notebooklm/_app/auth_check.py",
-        "src/notebooklm/_app/login_cookie.py",
-    ],
+    "_validate_routable_entries": ["src/notebooklm/_app/login_cookie.py"],
     "assert_account_writable": ["src/notebooklm/_app/master_token.py"],
     "bootstrap_missing_storage_from_master_token": ["src/notebooklm/_app/master_token.py"],
     "browser_login_channels": ["src/notebooklm/_app/login_browser.py"],
@@ -2216,10 +2211,10 @@ def test_first_party_facade_callers_are_frozen_in_both_import_idioms() -> None:
     union |= {(name, path) for name, paths in aliases.items() for path in paths}
     assert len(direct) == 23
     assert sum(map(len, direct.values())) == 52
-    assert len(aliases) == 28
-    assert sum(map(len, aliases.values())) == 34
+    assert len(aliases) == 29
+    assert sum(map(len, aliases.values())) == 33
     assert len({name for name, _path in union}) == 46
-    assert len(union) == 86
+    assert len(union) == 85
 
 
 @pytest.mark.skipif(not hasattr(ast, "TryStar"), reason="exception-group AST requires 3.11+")
