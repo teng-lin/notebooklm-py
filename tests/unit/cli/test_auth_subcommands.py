@@ -1888,21 +1888,25 @@ class TestAuthLogoutCommand:
         browser_dir = tmp_path / "browser_profile"
         # No browser dir
 
+        original_unlink = type(storage_file).unlink
+
+        def unlink(path, missing_ok=False):
+            if path == storage_file:
+                raise OSError("file in use")
+            return original_unlink(path, missing_ok=missing_ok)
+
         mock_browser_dir = MagicMock(return_value=browser_dir)
         monkeypatch.setattr(_sc, "get_browser_profile_dir", mock_browser_dir)
         with (
             patch_session_login_dual("get_storage_path", return_value=storage_file),
-            patch.object(
-                type(storage_file),
-                "unlink",
-                side_effect=OSError("file in use"),
-            ),
+            patch.object(type(storage_file), "unlink", unlink),
         ):
             result = runner.invoke(cli, ["auth", "logout"])
 
         mock_browser_dir.assert_called()
         assert result.exit_code == 1
-        assert "Cannot" in result.output or "in use" in result.output.lower()
+        assert "file in use" in result.output.lower()
+        assert storage_file.exists()
 
     def test_auth_logout_clears_cached_notebook_context(
         self, runner, tmp_path, mock_context_file, monkeypatch
