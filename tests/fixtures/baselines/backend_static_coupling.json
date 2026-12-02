@@ -3479,7 +3479,7 @@
     },
     {
       "kind": "from",
-      "lineno": 47,
+      "lineno": 45,
       "scope": "prepare_verified_login_capture",
       "scope_kind": "function",
       "source": "notebooklm._auth.login_capture",
@@ -12020,7 +12020,7 @@
       "modules": 47
     },
     "auth": {
-      "lines": 14067,
+      "lines": 14066,
       "modules": 35
     },
     "cli": {
@@ -12057,7 +12057,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157567,
+    "authored_lines": 157566,
     "authored_modules": 501,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1323,

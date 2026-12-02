@@ -19,8 +19,6 @@ from .extraction import (
     _LoginRedirectError,
     _signed_out_probe_failure,
     _url_only_extraction_failure,
-    extract_csrf_from_html,
-    extract_session_id_from_html,
     extract_wiz_field,
 )
 from .mint_service import KEEPALIVE_ROTATE_URL
@@ -63,11 +61,10 @@ def prepare_verified_login_capture(
             final_url = str(response.url)
             redirect_urls = tuple(str(hop.url) for hop in response.history)
             failure = _url_only_extraction_failure(final_url, redirect_urls)
-            if (
-                failure is None
-                and is_notebooklm_app_host(final_url)
-                and extract_wiz_field(response.text, "SNlM0e", strict=False) is None
-            ):
+            on_app_host = is_notebooklm_app_host(final_url)
+            csrf_token = extract_wiz_field(response.text, "SNlM0e", strict=False)
+            session_id = extract_wiz_field(response.text, "FdrFJe", strict=False)
+            if failure is None and on_app_host and not (csrf_token and session_id):
                 probe = client.get(_login_probe_url(url), follow_redirects=True, timeout=30.0)
                 probe.raise_for_status()
                 failure = _signed_out_probe_failure(
@@ -77,12 +74,14 @@ def prepare_verified_login_capture(
             return PreparedLoginCapture(
                 None, diagnostic="Google redirected the session to sign-in."
             )
-        if failure is not None or not is_notebooklm_app_host(final_url):
+        if failure is not None or not on_app_host:
             return PreparedLoginCapture(
                 None, diagnostic="Google did not return the NotebookLM app."
             )
-        extract_csrf_from_html(response.text, final_url, redirect_urls=redirect_urls)
-        extract_session_id_from_html(response.text, final_url, redirect_urls=redirect_urls)
+        if not (csrf_token and session_id):
+            return PreparedLoginCapture(
+                None, diagnostic="NotebookLM did not return the required session tokens."
+            )
         decision = decide_cookie_merge(
             stored=ProfileDocument.decode(filtered),
             observation=CookieJar.from_httpx(client.cookies),

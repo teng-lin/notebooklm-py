@@ -588,6 +588,8 @@ def test_interactive_capture_without_psidts_requires_live_authentication(
         ("rate_limited", "NotebookLM verification returned HTTP 429"),
         ("direct_sign_in", "Google redirected the session to sign-in"),
         ("shell_sign_in", "Google redirected the session to sign-in"),
+        ("empty_csrf", "NotebookLM did not return the required session tokens"),
+        ("empty_session_id", "NotebookLM did not return the required session tokens"),
     ],
 )
 @pytest.mark.no_default_keepalive_mock
@@ -610,6 +612,11 @@ def test_capture_reports_rotation_and_verification_failures_separately(
         httpx_mock.add_exception(httpx.ConnectError("sensitive diagnostic"), method="GET", url=APP)
     elif outcome == "rate_limited":
         httpx_mock.add_response(method="GET", url=APP, status_code=429)
+    elif outcome in ("empty_csrf", "empty_session_id"):
+        tokens = {"SNlM0e": "synthetic-csrf", "FdrFJe": "synthetic-session"}
+        tokens["SNlM0e" if outcome == "empty_csrf" else "FdrFJe"] = ""
+        httpx_mock.add_response(method="GET", url=APP, text=json.dumps(tokens))
+        httpx_mock.add_response(method="GET", url=f"{APP}login", text="<html/>")
     else:
         redirect_from = APP
         if outcome == "shell_sign_in":
