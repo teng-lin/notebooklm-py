@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, PropertyMock
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from pytest_httpx import HTTPXMock
 
 from notebooklm._browser import browser_capture as capture
 from notebooklm.exceptions import HeadlessLoginRequiredError
@@ -24,6 +25,7 @@ pytest.importorskip("playwright")
 APP = "https://notebook.google.com/"
 SIGN_IN = "https://accounts.google.com/v3/signin/identifier"
 SID = {"name": "SID", "value": "synthetic-sid", "domain": ".google.com", "path": "/"}
+PSIDTS = {**SID, "name": "__Secure-1PSIDTS", "value": "synthetic-psidts"}
 NID = {"name": "NID", "value": "synthetic-nid", "domain": ".google.com", "path": "/"}
 
 
@@ -134,7 +136,9 @@ def _install_browser(monkeypatch: pytest.MonkeyPatch, browser: _Browser) -> Magi
     # the individual tests under the survivor policy.
     monkeypatch.setattr("playwright.sync_api.sync_playwright", playwright_context)
     monkeypatch.setattr(capture.time, "monotonic", lambda: browser.now)
-    heal = MagicMock(side_effect=lambda state: (state, ValueError("synthetic missing PSIDTS")))
+    heal = MagicMock(
+        side_effect=lambda state: ({**state, "cookies": [*state["cookies"], PSIDTS]}, None)
+    )
     return heal
 
 
@@ -220,7 +224,7 @@ def test_interactive_anonymous_landing_gets_one_encoded_sign_in_fallback(
     assert browser.page.wait_for_url.call_args.kwargs["timeout"] == 4000
     assert len(browser.page.wait_for_timeout.call_args_list) == 4
     heal.assert_called_once()
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     assert "account" not in json.loads(plan.storage_path.read_text())["notebooklm"]
     assert any("Capturing Google cookies..." in message for message in io.messages)
 
@@ -316,7 +320,7 @@ def test_superseded_sign_in_continuation_still_waits_for_sid(
 
     browser.page.wait_for_url.assert_called_once()
     heal.assert_called_once()
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
 
 
 @pytest.mark.parametrize("mode", ["interactive", "headless", "cdp"])
@@ -334,7 +338,7 @@ def test_same_document_sid_arrival_during_settle_is_captured(
     assert browser.app_visits >= 1
     assert len(browser.page.wait_for_timeout.call_args_list) == 2
     assert all("ServiceLogin?" not in call.args[0] for call in browser.page.goto.call_args_list)
-    assert {row["name"] for row in json.loads(plan.storage_path.read_text())["cookies"]} == {"SID"}
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     heal.assert_called_once()
 
 
@@ -513,13 +517,62 @@ def test_sid_only_capture_survives_post_heal_app_navigation(
     writer = MagicMock(wraps=capture.replace_captured_profile)
     monkeypatch.setattr(capture, "replace_captured_profile", writer)
 
-    _run(mode, plan, _IO())
+    if mode == "interactive":
+        before = plan.storage_path.read_bytes()
+        with pytest.raises(_InteractiveExit):
+            _run(mode, plan, _IO())
+        assert plan.storage_path.read_bytes() == before
+        writer.assert_not_called()
+    else:
+        _run(mode, plan, _IO())
+        assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+        writer.assert_called_once()
 
     assert snapshots == [APP, new_url]
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
-    writer.assert_called_once()
     heal.assert_called_once()
     browser.page.wait_for_timeout.assert_not_called()
+
+
+@pytest.mark.parametrize("outcome", ["accepted", "rejected", "sid_deleted"])
+@pytest.mark.no_default_keepalive_mock
+def test_interactive_capture_without_psidts_requires_live_authentication(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, httpx_mock: HTTPXMock, outcome: str
+) -> None:
+    browser = _Browser(
+        cookies=[SID, {"name": "OSID", "value": "synthetic-osid", "domain": "notebook.google.com"}]
+    )
+    _install_browser(monkeypatch, browser)
+    httpx_mock.add_response(
+        method="POST", url="https://accounts.google.com/RotateCookies", status_code=401
+    )
+    httpx_mock.add_response(
+        method="GET",
+        url=APP,
+        text="<html/>"
+        if outcome == "rejected"
+        else '{"SNlM0e":"synthetic-csrf","FdrFJe":"synthetic-session"}',
+        headers={
+            "Set-Cookie": "SID=; Domain=.google.com; Path=/; Max-Age=0"
+            if outcome == "sid_deleted"
+            else "OSID=synthetic-updated-osid; Path=/; Secure; HttpOnly"
+        },
+    )
+    plan = _existing_plan(tmp_path)
+    original = plan.storage_path.read_bytes()
+    io = _IO()
+    if outcome == "accepted":
+        _run("interactive", plan, io)
+        rows = json.loads(plan.storage_path.read_bytes())["cookies"]
+        assert {row["name"]: row["value"] for row in rows} == {
+            "SID": "synthetic-sid",
+            "OSID": "synthetic-updated-osid",
+        }
+    else:
+        with pytest.raises(_InteractiveExit):
+            _run("interactive", plan, io)
+        assert plan.storage_path.read_bytes() == original
+        assert any("Could not verify the captured NotebookLM session" in msg for msg in io.messages)
+    assert [request.method for request in httpx_mock.get_requests()] == ["POST", "GET"]
 
 
 @pytest.mark.parametrize("mode", ["interactive", "headless", "cdp"])
@@ -540,13 +593,13 @@ def test_final_routing_verification_reobserves_a_changed_app_url(
             browser.page.url = new_url
         return result
 
-    def decline_before_navigation(state: dict[str, Any]) -> tuple[dict[str, Any], ValueError]:
+    def heal_before_navigation(state: dict[str, Any]) -> tuple[dict[str, Any], None]:
         monkeypatch.setattr(
             capture._auth_cookies, "_storage_has_routable_cookie", routes_with_navigation
         )
-        return state, ValueError("synthetic missing PSIDTS")
+        return {**state, "cookies": [*state["cookies"], PSIDTS]}, None
 
-    heal.side_effect = decline_before_navigation
+    heal.side_effect = heal_before_navigation
     plan = _existing_plan(tmp_path)
 
     _run(mode, plan, _IO())
@@ -556,7 +609,7 @@ def test_final_routing_verification_reobserves_a_changed_app_url(
         [APP],
         [new_url],
     ]
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     heal.assert_called_once()
     browser.page.wait_for_timeout.assert_not_called()
 
@@ -806,7 +859,7 @@ def test_forcing_commits_after_initial_goto_races_permit_sid_capture(
         APP,
     ]
     heal.assert_called_once()
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
 
 
 def test_initial_settle_and_fallback_share_a_short_deadline(
@@ -908,7 +961,7 @@ def test_courtesy_decision_does_not_interrupt_a_racing_sso_navigation(
     assert human_wait_urls == [SIGN_IN]
     assert browser.page.wait_for_url.call_args.kwargs["timeout"] == 4000
     assert browser.now == 1002
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     heal.assert_called_once()
 
 
@@ -954,7 +1007,7 @@ def test_courtesy_decision_declines_sid_arrival_and_unstable_app_snapshots(
     browser.page.wait_for_url.assert_called_once()
     assert browser.page.wait_for_url.call_args.kwargs["timeout"] == 4000
     assert browser.now == 1002
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     heal.assert_called_once()
 
 
@@ -1267,7 +1320,7 @@ def test_signed_in_browser_session_is_captured(
 
     _run(mode, plan, _IO())
 
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     (call,) = browser.context.request.get.call_args_list
     assert call.args == (f"{APP}login",)
     assert call.kwargs == {"timeout": capture.SIGN_IN_CHECK_TIMEOUT_MS}
@@ -1295,7 +1348,7 @@ def test_non_sign_in_probe_landings_are_not_refused(
 
     _run(mode, plan, _IO())
 
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
 
 
 @pytest.mark.parametrize("mode", ["headless", "cdp"])
@@ -1319,7 +1372,7 @@ def test_unanswered_sign_in_check_keeps_the_existing_capture_behaviour(
     with caplog.at_level("WARNING", logger=capture.logger.name):
         _run(mode, plan, _IO())
 
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     browser.context.request.get.assert_called_once()
     assert "TimeoutError" in caplog.text
     assert "secret=abc" not in caplog.text
@@ -1366,7 +1419,7 @@ def test_interactive_expired_sid_waits_for_google_sign_in(
     if sign_in_outcome in {"complete", "late_sid"}:
         _run("interactive", plan, io)
         heal.assert_called_once()
-        assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+        assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]
     else:
         with pytest.raises(_InteractiveExit):
             _run("interactive", plan, io)
@@ -1485,4 +1538,4 @@ def test_http_error_on_a_sign_in_host_is_not_confirmed_sign_out(
 
     _run(mode, plan, _IO())
 
-    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID]
+    assert json.loads(plan.storage_path.read_text())["cookies"] == [SID, PSIDTS]

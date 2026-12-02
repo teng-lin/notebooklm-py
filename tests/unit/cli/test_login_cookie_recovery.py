@@ -13,7 +13,7 @@ Scenarios:
   "Sign in to a Google account" hint without firing RotateCookies.
 - No secondary binding (no ``OSID``, no ``APISID+SAPISID``): RotateCookies
   would 401. CLI emits the "Open https://notebooklm.google.com" hint.
-- RotateCookies POST returns 4xx: recovery declines, hint surfaces.
+- RotateCookies POST returns 4xx: verify the exported session before saving it.
 """
 
 from __future__ import annotations
@@ -228,12 +228,21 @@ class TestMissingCookiesDiagnostics:
         # No POST: recovery short-circuits on the secondary-binding precondition.
         assert [r for r in httpx_mock.get_requests() if _ROTATE_URL_RE.match(str(r.url))] == []
 
-    def test_rotate_cookies_4xx_emits_recovery_failed_hint(self, runner, tmp_path, httpx_mock):
-        """Recovery attempts the POST but Google returns 401 → visit-page hint."""
+    @pytest.mark.parametrize("accepted", [True, False])
+    def test_rotate_cookies_4xx_checks_the_session_before_saving(
+        self, runner, tmp_path, httpx_mock, accepted
+    ):
         mock_rk = _rookie_cookies_mock(list(_RECOVERABLE_BROWSER_COOKIES))
         target_root = tmp_path / "profiles"
         # 401 means recovery declines (psidts_present check fails).
         httpx_mock.add_response(url=_ROTATE_URL_RE, status_code=401)
+        httpx_mock.add_response(
+            method="GET",
+            url="https://notebook.google.com/",
+            text='{"SNlM0e":"synthetic-csrf","FdrFJe":"synthetic-session"}'
+            if accepted
+            else "<html/>",
+        )
 
         with (
             patch.dict("sys.modules", {"rookie_cookies": mock_rk}),
@@ -245,13 +254,6 @@ class TestMissingCookiesDiagnostics:
         ):
             result = runner.invoke(cli, ["login", "--browser-cookies", "chrome"])
 
-        assert result.exit_code == 1
-        # The 4xx-recovery-failed hint surfaces the rotation diagnosis. Checked
-        # on a non-URL substring to keep CodeQL's URL-sanitization rule happy.
-        # Normalize whitespace because Rich may line-wrap the message.
-        output_normalized = " ".join(result.output.split())
-        assert "RotateCookies recovery" in output_normalized
-
-        # POST was attempted exactly once (and declined).
-        rotate_calls = [r for r in httpx_mock.get_requests() if _ROTATE_URL_RE.match(str(r.url))]
-        assert len(rotate_calls) == 1
+        assert result.exit_code == (0 if accepted else 1), result.output
+        assert bool(list(target_root.glob("*/storage_state.json"))) is accepted
+        assert [request.method for request in httpx_mock.get_requests()] == ["POST", "GET"]

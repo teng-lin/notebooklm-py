@@ -37,6 +37,7 @@ from ....auth import (
     cookie_names_from_storage,
     fetch_tokens_with_domains,
     missing_cookies_hint,
+    prepare_verified_login_capture,
     replace_profile_from_login,
     validate_with_recovery,
 )
@@ -227,10 +228,21 @@ def _write_extracted_cookies(
     # all happen inside the canonical storage writer, under the storage lock.
     # ``validate_with_recovery`` above still runs FIRST (recovery must see the
     # full jar); the writer then filters + revalidates on the filtered state.
+    prepared_capture = prepare_verified_login_capture(
+        storage_state, include_domains=include_domains, authuser=authuser, account_email=email
+    )
+    if prepared_capture is None:
+        return CookieValidationFailure(
+            code="COOKIE_VERIFICATION_FAILED",
+            message=(
+                "[red]Could not verify NotebookLM authentication with the extracted cookies. "
+                "The saved authentication was not replaced.[/red]"
+            ),
+        )
     try:
         outcome = replace_profile_from_login(
             storage_path,
-            storage_state,
+            prepared_capture.state,
             include_domains=include_domains,
             account_mode="set",
             account_authuser=authuser,
@@ -279,6 +291,9 @@ def _write_extracted_cookies(
     # parsing the user-facing console output.
     if not quiet:
         logger.debug("wrote cookies for %s to %s", email, storage_path)
+
+    if prepared_capture.verified:
+        return None
 
     # Verify cookies for the active account. Verification failures are
     # not fatal (the existing behavior warned but did not exit), so we

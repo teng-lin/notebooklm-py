@@ -2,12 +2,12 @@
   "allowlisted_ceilings": {
     "_android/proto/google/internal/labs/tailwind/orchestration/v1/orchestration_service_pb2_grpc.py": 2593,
     "_android/sources.py": 1585,
-    "_browser/browser_capture.py": 1531,
+    "_browser/browser_capture.py": 1529,
     "exceptions.py": 1699
   },
   "budget": 1500,
   "shrink_locked_ceilings": {
-    "_auth/psidts_recovery.py": 1051,
+    "_auth/psidts_recovery.py": 1033,
     "_auth/refresh.py": 1226,
     "_auth/storage.py": 1089
   }

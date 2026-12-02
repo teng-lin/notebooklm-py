@@ -109,6 +109,7 @@ def test_browser_import_projection_records_exact_cross_package_edges() -> None:
         ("browser_capture", "_auth.profile_document", "module"),
         ("browser_capture", "_auth.profile_store", "module"),
         ("browser_capture", "_auth.psidts_recovery", "module"),
+        ("browser_capture", "_auth.login_capture", "module"),
         ("browser_capture", "_auth.storage", "module"),
         ("browser_capture", "_env", "module"),
         ("browser_capture", "browser_launch_errors", "module"),

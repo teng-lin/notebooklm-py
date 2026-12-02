@@ -151,7 +151,7 @@ class TestWrapperComposition:
     ) -> None:
         """A heal returning True is not proof the set became usable."""
         monkeypatch.setattr(recovery, "recover_psidts_in_memory", self._stub_heal(True, ("NID",)))
-        _, error = recovery.validate_with_recovery(_rows(*_NO_PSIDTS))
+        _, error = recovery.validate_with_recovery(_rows("SID", "APISID", "SAPISID"))
         assert isinstance(error, _cookie_policy.RequiredCookieValidationError)
 
     @pytest.mark.no_default_keepalive_mock

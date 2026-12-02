@@ -156,6 +156,46 @@
       "target": "storage_lock"
     },
     {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "account"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "cookie_merge"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "cookie_policy"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "cookie_types"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "cookies"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "extraction"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "profile_document"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
+      "target": "storage"
+    },
+    {
       "scope": "function",
       "source": "master_token",
       "target": "cookies"
@@ -668,7 +708,7 @@
       "path": "src/notebooklm/_auth/cookie_merge.py"
     },
     {
-      "lines": 910,
+      "lines": 903,
       "name": "cookie_policy",
       "path": "src/notebooklm/_auth/cookie_policy.py"
     },
@@ -701,6 +741,11 @@
       "lines": 441,
       "name": "keepalive",
       "path": "src/notebooklm/_auth/keepalive.py"
+    },
+    {
+      "lines": 88,
+      "name": "login_capture",
+      "path": "src/notebooklm/_auth/login_capture.py"
     },
     {
       "lines": 469,
@@ -753,7 +798,7 @@
       "path": "src/notebooklm/_auth/profile_store.py"
     },
     {
-      "lines": 1051,
+      "lines": 1033,
       "name": "psidts_recovery",
       "path": "src/notebooklm/_auth/psidts_recovery.py"
     },
@@ -799,10 +844,10 @@
   },
   "summary": {
     "function_local_edges": 12,
-    "module_edges": 113,
-    "modules": 33,
-    "total_lines": 13897,
-    "unique_edges": 125
+    "module_edges": 121,
+    "modules": 34,
+    "total_lines": 13960,
+    "unique_edges": 133
   },
   "version": 1
 }

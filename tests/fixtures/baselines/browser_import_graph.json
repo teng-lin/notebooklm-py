@@ -13,6 +13,11 @@
     {
       "scope": "module",
       "source": "browser_capture",
+      "target": "_auth.login_capture"
+    },
+    {
+      "scope": "module",
+      "source": "browser_capture",
       "target": "_auth.profile_account"
     },
     {
@@ -118,7 +123,7 @@
       "path": "src/notebooklm/_browser/__init__.py"
     },
     {
-      "lines": 1531,
+      "lines": 1529,
       "name": "browser_capture",
       "path": "src/notebooklm/_browser/browser_capture.py"
     },
@@ -154,10 +159,10 @@
   },
   "summary": {
     "function_local_edges": 1,
-    "module_edges": 21,
+    "module_edges": 22,
     "modules": 7,
-    "total_lines": 3179,
-    "unique_edges": 22
+    "total_lines": 3177,
+    "unique_edges": 23
   },
   "version": 1
 }

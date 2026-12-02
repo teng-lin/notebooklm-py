@@ -121,10 +121,10 @@ def test_live_projection_is_the_frozen_scorecard(audit):
     """The live auth inventory matches its reviewed size and import graph."""
     result = audit.build_projection()
     assert result["summary"] == {
-        "modules": 33,
-        "total_lines": 13897,
-        "unique_edges": 125,
-        "module_edges": 113,
+        "modules": 34,
+        "total_lines": 13960,
+        "unique_edges": 133,
+        "module_edges": 121,
         "function_local_edges": 12,
     }
     assert result["sccs"] == {

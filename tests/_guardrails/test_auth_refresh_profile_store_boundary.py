@@ -23,7 +23,7 @@ REFRESH_PATH = REPO_ROOT / "src" / "notebooklm" / "_auth" / "refresh.py"
 _HELPER = "_merge_domain_fetch_observation"
 _FETCH = "fetch_tokens_with_domains"
 _MERGE = "merge_cookie_observation"
-_MODULE_HASH = "9a91a78efccdd60628a730207dc7cfafa85fbf1b0a9aaafbee70a997acf0506f"
+_MODULE_HASH = "7dd74b1cf799dfe3aa69d34928e03691e170ea561e477e1111f82d5e719cf68a"
 _HELPER_HASH = "96fa4345674a291eee8906a51d5511438bb822b0c75785dc7ec52e5ffd82cc0c"
 _FETCH_HASH = "771347babf356ed424a380e949fc76f809af3cb034d9087517a5f3a14453d573"
 

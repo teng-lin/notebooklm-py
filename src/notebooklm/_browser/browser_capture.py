@@ -35,6 +35,7 @@ from .._auth import psidts_recovery as _psidts_recovery
 
 # Private compatibility re-export; adapters use the notebooklm.auth facade.
 from .._auth.cookie_policy import app_host_scope_note
+from .._auth.login_capture import prepare_verified_login_capture
 from .._auth.profile_account import DomainSelection
 from .._auth.profile_document import ProfileDocument
 from .._auth.profile_store import ProfileStore, RemintWriteRequest, ReplaceResult
@@ -1172,10 +1173,7 @@ def run_browser_capture(
                     elif not is_navigation_race(error_str):
                         raise
 
-            # Defense-in-depth: wait_for_url proved we reached the host, but the
-            # cookie-forcing round-trip above can land us back on
-            # accounts.google.com if the session was invalidated mid-flow (rare).
-            # Auto-detect is non-interactive, so fail fast with a clear next step.
+            # Cookie forcing can return to Google sign-in if the session expires.
             if not url_matches_base_host(_current_url(page)):
                 # ``trace_url``, not the raw value: a swallowed cookie-forcing
                 # race can leave ``page.url`` on a credential-bearing SSO URL.
@@ -1203,16 +1201,8 @@ def run_browser_capture(
             if recovered_during_cookie_forcing:
                 active_page_html = _capture_page_html(page)
 
-            # Atomic write with chmod 0o600 — Playwright's path= writes directly
-            # (non-atomic + world-readable window). Apply the same cookie-domain
-            # allowlist the rookiepy path uses so sibling-product cookies (mail,
-            # myaccount, docs, youtube) the user is signed into in the same
-            # browser session don't leak into ``storage_state.json`` (opt-in via
-            # ``--include-domains=...``).
-            # NOT the writer's pass repeated — do not delete it as redundant
-            # (ADR-0033 D3). It runs BEFORE ``heal_captured_state``, so the heal's
-            # routing preflight and recovery-jar build see domain-filtered rows,
-            # not sibling-product cookies + domain-variant name collisions (#2054).
+            # Filter before healing to prevent cookie collisions (#2054).
+            # The writer enforces the same policy under its lock (ADR-0033 D3).
             if _browser_session_is_signed_out(context):
                 if headless:
                     _refuse_signed_out_capture()
@@ -1231,18 +1221,26 @@ def run_browser_capture(
             filtered_state, heal_error = heal_captured_state(filtered_state)
             if not _captured_sid_is_usable(filtered_state, page, context):
                 _refuse_incomplete_capture(io, headless=headless)
-            # Persist through the canonical writer under the storage lock (fixes
-            # [capture-2], the lockless re-mint write). The unattended
-            # headless-launch arm re-mints against OUR OWN profile, so it carries
-            # the existing account namespace forward (carry_account=True — fixes
-            # [capture-1]); the interactive arm may have signed into a different
-            # account, so it drops the stale binding (carry_account=False) and
-            # the CLI adapter's repair re-establishes it. The writer filters
-            # again under the lock: ADR-0029's entry-path-independent guarantee,
-            # a DIFFERENT obligation from the pre-heal pass above (it holds for
-            # callers that never filtered). Neither pass may be dropped.
-            # A declined PSIDTS heal must not discard a SID-bearing capture:
-            # the disk-based cold-start recovery retries from it (#865 / #2082).
+            if interactive:
+                prepared_capture = (
+                    None
+                    if heal_error is not None
+                    else prepare_verified_login_capture(
+                        filtered_state, include_domains=include_domains, page_html=active_page_html
+                    )
+                )
+                if prepared_capture is None:
+                    io.emit(
+                        "[red]Could not verify the captured NotebookLM session after cookie "
+                        "rotation. The saved authentication was not replaced.[/red]\n"
+                        "Try signing in again, or use 'notebooklm login --browser-cookies firefox' "
+                        "with Firefox signed in to NotebookLM."
+                    )
+                    io.fail(1)
+                filtered_state = prepared_capture.state
+            # Atomically write private storage. Headless capture retains the
+            # existing account and can retry a declined heal from disk. The
+            # interactive CLI repairs account metadata after the replacement.
             outcome = replace_captured_profile(
                 storage_path,
                 filtered_state,

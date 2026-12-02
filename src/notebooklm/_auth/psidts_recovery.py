@@ -1,32 +1,14 @@
 """Inline ``__Secure-1PSIDTS`` recovery for the cookie-load preflight (issue #865).
 
-Background:
+Browser captures can lack ``__Secure-1PSIDTS`` even after Google sign-in.
+Try one ``RotateCookies`` POST when the captured jar has enough binding
+material for recovery. File-backed recovery persists the rotated rows via
+the snapshot/delta writer. Browser extraction keeps recovered rows in memory
+until the profile replacement.
 
-``__Secure-1PSIDTS`` is the rotating freshness partner of ``__Secure-1PSID``.
-It is minted reliably only by the dedicated ``accounts.google.com/RotateCookies``
-POST that the keepalive loop in :mod:`notebooklm._auth.keepalive` uses. The
-Playwright login flow substitutes two passive ``goto()`` navigations, which
-Google does not always answer with ``Set-Cookie: __Secure-1PSIDTS``. When that
-happens, ``storage_state.json`` is saved without PSIDTS, the Tier-1 preflight
-in :mod:`notebooklm._auth.cookie_policy` rejects the next CLI invocation, and
-the keepalive recovery path (which would heal the state in one POST) is
-unreachable because it only runs inside an opened ``NotebookLMClient`` — a closed loop.
-
-The header comment on ``MINIMUM_REQUIRED_COOKIES`` has always described PSIDTS
-as ``directly accepted by Google's homepage check, OR recoverable via the
-RotateCookies POST when other auth cookies are intact``. This module wires the
-recoverable arm of that policy into the cold-start load path: when ``SID`` is
-present and a valid secondary binding (``OSID``, or ``APISID + SAPISID``) is
-intact but PSIDTS is missing, fire one ``RotateCookies`` POST, persist the
-rotated cookies to disk via the existing snapshot/delta save, and let the
-preflight retry.
-
-The hard-Tier-1 classification of PSIDTS in ``MINIMUM_REQUIRED_COOKIES`` is
-intentionally preserved so any caller that bypasses :func:`_recover_psidts_inline`
-still sees a strict reject. Future work (option B, tracked separately): demote
-PSIDTS to Tier 2 outright and rely on a session-open prime to mint it before
-the first RPC. That change touches the lifecycle ordering and is out of scope
-for this fix.
+A rejected rotation and a rejected NotebookLM session are distinct outcomes
+(#2534). When SID and a complete secondary binding survive, callers can try
+the NotebookLM token endpoint without a freshness cookie.
 """
 
 from __future__ import annotations
@@ -342,9 +324,9 @@ def _recover_psidts_inline(path: Path | str | None) -> bool:
     a fresh PSIDTS actually landed — a concurrent sibling-cookie CAS rejection
     must not invert a healthy heal, and a no-op save over a stale row must not
     fake one (issue #1273). A genuine persist failure surfaces as ``False`` so
-    the caller's preflight retry sees the unhealed state and re-raises honestly.
-    On any failure the function returns ``False`` and the caller's original
-    ``ValueError`` stands.
+    the caller's preflight retry applies the name-only session policy to the
+    unhealed state. This allows live token acquisition to decide whether a
+    SID with a complete secondary binding still authenticates.
 
     Args:
         path: Path to ``storage_state.json``, or ``None`` to resolve the
@@ -738,11 +720,7 @@ def load_with_recovery(
         # seam for new tests, so they need not add module-attribute patches to a
         # codebase whose whole point is removing them.
         heal_fn = heal if heal is not None else _recover_psidts_inline
-        if not heal_fn(path):
-            logger.debug(
-                "PSIDTS is present but does not route to the rotate URL and recovery "
-                "declined; continuing with the unrotatable cookie set"
-            )
+        heal_fn(path)
         return load(path, require_routable=False)
 
 
@@ -950,7 +928,7 @@ def _check_required_present(storage_state: dict[str, Any]) -> ValidationResult:
         if "SID" in domains:
             logger.debug("SID cookie from domain: %s", domains["SID"])
     extras: list[str] = []
-    if not _cookie_policy.MINIMUM_REQUIRED_COOKIES.issubset(selected):
+    if _cookie_policy._missing_required_cookies(set(selected)):
         google_domains = sorted(
             {entry["domain"] for entry in entries if "google" in entry["domain"].lower()}
         )
@@ -1045,6 +1023,10 @@ def validate_with_recovery(
         return storage_state, None
 
     if not heal(rookiepy_cookies):
+        if result.reason == "psidts_unroutable" and not any(
+            row["name"] == _PSIDTS_COOKIE for row in storage_state["cookies"]
+        ):
+            return storage_state, None
         return storage_state, result.error
 
     healed_state = _rookiepy_storage_state(rookiepy_cookies)

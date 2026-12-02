@@ -35,6 +35,7 @@ from ....auth import (
     cookie_names_from_storage,
     fetch_tokens_with_domains,
     missing_cookies_hint,
+    prepare_verified_login_capture,
     read_account_metadata,
     replace_profile_from_login,
     validate_with_recovery,
@@ -442,6 +443,17 @@ def _login_with_browser_cookies(
         )
         io.fail(1)
 
+    prepared_capture = prepare_verified_login_capture(
+        storage_state, include_domains=include_domains, authuser=authuser, account_email=email
+    )
+    if prepared_capture is None:
+        _emit(
+            io,
+            "[red]Could not verify NotebookLM authentication with the extracted cookies. "
+            "The saved authentication was not replaced.[/red]",
+        )
+        io.fail(1)
+
     # The write-time domain filter, the post-filter required-cookie
     # revalidation (#2086), the account-metadata embed, and the atomic write all
     # happen inside the canonical storage writer, under the storage lock.
@@ -453,7 +465,7 @@ def _login_with_browser_cookies(
     try:
         outcome = deps.replace_profile_from_login(
             storage_path,
-            storage_state,
+            prepared_capture.state,
             include_domains=include_domains,
             account_mode=account_mode,
             account_authuser=authuser if account_mode == "set" else None,
@@ -497,6 +509,11 @@ def _login_with_browser_cookies(
     if email:
         saved_msg += f"\n[green]Account:[/green] {email}"
     _emit(io, saved_msg)
+
+    if prepared_capture.verified:
+        _emit(io, "[green]Cookies verified successfully.[/green]")
+        deps.sync_server_language_to_config(storage_path=storage_path, profile=profile)
+        return
 
     # Verify that cookies work.
     try:

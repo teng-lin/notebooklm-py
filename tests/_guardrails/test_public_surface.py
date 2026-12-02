@@ -108,6 +108,7 @@ AUTH_CROSS_BOUNDARY_NAMES: list[str] = [
     "master_token_remint",
     "MasterTokenError",
     "missing_cookies_hint",
+    "prepare_verified_login_capture",
     "read_account_metadata",
     "read_master_token",
     "repair_account_metadata_from_playwright_storage",

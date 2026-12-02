@@ -872,17 +872,8 @@ class TestAuthCheckCommand:
         assert output["checks"]["sid_cookie"] is True
         assert "SID" in output["details"]["cookies_found"]
 
-    def test_auth_check_missing_1psidts_surfaces_tier1_error(self, runner, mock_storage_path):
-        """SID present but ``__Secure-1PSIDTS`` absent must surface the Tier 1 error.
-
-        Pinned by the #371 two-tier pre-flight: ``MINIMUM_REQUIRED_COOKIES``
-        now contains both ``SID`` and ``__Secure-1PSIDTS``; the load helpers
-        in ``auth.py`` raise on absence, and ``auth check`` reports the raised
-        ``ValueError`` so users see the new diagnostic.
-
-        The fix closes the previous exit-code gap: ``auth check --json`` now exits
-        nonzero whenever it reports ``status="error"``.
-        """
+    def test_auth_check_missing_psidts_and_binding_fails(self, runner, mock_storage_path):
+        """SID without PSIDTS or a complete binding still fails local validation."""
         storage_data = {
             "cookies": [
                 {"name": "SID", "value": "test_sid", "domain": ".google.com"},
@@ -900,6 +891,34 @@ class TestAuthCheckCommand:
         assert output["status"] == "error"
         assert output["checks"]["cookies_present"] is False
         assert "__Secure-1PSIDTS" in output["details"].get("error", "")
+
+    def test_passive_auth_check_accepts_verified_session_without_psidts(
+        self, runner, mock_storage_path, httpx_mock
+    ):
+        rows = [
+            {"name": name, "value": f"synthetic-{name}", "domain": domain}
+            for name, domain in [
+                ("SID", ".google.com"),
+                ("APISID", ".google.com"),
+                ("SAPISID", ".google.com"),
+                ("LSID", "accounts.google.com"),
+            ]
+        ]
+        mock_storage_path.write_text(json.dumps({"cookies": rows}))
+        before = mock_storage_path.read_bytes()
+        httpx_mock.add_response(
+            method="GET",
+            url="https://notebook.google.com/",
+            text='{"SNlM0e":"synthetic-csrf","FdrFJe":"synthetic-session"}',
+        )
+
+        result = runner.invoke(cli, ["auth", "check", "--test", "--passive", "--json"])
+
+        assert result.exit_code == 0, result.output
+        output = json.loads(result.output)
+        assert output["checks"]["token_fetch"] is True
+        assert output["details"]["psidts"]["present"] is False
+        assert mock_storage_path.read_bytes() == before
 
     def test_auth_check_with_test_flag_success(self, runner, mock_storage_path):
         """Test auth check --test with successful token fetch."""

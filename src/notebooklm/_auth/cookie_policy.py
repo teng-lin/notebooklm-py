@@ -21,12 +21,11 @@ logger = logging.getLogger("notebooklm.auth")
 # stable so wrapper recovery composition can branch on ``exc.reason`` instead of
 # scraping the human-readable message:
 #
-# * ``"missing_cookie"`` — a Tier-1 required cookie (``SID`` / ``__Secure-1PSIDTS``)
-#   is absent by name. No RotateCookies POST can conjure a session that never
-#   had these; recovery declines and the error stands.
-# * ``"psidts_unroutable"`` — ``__Secure-1PSIDTS`` is present by name but would
-#   not be sent to the ``RotateCookies`` URL (absent from the rotate host,
-#   expired, or scoped to a domain that never reaches ``accounts.google.com``).
+# * ``"missing_cookie"`` — SID is missing, or both PSIDTS and a complete
+#   secondary binding are missing. Rotation can still try to repair PSIDTS.
+# * ``"psidts_unroutable"`` — a cookie set passes local validation but PSIDTS
+#   would not be sent to the ``RotateCookies`` URL (missing, expired, or
+#   scoped to a domain that never reaches ``accounts.google.com``).
 #   This is the one condition the inline recovery POST exists to heal (#2061).
 RequiredCookieReason = Literal["missing_cookie", "psidts_unroutable"]
 
@@ -73,15 +72,8 @@ def cookie_names_from_storage(storage_state: Mapping[str, Any]) -> set[str]:
     return names
 
 
-# Tier 1: cookies whose absence Google rejects deterministically.
-#
-# - ``SID``: only individually-required cookie (singleton ablation).
-# - ``__Secure-1PSIDTS``: directly accepted by Google's homepage check, OR
-#   recoverable via the RotateCookies POST when other auth cookies are intact.
-#   When neither path is viable the homepage GET 302s to login.
-#
-# See ``docs/auth-cookie-lifecycle.md`` §3.3 for the singleton/pair-wise Tier 1
-# evidence and the corrected three-way secondary-binding table.
+# Baseline for legacy cookie sets. A complete secondary binding also permits
+# a session without PSIDTS to reach Google's live authentication check (#2534).
 MINIMUM_REQUIRED_COOKIES = {"SID", "__Secure-1PSIDTS"}
 
 # Rows whose pre-POST value PSIDTS recovery observes for the compare-and-set
@@ -163,8 +155,7 @@ def _reset_secondary_binding_warning_for_tests() -> None:
 def _has_valid_secondary_binding(cookie_names: set[str]) -> bool:
     """Tier 2 acceptance check (see ``MINIMUM_REQUIRED_COOKIES``).
 
-    The homepage GET requires *at least one* of two secondary-binding paths in
-    addition to Tier 1:
+    The homepage GET can use either of two secondary-binding paths:
 
     - ``OSID`` (recent-sign-in binding), OR
     - ``APISID`` AND ``SAPISID`` (legacy XSSI pair) **AND** bare ``LSID``.
@@ -238,6 +229,14 @@ def _has_rotatable_secondary_binding(cookie_names: set[str]) -> bool:
     return {"APISID", "SAPISID"} <= cookie_names
 
 
+def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
+    """Identify gaps that prevent a jar from reaching live authentication."""
+    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
+    if _has_valid_secondary_binding(cookie_names):
+        missing.discard("__Secure-1PSIDTS")
+    return missing
+
+
 def _validate_required_cookies(
     cookie_names: set[str],
     *,
@@ -246,15 +245,9 @@ def _validate_required_cookies(
 ) -> None:
     """Enforce the Tier 1 cookie-set rule (raise) and warn on Tier 2 violation.
 
-    Hybrid rollout: Tier 1 (``MINIMUM_REQUIRED_COOKIES``) is a hard validator
-    failure because callers that reach this function without a recovery wrapper
-    must not proceed with an unusable cookie set. The dedicated PSIDTS recovery
-    paths catch the recoverable missing/expired-PSIDTS case before retrying
-    validation; unrecoverable Tier-1 failures still raise here. Tier 2
-    (secondary binding, see ``_has_valid_secondary_binding``) is logged as a
-    warning so partial extractions surface in user logs without breaking
-    edge-case auth flows we have not ablated yet (e.g. Workspace SSO). After one
-    release of telemetry this can be promoted to a hard raise.
+    SID is required. A complete secondary binding permits missing PSIDTS
+    (#2534). A legacy jar with SID and PSIDTS still gets a warning if its
+    secondary binding is incomplete, preserving Workspace and SSO compatibility.
 
     Args:
         cookie_names: Names of cookies present in the loaded set (any domain).
@@ -263,7 +256,7 @@ def _validate_required_cookies(
         extra_diagnostics: Optional extra lines inserted into the Tier 1 error
             (e.g. observed cookies, source domains) for friendlier diagnosis.
     """
-    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
+    missing = _missing_required_cookies(cookie_names)
     if missing:
         missing_names = ", ".join(sorted(missing))
         parts = [f"Missing required cookies{context}: {missing_names}"]

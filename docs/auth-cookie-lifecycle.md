@@ -57,24 +57,29 @@ serialize those per profile. Workers on one account still share that account's u
 
 ## Cookie requirements for the Web backend
 
-Use a complete browser export. The loader requires `SID` and
-`__Secure-1PSIDTS`; incomplete exports are a common cause of authentication
-failures. It also warns when the secondary binding is absent. The warning is
-kept non-fatal for compatibility with unverified SSO and Workspace flows, but
-re-authenticating with a complete export is the preferred remedy.
+Use a complete browser export. The loader requires `SID`. When
+`__Secure-1PSIDTS` is missing, a complete secondary binding allows the
+session to reach Google's live authentication check. Browser login and browser
+cookie extraction verify that fallback before saving the profile. When
+`__Secure-1PSIDTS` is present, an incomplete secondary binding still produces
+a warning for compatibility with SSO and Workspace flows.
 
 The executable policy below is intentionally kept in sync with the runtime.
 It distinguishes the strict validation rule from the weaker precondition used
 only to decide whether a rotation attempt is worthwhile.
 
 ```python
-MINIMUM_REQUIRED_COOKIES = {"SID", "__Secure-1PSIDTS"}
-
-
 def _has_valid_secondary_binding(cookie_names: set[str]) -> bool:
     if "OSID" in cookie_names:
         return True
     return {"APISID", "SAPISID", "LSID"} <= cookie_names
+
+
+def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
+    missing = {"SID", "__Secure-1PSIDTS"} - cookie_names
+    if _has_valid_secondary_binding(cookie_names):
+        missing.discard("__Secure-1PSIDTS")
+    return missing
 
 
 def _has_rotatable_secondary_binding(cookie_names: set[str]) -> bool:

@@ -353,8 +353,8 @@ def _render_auth_check_result(result: AuthCheckResult, *, json_output: bool) -> 
             # Literal duplicated rather than imported — cli/ must not import
             # notebooklm._* privates (CLI-boundary gate).
             "__Secure-1PSIDTS",
-            status_icon(bool(psidts.get("present"))),
-            psidts_detail if psidts.get("present") else "",
+            status_icon(True) if psidts.get("present") else "",
+            psidts_detail if psidts.get("present") else "not present",
         )
 
     table.add_row(

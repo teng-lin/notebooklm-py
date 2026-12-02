@@ -189,9 +189,9 @@ def _check_auth(
     check is needed to establish whether token fetching works.
     """
     from ..auth import (
-        _sanitized_auth_entries,
         _storage_has_routable_cookie,
         cookie_names_from_storage,
+        extract_cookies_from_storage,
     )
     from ..exceptions import ConfigurationError
 
@@ -222,12 +222,13 @@ def _check_auth(
         # Missing freshness cookies are still a warning: completed sign-ins
         # may be incomplete and runtime recovery is best effort, not guaranteed.
         if not _storage_has_routable_cookie(data, "__Secure-1PSIDTS"):
-            # Passive auth checking validates these canonical sanitized names
-            # before attempting its GET. Expired/app-scoped rows remain in the
-            # name-only set; absent or malformed rows cannot reach the network.
-            name_only_complete = any(
-                entry["name"] == "__Secure-1PSIDTS" for entry in _sanitized_auth_entries(data)
-            )
+            # Use the same presence check as the passive probe.
+            try:
+                extract_cookies_from_storage(data)
+            except ValueError:
+                name_only_complete = False
+            else:
+                name_only_complete = True
             guidance = (
                 "test_authentication"
                 if name_only_complete

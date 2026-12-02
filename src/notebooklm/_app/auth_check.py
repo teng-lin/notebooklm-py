@@ -309,7 +309,7 @@ async def run_auth_check(
             auth._validate_routable_entries(
                 entries,
                 to_cookie=auth._storage_entry_to_cookie,
-                require_routable=True,
+                require_routable=psidts["present"],
             )
             return None
         except ValueError as exc:

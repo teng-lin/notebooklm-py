@@ -48,6 +48,7 @@ from ._auth import recovery_rungs as _auth_recovery_rungs
 from ._auth import refresh as _auth_refresh
 from ._auth import storage as _auth_storage
 from ._auth import tokens as _auth_tokens
+from ._auth.login_capture import prepare_verified_login_capture as prepare_verified_login_capture
 
 # Master-token (headless) auth. Re-exported here as the public boundary the CLI
 # consumes (cli/ may not import private ``_auth.*`` modules — see

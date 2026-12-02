@@ -269,7 +269,7 @@ def extract_cookies_from_storage(storage_state: dict[str, Any]) -> dict[str, str
 
     cookie_names = set(cookies.keys())
     extras: list[str] = []
-    if not MINIMUM_REQUIRED_COOKIES.issubset(cookie_names):
+    if _cookie_policy._missing_required_cookies(cookie_names):
         all_domains = {entry["domain"] for entry in entries}
         google_domains = sorted(d for d in all_domains if "google" in d.lower())
         found_names = list(cookies.keys())[:5]

@@ -311,6 +311,7 @@ def test_filter_behavior_callers_are_exact() -> None:
         actual.update(_filter_calls(path, tree))
         escapes.update(_filter_escapes(path, tree))
     assert actual == {
+        ("_auth/login_capture.py", "prepare_verified_login_capture"),
         ("_auth/profile_store.py", "ProfileStore.replace_from_login"),
         ("_auth/profile_store.py", "ProfileStore.replace_from_remint"),
         ("_auth/profile_store.py", "ProfileStore.replace_minted_session"),
