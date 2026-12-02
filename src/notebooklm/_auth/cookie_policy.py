@@ -263,7 +263,9 @@ def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
     """Return the required cookies a jar lacks.
 
     ``__Secure-1PSIDTS`` is not required when the secondary binding is
-    complete: Google accepts such a jar without it (#2534).
+    complete: Google accepts such a jar without it (#2534). This is a name-only
+    check, since some callers have no expiry data; paths that can see expiry
+    also apply :func:`_secondary_binding_is_live`.
     """
     missing = MINIMUM_REQUIRED_COOKIES - cookie_names
     if _has_valid_secondary_binding(cookie_names):

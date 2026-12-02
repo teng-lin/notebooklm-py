@@ -152,8 +152,10 @@ cannot be sent to the configured NotebookLM URL. A usable local `SID` does not
 guarantee successful recovery or an accepted server session. Use
 `notebooklm auth check --test --passive` to test token fetching without refreshing
 or writing credentials when the required cookie names remain structurally usable.
-Absent, empty, malformed, or disallowed-domain PSIDTS stops the passive check
-locally before contacting Google. For incomplete file-backed auth, use
+Without a complete, unexpired secondary binding (`OSID`, or `APISID`, `SAPISID`
+and `LSID`), an absent, empty, malformed, or disallowed-domain PSIDTS stops the
+passive check locally before contacting Google. With that binding, the check
+proceeds without PSIDTS (#2534). For incomplete file-backed auth, use
 `notebooklm auth check --test` for best-effort recovery; it may refresh, rotate,
 or update stored cookies. Incomplete inline auth needs a complete export, or
 unsetting `NOTEBOOKLM_AUTH_JSON` to use stored profile recovery.
