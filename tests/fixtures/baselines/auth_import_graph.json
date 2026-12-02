@@ -188,6 +188,11 @@
     {
       "scope": "module",
       "source": "login_capture",
+      "target": "mint_service"
+    },
+    {
+      "scope": "module",
+      "source": "login_capture",
       "target": "profile_document"
     },
     {
@@ -743,7 +748,7 @@
       "path": "src/notebooklm/_auth/keepalive.py"
     },
     {
-      "lines": 88,
+      "lines": 89,
       "name": "login_capture",
       "path": "src/notebooklm/_auth/login_capture.py"
     },
@@ -844,10 +849,10 @@
   },
   "summary": {
     "function_local_edges": 12,
-    "module_edges": 121,
+    "module_edges": 122,
     "modules": 34,
-    "total_lines": 13960,
-    "unique_edges": 133
+    "total_lines": 13961,
+    "unique_edges": 134
   },
   "version": 1
 }

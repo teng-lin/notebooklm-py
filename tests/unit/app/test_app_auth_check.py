@@ -210,14 +210,15 @@ async def test_missing_required_cookies_fails_cookie_check(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("local_state", ["valid", "healed", "still_missing"])
+@pytest.mark.parametrize("local_state", ["valid", "healed", "still_missing", "complete_binding"])
 async def test_token_fetch_success(tmp_path: Path, local_state: str) -> None:
     storage = tmp_path / "storage_state.json"
-    initial = (
-        _valid_storage_state("HSID")
-        if local_state == "valid"
-        else _storage_state("SID", "APISID", "SAPISID", "LSID")
-    )
+    if local_state == "valid":
+        initial = _valid_storage_state("HSID")
+    elif local_state == "complete_binding":
+        initial = _storage_state("SID", "APISID", "SAPISID", "LSID")
+    else:
+        initial = _storage_state("SID", "APISID", "SAPISID")
     storage.write_text(json.dumps(initial), encoding="utf-8")
     if local_state != "valid":
         auth_module.write_master_token(

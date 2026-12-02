@@ -533,14 +533,15 @@ def test_sid_only_capture_survives_post_heal_app_navigation(
     browser.page.wait_for_timeout.assert_not_called()
 
 
-@pytest.mark.parametrize("outcome", ["accepted", "rejected", "sid_deleted"])
+@pytest.mark.parametrize("outcome", ["accepted", "rejected", "sid_deleted", "psidts_expired"])
 @pytest.mark.no_default_keepalive_mock
 def test_interactive_capture_without_psidts_requires_live_authentication(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, httpx_mock: HTTPXMock, outcome: str
 ) -> None:
-    browser = _Browser(
-        cookies=[SID, {"name": "OSID", "value": "synthetic-osid", "domain": "notebook.google.com"}]
-    )
+    rows = [SID, {"name": "OSID", "value": "synthetic-osid", "domain": "notebook.google.com"}]
+    if outcome == "psidts_expired":
+        rows.append({**PSIDTS, "expires": 1_000_000_000})
+    browser = _Browser(cookies=rows)
     _install_browser(monkeypatch, browser)
     httpx_mock.add_response(
         method="POST", url="https://accounts.google.com/RotateCookies", status_code=401
@@ -560,13 +561,14 @@ def test_interactive_capture_without_psidts_requires_live_authentication(
     plan = _existing_plan(tmp_path)
     original = plan.storage_path.read_bytes()
     io = _IO()
-    if outcome == "accepted":
+    if outcome in ("accepted", "psidts_expired"):
         _run("interactive", plan, io)
-        rows = json.loads(plan.storage_path.read_bytes())["cookies"]
-        assert {row["name"]: row["value"] for row in rows} == {
-            "SID": "synthetic-sid",
-            "OSID": "synthetic-updated-osid",
+        persisted = {
+            row["name"]: row["value"]
+            for row in json.loads(plan.storage_path.read_bytes())["cookies"]
         }
+        assert persisted["SID"] == "synthetic-sid"
+        assert persisted["OSID"] == "synthetic-updated-osid"
     else:
         with pytest.raises(_InteractiveExit):
             _run("interactive", plan, io)

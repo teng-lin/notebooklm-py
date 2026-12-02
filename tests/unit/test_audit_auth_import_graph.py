@@ -122,9 +122,9 @@ def test_live_projection_is_the_frozen_scorecard(audit):
     result = audit.build_projection()
     assert result["summary"] == {
         "modules": 34,
-        "total_lines": 13960,
-        "unique_edges": 133,
-        "module_edges": 121,
+        "total_lines": 13961,
+        "unique_edges": 134,
+        "module_edges": 122,
         "function_local_edges": 12,
     }
     assert result["sccs"] == {
@@ -225,6 +225,7 @@ def test_live_projection_is_the_frozen_scorecard(audit):
     assert {edge for edge in edges if "mint_service" in edge[:2]} == {
         ("cookies", "mint_service", "module"),
         ("keepalive", "mint_service", "module"),
+        ("login_capture", "mint_service", "module"),
         ("master_token", "mint_service", "module"),
         ("master_token_bootstrap", "mint_service", "module"),
         ("mint_service", "master_token_types", "module"),

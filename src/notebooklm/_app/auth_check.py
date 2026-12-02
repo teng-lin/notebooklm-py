@@ -306,11 +306,6 @@ async def run_auth_check(
             checks["cookies_present"] = bool(cookies)
             checks["sid_cookie"] = "SID" in cookies
             details["cookies_found"] = list(cookies.keys())
-            auth._validate_routable_entries(
-                entries,
-                to_cookie=auth._storage_entry_to_cookie,
-                require_routable=psidts["present"],
-            )
             return None
         except ValueError as exc:
             checks["cookies_present"] = False

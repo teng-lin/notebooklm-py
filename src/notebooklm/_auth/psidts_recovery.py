@@ -1007,9 +1007,9 @@ def validate_with_recovery(
 ) -> tuple[dict[str, Any], ValueError | None]:
     """Convert and validate rookiepy cookies, attempting one in-memory heal.
 
-    Compat wrapper over :func:`validate` + :func:`heal`, preserving the exact
-    prior behavior for its four first-party callers and the ``RefreshDeps``
-    injection seam.
+    If rotation declines and a complete secondary binding remains, the caller
+    can verify the session against NotebookLM without a routable freshness
+    cookie.
 
     One asymmetry is worth stating because the pre-split control flow hid it:
     the post-heal re-check runs the **presence** check only, not the routing
@@ -1023,8 +1023,8 @@ def validate_with_recovery(
         return storage_state, None
 
     if not heal(rookiepy_cookies):
-        if result.reason == "psidts_unroutable" and not any(
-            row["name"] == _PSIDTS_COOKIE for row in storage_state["cookies"]
+        if result.reason == "psidts_unroutable" and _cookie_policy._has_valid_secondary_binding(
+            _cookie_policy.cookie_names_from_storage(storage_state)
         ):
             return storage_state, None
         return storage_state, result.error

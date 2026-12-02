@@ -332,7 +332,7 @@ def import_cookie_payload(
             auth._validate_routable_entries(
                 auth._sanitized_auth_entries(sanitized_state),
                 to_cookie=auth._storage_entry_to_cookie,
-                require_routable="__Secure-1PSIDTS" in cookie_names,
+                require_routable=True,
             )
         except ValueError as exc:
             result = CookieImportFailure(

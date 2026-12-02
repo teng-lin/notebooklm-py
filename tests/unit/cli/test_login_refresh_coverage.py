@@ -68,8 +68,13 @@ def _login_base_deps(**overrides: Any) -> refresh.RefreshDeps:
     # paths need SID + __Secure-1PSIDTS to survive filtering.
     storage_state = {
         "cookies": [
-            {"name": "SID", "domain": ".google.com", "path": "/"},
-            {"name": "__Secure-1PSIDTS", "domain": ".google.com", "path": "/"},
+            {"name": "SID", "value": "synthetic-sid", "domain": ".google.com", "path": "/"},
+            {
+                "name": "__Secure-1PSIDTS",
+                "value": "synthetic-psidts",
+                "domain": ".google.com",
+                "path": "/",
+            },
         ],
         "origins": [],
     }

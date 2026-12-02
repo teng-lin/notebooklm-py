@@ -1054,6 +1054,7 @@ def test_service_importers_callers_and_lock_boundary_are_exact() -> None:
         "_android/assembly.py",
         "_auth/cookies.py",
         "_auth/keepalive.py",
+        "_auth/login_capture.py",
         "_auth/master_token.py",
         "_auth/master_token_bootstrap.py",
         "_auth/profile_store.py",

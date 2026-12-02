@@ -1231,8 +1231,8 @@ def run_browser_capture(
                 )
                 if prepared_capture is None:
                     io.emit(
-                        "[red]Could not verify the captured NotebookLM session after cookie "
-                        "rotation. The saved authentication was not replaced.[/red]\n"
+                        "[red]Could not verify the captured NotebookLM session. "
+                        "The saved authentication was not replaced.[/red]\n"
                         "Try signing in again, or use 'notebooklm login --browser-cookies firefox' "
                         "with Firefox signed in to NotebookLM."
                     )
