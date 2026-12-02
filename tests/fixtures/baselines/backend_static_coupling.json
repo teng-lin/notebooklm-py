@@ -2291,7 +2291,7 @@
     },
     {
       "kind": "from",
-      "lineno": 390,
+      "lineno": 391,
       "scope": "run_checks",
       "scope_kind": "function",
       "source": "notebooklm._app.doctor",
@@ -3461,6 +3461,33 @@
     },
     {
       "kind": "from",
+      "lineno": 10,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._auth.login_capture",
+      "target": "notebooklm._env",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 11,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._auth.login_capture",
+      "target": "notebooklm._url_utils",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 47,
+      "scope": "prepare_verified_login_capture",
+      "scope_kind": "function",
+      "source": "notebooklm._auth.login_capture",
+      "target": "notebooklm._curl_cffi_transport",
+      "type_only": false
+    },
+    {
+      "kind": "from",
       "lineno": 272,
       "scope": "_verify_by_listing_notebooks",
       "scope_kind": "function",
@@ -3524,7 +3551,7 @@
     },
     {
       "kind": "from",
-      "lineno": 306,
+      "lineno": 288,
       "scope": "_resolve_recovery_path",
       "scope_kind": "function",
       "source": "notebooklm._auth.psidts_recovery",
@@ -3592,6 +3619,15 @@
       "scope_kind": "function",
       "source": "notebooklm._auth.refresh",
       "target": "notebooklm._curl_cffi_transport",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 13,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._auth.rotation_cooldown",
+      "target": "notebooklm._atomic_io",
       "type_only": false
     },
     {
@@ -3672,7 +3708,7 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._browser.browser_capture",
-      "target": "notebooklm._auth.profile_account",
+      "target": "notebooklm._auth.login_capture",
       "type_only": false
     },
     {
@@ -3681,7 +3717,7 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._browser.browser_capture",
-      "target": "notebooklm._auth.profile_document",
+      "target": "notebooklm._auth.profile_account",
       "type_only": false
     },
     {
@@ -3690,12 +3726,21 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._browser.browser_capture",
+      "target": "notebooklm._auth.profile_document",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 41,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._browser.browser_capture",
       "target": "notebooklm._auth.profile_store",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 44,
+      "lineno": 45,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._browser.browser_capture",
@@ -8375,6 +8420,24 @@
     },
     {
       "kind": "from",
+      "lineno": 171,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm.auth",
+      "target": "notebooklm._auth.login_capture",
+      "type_only": true
+    },
+    {
+      "kind": "from",
+      "lineno": 182,
+      "scope": "prepare_verified_login_capture",
+      "scope_kind": "function",
+      "source": "notebooklm.auth",
+      "target": "notebooklm._auth.login_capture",
+      "type_only": false
+    },
+    {
+      "kind": "from",
       "lineno": 20,
       "scope": null,
       "scope_kind": "module",
@@ -9302,7 +9365,7 @@
     },
     {
       "kind": "from",
-      "lineno": 43,
+      "lineno": 44,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.services.login.cookie_writes",
@@ -9347,7 +9410,7 @@
     },
     {
       "kind": "from",
-      "lineno": 42,
+      "lineno": 43,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.services.login.refresh",
@@ -9356,7 +9419,7 @@
     },
     {
       "kind": "from",
-      "lineno": 43,
+      "lineno": 44,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.services.login.refresh",
@@ -9365,7 +9428,7 @@
     },
     {
       "kind": "from",
-      "lineno": 44,
+      "lineno": 45,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.services.login.refresh",
@@ -9374,7 +9437,7 @@
     },
     {
       "kind": "from",
-      "lineno": 84,
+      "lineno": 85,
       "scope": "_list_profiles",
       "scope_kind": "function",
       "source": "notebooklm.cli.services.login.refresh",
@@ -9383,7 +9446,7 @@
     },
     {
       "kind": "from",
-      "lineno": 562,
+      "lineno": 579,
       "scope": "_sync_server_language_to_config._fetch",
       "scope_kind": "function",
       "source": "notebooklm.cli.services.login.refresh",
@@ -11953,15 +12016,15 @@
       "modules": 56
     },
     "app": {
-      "lines": 14624,
+      "lines": 14628,
       "modules": 47
     },
     "auth": {
-      "lines": 13897,
-      "modules": 33
+      "lines": 14067,
+      "modules": 35
     },
     "cli": {
-      "lines": 23208,
+      "lines": 23240,
       "modules": 76
     },
     "mcp": {
@@ -11969,7 +12032,7 @@
       "modules": 43
     },
     "root": {
-      "lines": 28638,
+      "lines": 28655,
       "modules": 94
     },
     "rpc": {
@@ -11994,14 +12057,14 @@
     }
   },
   "summary": {
-    "authored_lines": 157344,
-    "authored_modules": 499,
+    "authored_lines": 157567,
+    "authored_modules": 501,
     "class_local_edges": 0,
-    "cross_subsystem_edges": 1316,
+    "cross_subsystem_edges": 1323,
     "dynamic_import_calls": 10,
-    "function_local_edges": 98,
-    "module_level_edges": 1218,
-    "type_only_edges": 140
+    "function_local_edges": 100,
+    "module_level_edges": 1223,
+    "type_only_edges": 141
   },
   "version": 1
 }
