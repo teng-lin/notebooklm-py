@@ -1393,6 +1393,26 @@ class TestMinimumRequiredCookies:
 
         assert _missing_required_cookies(names) == missing
 
+    @pytest.mark.parametrize(
+        ("rows", "live"),
+        [
+            ([{"name": "OSID"}], True),
+            ([{"name": "OSID", "expires": -1}], True),
+            ([{"name": "OSID", "expires": 2_000_000_000}], True),
+            ([{"name": "OSID", "expires": 1}], False),
+            ([{"name": n} for n in ("APISID", "SAPISID", "LSID")], True),
+            ([{"name": "APISID"}, {"name": "SAPISID"}, {"name": "LSID", "expires": 1}], False),
+            ([{"name": "APISID"}, {"name": "SAPISID"}], False),
+            ([], False),
+            ("not-a-list", False),
+            ([None, {"name": 7}, {"name": "OSID"}], True),
+        ],
+    )
+    def test_secondary_binding_is_live(self, rows, live):
+        from notebooklm._auth.cookie_policy import _secondary_binding_is_live
+
+        assert _secondary_binding_is_live(rows, now=1_800_000_000) is live
+
     def test_validate_required_cookies_accepts_complete_binding_without_psidts(self):
         from notebooklm._auth.cookie_policy import (
             RequiredCookieValidationError,

@@ -8,7 +8,7 @@ POST that the keepalive loop in :mod:`notebooklm._auth.keepalive` uses. The
 Playwright login flow substitutes two passive ``goto()`` navigations, which
 Google does not always answer with ``Set-Cookie: __Secure-1PSIDTS``. When that
 happens, ``storage_state.json`` is saved without PSIDTS, the Tier-1 preflight
-in :mod:`notebooklm._auth.cookie_policy` rejects the next CLI invocation, and
+in :mod:`notebooklm._auth.cookie_policy` rejected the next CLI invocation, and
 the keepalive recovery path (which would heal the state in one POST) is
 unreachable because it only runs inside an opened ``NotebookLMClient`` — a closed loop.
 
@@ -1024,9 +1024,9 @@ def validate_with_recovery(
 ) -> tuple[dict[str, Any], ValueError | None]:
     """Convert and validate rookiepy cookies, attempting one in-memory heal.
 
-    Compat wrapper over :func:`validate` + :func:`heal`, preserving the exact
-    prior behavior for its four first-party callers and the ``RefreshDeps``
-    injection seam.
+    Compat wrapper over :func:`validate` + :func:`heal` for its four first-party
+    callers and the ``RefreshDeps`` injection seam. A failed heal is not an
+    error when unexpired rows hold a complete secondary binding (#2534).
 
     One asymmetry is worth stating because the pre-split control flow hid it:
     the post-heal re-check runs the **presence** check only, not the routing
@@ -1040,9 +1040,8 @@ def validate_with_recovery(
         return storage_state, None
 
     if not heal(rookiepy_cookies):
-        # A complete binding authenticates without a usable PSIDTS (#2534).
-        names = _cookie_policy.cookie_names_from_storage(storage_state)
-        bound = _cookie_policy._has_valid_secondary_binding(names)
+        # A live, complete binding authenticates without a usable PSIDTS (#2534).
+        bound = _cookie_policy._secondary_binding_is_live(storage_state["cookies"])
         if bound and result.reason == "psidts_unroutable":
             return storage_state, None
         return storage_state, result.error

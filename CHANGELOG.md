@@ -48,7 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A session with `SID` and a complete secondary binding (`OSID`, or `APISID`,
   `SAPISID` and `LSID`) authenticates without that cookie, so a failed or refused
   `RotateCookies` request no longer ends in `Missing required cookies:
-  __Secure-1PSIDTS`. The cookie is still required when the binding is incomplete.
+  __Secure-1PSIDTS`, and `auth import-cookies`, `auth check` and `doctor` accept
+  such a session. The cookie is still required when the binding is incomplete or
+  its cookies have expired.
 
 ## [0.8.6] - 2026-10-28
 

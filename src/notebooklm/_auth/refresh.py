@@ -1189,8 +1189,8 @@ async def fetch_tokens_passive(
 
     * never runs ``NOTEBOOKLM_REFRESH_CMD`` (no re-auth hook / subprocess);
     * never fires the layer-1 keepalive poke that rotates ``__Secure-1PSIDTS`` server-side;
-    * never fires inline ``RotateCookies`` recovery: the strict loader raises ``ValueError``
-      for missing/expired PSIDTS instead of issuing a network POST + disk write; and
+    * never fires inline ``RotateCookies`` recovery: the name-only loader raises ``ValueError``
+      when required cookies are missing instead of issuing a network POST + disk write; and
     * never writes rotated cookies back to ``storage_state.json``.
 
     This unattended-readiness probe answers "do the cookies currently on disk authenticate?"
@@ -1214,7 +1214,7 @@ async def fetch_tokens_passive(
         ValueError: If tokens cannot be extracted (e.g. redirected to sign-in).
     """
     path = _auth_cookies.resolve_auth_storage_path(path, profile)
-    # Strict (no-recovery) loader: missing/expired PSIDTS reports unauthenticated; no healing.
+    # Name-only (no-recovery) loader: missing required cookies raise; no healing.
     jar = await asyncio.to_thread(_build_httpx_cookies_from_storage_strict, path)
     route_kwargs = await asyncio.to_thread(
         _resolve_token_route_kwargs,

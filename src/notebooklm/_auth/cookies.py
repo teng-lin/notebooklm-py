@@ -215,8 +215,8 @@ def extract_cookies_from_storage(storage_state: dict[str, Any]) -> dict[str, str
         Dict mapping cookie names to values.
 
     Raises:
-        ValueError: If required cookies (SID + ``__Secure-1PSIDTS``) are missing
-            from storage state.
+        ValueError: If required cookies are missing from storage state (``SID``,
+            plus ``__Secure-1PSIDTS`` unless the secondary binding is complete).
 
     Example:
         >>> storage = {"cookies": [
@@ -426,8 +426,8 @@ def extract_cookies_with_domains(
         Example: ``{("SID", ".google.com", "/"): "abc123"}``.
 
     Raises:
-        ValueError: If ``validate_required`` is true and required cookies (SID +
-            ``__Secure-1PSIDTS``) are missing from storage state.
+        ValueError: If ``validate_required`` is true and required cookies (``SID``,
+            plus ``__Secure-1PSIDTS`` without a complete binding) are missing.
     """
     cookie_map: DomainCookieMap = {}
 

@@ -2282,7 +2282,7 @@
     },
     {
       "kind": "from",
-      "lineno": 196,
+      "lineno": 197,
       "scope": "_check_auth",
       "scope_kind": "function",
       "source": "notebooklm._app.doctor",
@@ -2291,7 +2291,7 @@
     },
     {
       "kind": "from",
-      "lineno": 390,
+      "lineno": 393,
       "scope": "run_checks",
       "scope_kind": "function",
       "source": "notebooklm._app.doctor",
@@ -3380,7 +3380,7 @@
     },
     {
       "kind": "from",
-      "lineno": 10,
+      "lineno": 11,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._auth.cookie_policy",
@@ -11953,15 +11953,15 @@
       "modules": 56
     },
     "app": {
-      "lines": 14626,
+      "lines": 14631,
       "modules": 47
     },
     "auth": {
-      "lines": 13909,
+      "lines": 13929,
       "modules": 33
     },
     "cli": {
-      "lines": 23208,
+      "lines": 23209,
       "modules": 76
     },
     "mcp": {
@@ -11969,7 +11969,7 @@
       "modules": 43
     },
     "root": {
-      "lines": 28638,
+      "lines": 28639,
       "modules": 94
     },
     "rpc": {
@@ -11994,7 +11994,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157358,
+    "authored_lines": 157385,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

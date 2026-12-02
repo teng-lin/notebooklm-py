@@ -164,6 +164,22 @@ class TestWrapperComposition:
         assert error is None
         assert "__Secure-1PSIDTS" not in {c["name"] for c in state["cookies"]}
 
+    def test_complete_binding_does_not_excuse_a_missing_sid(self) -> None:
+        _, error = recovery.validate_with_recovery(_rows("OSID", "APISID", "SAPISID", "LSID"))
+        assert isinstance(error, _cookie_policy.RequiredCookieValidationError)
+        assert "SID" in str(error)
+
+    @pytest.mark.no_default_keepalive_mock
+    def test_refused_rotation_is_an_error_when_the_binding_has_expired(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
+        """Expired binding rows are not a live session (#2534 review)."""
+        httpx_mock.add_response(url=_ROTATE_URL_RE, status_code=401)
+        rows = _rows("SID", "APISID", "SAPISID")
+        rows.append({**_rows("LSID")[0], "expires": 1})
+        _, error = recovery.validate_with_recovery(rows)
+        assert isinstance(error, _cookie_policy.RequiredCookieValidationError)
+
     @pytest.mark.no_default_keepalive_mock
     def test_refused_rotation_is_not_an_error_for_an_unroutable_psidts_with_binding(
         self, httpx_mock: HTTPXMock

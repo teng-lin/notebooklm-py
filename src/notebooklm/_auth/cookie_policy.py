@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -239,6 +240,25 @@ def _has_rotatable_secondary_binding(cookie_names: set[str]) -> bool:
     return {"APISID", "SAPISID"} <= cookie_names
 
 
+def _secondary_binding_is_live(rows: Any, now: float | None = None) -> bool:
+    """Return whether unexpired storage rows hold a complete secondary binding.
+
+    With one, ``__Secure-1PSIDTS`` is optional (#2534), so it need not route to
+    the rotate URL either. Rows whose ``expires`` has passed do not count.
+    """
+    now = time.time() if now is None else now
+    names: set[str] = set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, Mapping) or not isinstance(row.get("name"), str):
+            continue
+        expires = row.get("expires")
+        if isinstance(expires, (int, float)) and not isinstance(expires, bool):
+            if 0 < expires <= now:
+                continue
+        names.add(row["name"])
+    return _has_valid_secondary_binding(names)
+
+
 def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
     """Return the required cookies a jar lacks.
 
@@ -426,8 +446,7 @@ def missing_cookies_hint(
     if psidts_missing and not has_secondary:
         return _with_scope_note(
             f"Your {browser_phrase} session is signed in to Google but is missing "
-            f"the cookies NotebookLM needs (OSID, or APISID+SAPISID+LSID, plus "
-            f"__Secure-1PSIDTS).\n"
+            f"the cookies NotebookLM needs (OSID, or APISID+SAPISID+LSID).\n"
             f"Open https://{get_base_host()} in {browser_phrase} (sign in if "
             f"prompted), reload the page, then re-run this command."
         )
@@ -436,11 +455,13 @@ def missing_cookies_hint(
         # No scope note here: the missing cookie is ``__Secure-1PSIDTS``, which
         # lives on ``.google.com`` and is therefore sent to both personal hosts.
         # Only the host-scoped OSID binding has a cross-host failure mode.
+        # Reached when the binding rows exist but have expired, so PSIDTS was
+        # still needed and the automatic RotateCookies recovery did not mint it.
         return (
-            f"__Secure-1PSIDTS is missing and the automatic RotateCookies recovery "
-            f"did not succeed.\n"
+            f"__Secure-1PSIDTS is missing, the NotebookLM binding cookies have "
+            f"expired, and the automatic RotateCookies recovery did not succeed.\n"
             f"Open https://{get_base_host()} in {browser_phrase} (this triggers "
-            f"Google to refresh the cookie), then re-run this command."
+            f"Google to refresh the cookies), then re-run this command."
         )
 
     if not has_secondary:

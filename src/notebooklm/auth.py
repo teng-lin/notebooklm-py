@@ -275,6 +275,7 @@ app_host_scope_note = _cookie_policy.app_host_scope_note
 _EXTRACTION_HINT = _cookie_policy._EXTRACTION_HINT
 _SECONDARY_BINDING_WARNED = _cookie_policy._SECONDARY_BINDING_WARNED
 _has_valid_secondary_binding = _cookie_policy._has_valid_secondary_binding
+_secondary_binding_is_live = _cookie_policy._secondary_binding_is_live
 _auth_domain_priority = _cookie_policy._auth_domain_priority
 _is_google_domain = _cookie_policy._is_google_domain
 _is_allowed_auth_domain = _cookie_policy._is_allowed_auth_domain
