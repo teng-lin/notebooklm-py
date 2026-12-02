@@ -892,8 +892,9 @@ class TestAuthCheckCommand:
         assert output["checks"]["cookies_present"] is False
         assert "__Secure-1PSIDTS" in output["details"].get("error", "")
 
-    def test_passive_auth_check_accepts_verified_session_without_psidts(
-        self, runner, mock_storage_path, httpx_mock
+    @pytest.mark.parametrize("expired_psidts", [False, True])
+    def test_passive_auth_check_accepts_verified_session_without_usable_psidts(
+        self, runner, mock_storage_path, httpx_mock, expired_psidts
     ):
         rows = [
             {"name": name, "value": f"synthetic-{name}", "domain": domain}
@@ -904,6 +905,15 @@ class TestAuthCheckCommand:
                 ("LSID", "accounts.google.com"),
             ]
         ]
+        if expired_psidts:
+            rows.append(
+                {
+                    "name": "__Secure-1PSIDTS",
+                    "value": "synthetic-expired-psidts",
+                    "domain": ".google.com",
+                    "expires": 1_000_000_000,
+                }
+            )
         mock_storage_path.write_text(json.dumps({"cookies": rows}))
         before = mock_storage_path.read_bytes()
         httpx_mock.add_response(
@@ -917,7 +927,7 @@ class TestAuthCheckCommand:
         assert result.exit_code == 0, result.output
         output = json.loads(result.output)
         assert output["checks"]["token_fetch"] is True
-        assert output["details"]["psidts"]["present"] is False
+        assert output["details"]["psidts"]["present"] is expired_psidts
         assert mock_storage_path.read_bytes() == before
 
     def test_auth_check_with_test_flag_success(self, runner, mock_storage_path):
