@@ -306,10 +306,12 @@ async def run_auth_check(
             checks["cookies_present"] = bool(cookies)
             checks["sid_cookie"] = "SID" in cookies
             details["cookies_found"] = list(cookies.keys())
+            # A session with a complete secondary binding works without PSIDTS
+            # (#2534), so only a PSIDTS row that exists must also be routable.
             auth._validate_routable_entries(
                 entries,
                 to_cookie=auth._storage_entry_to_cookie,
-                require_routable=True,
+                require_routable=psidts["present"],
             )
             return None
         except ValueError as exc:

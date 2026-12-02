@@ -132,11 +132,21 @@ _RECOVERABLE_BROWSER_COOKIES = [
 class TestPsidtsRecoveryDuringExtraction:
     """``login --browser-cookies`` recovers PSIDTS when Google can mint it."""
 
-    def test_recovers_missing_psidts_and_completes_login(self, runner, tmp_path, httpx_mock):
-        """SID + secondary binding present, no PSIDTS → RotateCookies + persist."""
+    @pytest.mark.parametrize("rotation_refused", [False, True])
+    def test_recovers_missing_psidts_and_completes_login(
+        self, runner, tmp_path, httpx_mock, rotation_refused
+    ):
+        """SID + secondary binding present, no PSIDTS → RotateCookies + persist.
+
+        A refused rotation (401) still completes the login: SID plus a complete
+        binding authenticates without PSIDTS (#2534).
+        """
         mock_rk = _rookie_cookies_mock(list(_RECOVERABLE_BROWSER_COOKIES))
         target_root = tmp_path / "profiles"
-        httpx_mock.add_response(url=_ROTATE_URL_RE, **_make_rotate_response())
+        if rotation_refused:
+            httpx_mock.add_response(url=_ROTATE_URL_RE, status_code=401)
+        else:
+            httpx_mock.add_response(url=_ROTATE_URL_RE, **_make_rotate_response())
 
         with (
             patch.dict("sys.modules", {"rookie_cookies": mock_rk}),
@@ -166,6 +176,10 @@ class TestPsidtsRecoveryDuringExtraction:
         storage_file = target_root / "default" / "storage_state.json"
         saved = json.loads(storage_file.read_text())
         names = {c["name"] for c in saved["cookies"]}
+        assert "SID" in names
+        if rotation_refused:
+            assert "__Secure-1PSIDTS" not in names
+            return
         assert "__Secure-1PSIDTS" in names
         psidts = next(c for c in saved["cookies"] if c["name"] == "__Secure-1PSIDTS")
         assert psidts["value"] == "fresh_psidts"
@@ -228,9 +242,17 @@ class TestMissingCookiesDiagnostics:
         # No POST: recovery short-circuits on the secondary-binding precondition.
         assert [r for r in httpx_mock.get_requests() if _ROTATE_URL_RE.match(str(r.url))] == []
 
-    def test_rotate_cookies_4xx_emits_recovery_failed_hint(self, runner, tmp_path, httpx_mock):
-        """Recovery attempts the POST but Google returns 401 → visit-page hint."""
-        mock_rk = _rookie_cookies_mock(list(_RECOVERABLE_BROWSER_COOKIES))
+    def test_rotate_cookies_4xx_with_incomplete_binding_emits_hint(
+        self, runner, tmp_path, httpx_mock
+    ):
+        """Recovery attempts the POST but Google returns 401 → visit-page hint.
+
+        ``LSID`` is dropped so the binding is rotatable but incomplete: with a
+        complete binding a refused rotation is no longer an error (#2534).
+        """
+        mock_rk = _rookie_cookies_mock(
+            [c for c in _RECOVERABLE_BROWSER_COOKIES if c["name"] != "LSID"]
+        )
         target_root = tmp_path / "profiles"
         # 401 means recovery declines (psidts_present check fails).
         httpx_mock.add_response(url=_ROTATE_URL_RE, status_code=401)
@@ -246,11 +268,11 @@ class TestMissingCookiesDiagnostics:
             result = runner.invoke(cli, ["login", "--browser-cookies", "chrome"])
 
         assert result.exit_code == 1
-        # The 4xx-recovery-failed hint surfaces the rotation diagnosis. Checked
-        # on a non-URL substring to keep CodeQL's URL-sanitization rule happy.
-        # Normalize whitespace because Rich may line-wrap the message.
+        # The hint names the cookies NotebookLM needs. Checked on a non-URL
+        # substring to keep CodeQL's URL-sanitization rule happy. Normalize
+        # whitespace because Rich may line-wrap the message.
         output_normalized = " ".join(result.output.split())
-        assert "RotateCookies recovery" in output_normalized
+        assert "missing the cookies NotebookLM needs" in output_normalized
 
         # POST was attempted exactly once (and declined).
         rotate_calls = [r for r in httpx_mock.get_requests() if _ROTATE_URL_RE.match(str(r.url))]

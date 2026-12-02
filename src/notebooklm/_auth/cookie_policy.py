@@ -73,15 +73,16 @@ def cookie_names_from_storage(storage_state: Mapping[str, Any]) -> set[str]:
     return names
 
 
-# Tier 1: cookies whose absence Google rejects deterministically.
+# Tier 1: the cookies a jar is checked for by name.
 #
-# - ``SID``: only individually-required cookie (singleton ablation).
-# - ``__Secure-1PSIDTS``: directly accepted by Google's homepage check, OR
-#   recoverable via the RotateCookies POST when other auth cookies are intact.
-#   When neither path is viable the homepage GET 302s to login.
+# - ``SID``: always required (singleton ablation).
+# - ``__Secure-1PSIDTS``: required only when the secondary binding is
+#   incomplete. A jar with ``SID`` and a complete binding authenticates on the
+#   homepage GET and on RPCs without it (live ablation, #2534); see
+#   ``_missing_required_cookies``. Browser sign-in does not set it on
+#   ``.google.com``; a ``RotateCookies`` POST mints it.
 #
-# See ``docs/auth-cookie-lifecycle.md`` §3.3 for the singleton/pair-wise Tier 1
-# evidence and the corrected three-way secondary-binding table.
+# See ``docs/auth-cookie-lifecycle.md`` for the secondary-binding table.
 MINIMUM_REQUIRED_COOKIES = {"SID", "__Secure-1PSIDTS"}
 
 # Rows whose pre-POST value PSIDTS recovery observes for the compare-and-set
@@ -238,6 +239,18 @@ def _has_rotatable_secondary_binding(cookie_names: set[str]) -> bool:
     return {"APISID", "SAPISID"} <= cookie_names
 
 
+def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
+    """Return the required cookies a jar lacks.
+
+    ``__Secure-1PSIDTS`` is not required when the secondary binding is
+    complete: Google accepts such a jar without it (#2534).
+    """
+    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
+    if _has_valid_secondary_binding(cookie_names):
+        missing.discard("__Secure-1PSIDTS")
+    return missing
+
+
 def _validate_required_cookies(
     cookie_names: set[str],
     *,
@@ -246,11 +259,10 @@ def _validate_required_cookies(
 ) -> None:
     """Enforce the Tier 1 cookie-set rule (raise) and warn on Tier 2 violation.
 
-    Hybrid rollout: Tier 1 (``MINIMUM_REQUIRED_COOKIES``) is a hard validator
-    failure because callers that reach this function without a recovery wrapper
-    must not proceed with an unusable cookie set. The dedicated PSIDTS recovery
-    paths catch the recoverable missing/expired-PSIDTS case before retrying
-    validation; unrecoverable Tier-1 failures still raise here. Tier 2
+    Hybrid rollout: Tier 1 (see ``_missing_required_cookies``) is a hard
+    validator failure because callers that reach this function without a
+    recovery wrapper must not proceed with an unusable cookie set. A missing
+    PSIDTS raises only when the secondary binding is also incomplete. Tier 2
     (secondary binding, see ``_has_valid_secondary_binding``) is logged as a
     warning so partial extractions surface in user logs without breaking
     edge-case auth flows we have not ablated yet (e.g. Workspace SSO). After one
@@ -263,7 +275,7 @@ def _validate_required_cookies(
         extra_diagnostics: Optional extra lines inserted into the Tier 1 error
             (e.g. observed cookies, source domains) for friendlier diagnosis.
     """
-    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
+    missing = _missing_required_cookies(cookie_names)
     if missing:
         missing_names = ", ".join(sorted(missing))
         parts = [f"Missing required cookies{context}: {missing_names}"]

@@ -3524,7 +3524,7 @@
     },
     {
       "kind": "from",
-      "lineno": 306,
+      "lineno": 301,
       "scope": "_resolve_recovery_path",
       "scope_kind": "function",
       "source": "notebooklm._auth.psidts_recovery",
@@ -11953,11 +11953,11 @@
       "modules": 56
     },
     "app": {
-      "lines": 14624,
+      "lines": 14626,
       "modules": 47
     },
     "auth": {
-      "lines": 13897,
+      "lines": 13909,
       "modules": 33
     },
     "cli": {
@@ -11994,7 +11994,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157344,
+    "authored_lines": 157358,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

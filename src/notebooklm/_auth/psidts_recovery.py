@@ -21,12 +21,7 @@ intact but PSIDTS is missing, fire one ``RotateCookies`` POST, persist the
 rotated cookies to disk via the existing snapshot/delta save, and let the
 preflight retry.
 
-The hard-Tier-1 classification of PSIDTS in ``MINIMUM_REQUIRED_COOKIES`` is
-intentionally preserved so any caller that bypasses :func:`_recover_psidts_inline`
-still sees a strict reject. Future work (option B, tracked separately): demote
-PSIDTS to Tier 2 outright and rely on a session-open prime to mint it before
-the first RPC. That change touches the lifecycle ordering and is out of scope
-for this fix.
+A jar with ``SID`` and a complete secondary binding works without PSIDTS (#2534).
 """
 
 from __future__ import annotations
@@ -740,7 +735,7 @@ def load_with_recovery(
         heal_fn = heal if heal is not None else _recover_psidts_inline
         if not heal_fn(path):
             logger.debug(
-                "PSIDTS is present but does not route to the rotate URL and recovery "
+                "PSIDTS is missing or does not route to the rotate URL and recovery "
                 "declined; continuing with the unrotatable cookie set"
             )
         return load(path, require_routable=False)
@@ -1045,6 +1040,11 @@ def validate_with_recovery(
         return storage_state, None
 
     if not heal(rookiepy_cookies):
+        # A complete binding authenticates without a usable PSIDTS (#2534).
+        names = _cookie_policy.cookie_names_from_storage(storage_state)
+        bound = _cookie_policy._has_valid_secondary_binding(names)
+        if bound and result.reason == "psidts_unroutable":
+            return storage_state, None
         return storage_state, result.error
 
     healed_state = _rookiepy_storage_state(rookiepy_cookies)

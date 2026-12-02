@@ -1373,6 +1373,36 @@ class TestMinimumRequiredCookies:
 
         assert "SID" in MINIMUM_REQUIRED_COOKIES
 
+    @pytest.mark.parametrize(
+        ("names", "missing"),
+        [
+            # Complete binding: PSIDTS is optional (#2534).
+            ({"SID", "OSID"}, set()),
+            ({"SID", "APISID", "SAPISID", "LSID"}, set()),
+            # Incomplete binding: PSIDTS is still required.
+            ({"SID"}, {"__Secure-1PSIDTS"}),
+            ({"SID", "APISID", "SAPISID"}, {"__Secure-1PSIDTS"}),
+            # SID is required regardless of the binding.
+            ({"OSID", "__Secure-1PSIDTS"}, {"SID"}),
+            ({"OSID"}, {"SID"}),
+            ({"SID", "__Secure-1PSIDTS"}, set()),
+        ],
+    )
+    def test_missing_required_cookies(self, names, missing):
+        from notebooklm._auth.cookie_policy import _missing_required_cookies
+
+        assert _missing_required_cookies(names) == missing
+
+    def test_validate_required_cookies_accepts_complete_binding_without_psidts(self):
+        from notebooklm._auth.cookie_policy import (
+            RequiredCookieValidationError,
+            _validate_required_cookies,
+        )
+
+        _validate_required_cookies({"SID", "OSID"})
+        with pytest.raises(RequiredCookieValidationError, match="__Secure-1PSIDTS"):
+            _validate_required_cookies({"SID", "APISID", "SAPISID"})
+
 
 class TestAllowedCookieDomains:
     """Test cookie-domain constants (REQUIRED, OPTIONAL, ALLOWED union)."""

@@ -151,8 +151,33 @@ class TestWrapperComposition:
     ) -> None:
         """A heal returning True is not proof the set became usable."""
         monkeypatch.setattr(recovery, "recover_psidts_in_memory", self._stub_heal(True, ("NID",)))
-        _, error = recovery.validate_with_recovery(_rows(*_NO_PSIDTS))
+        _, error = recovery.validate_with_recovery(_rows("SID", "APISID", "SAPISID"))
         assert isinstance(error, _cookie_policy.RequiredCookieValidationError)
+
+    @pytest.mark.no_default_keepalive_mock
+    def test_refused_rotation_is_not_an_error_when_psidts_is_absent_and_binding_complete(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
+        """Google accepts SID plus a complete binding without PSIDTS (#2534)."""
+        httpx_mock.add_response(url=_ROTATE_URL_RE, status_code=401)
+        state, error = recovery.validate_with_recovery(_rows(*_NO_PSIDTS))
+        assert error is None
+        assert "__Secure-1PSIDTS" not in {c["name"] for c in state["cookies"]}
+
+    @pytest.mark.no_default_keepalive_mock
+    def test_refused_rotation_is_not_an_error_for_an_unroutable_psidts_with_binding(
+        self, httpx_mock: HTTPXMock
+    ) -> None:
+        """A PSIDTS row that cannot reach the rotate URL is as good as absent.
+
+        Without a complete binding the original error stands; see
+        ``test_declined_heal_preserves_the_original_error``.
+        """
+        httpx_mock.add_response(url=_ROTATE_URL_RE, status_code=401)
+        rows = _rows(*_NO_PSIDTS)
+        rows.append({**_rows("__Secure-1PSIDTS")[0], "domain": "notebook.google.com"})
+        _, error = recovery.validate_with_recovery(rows)
+        assert error is None
 
     @pytest.mark.no_default_keepalive_mock
     def test_declined_heal_preserves_the_original_error(self, httpx_mock: HTTPXMock) -> None:

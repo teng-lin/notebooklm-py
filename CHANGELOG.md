@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `notebooklm login` opens Google sign-in and preserves saved authentication
   if sign-in fails or times out.
 
+- **Sessions without `__Secure-1PSIDTS` are no longer rejected locally (#2534).**
+  A session with `SID` and a complete secondary binding (`OSID`, or `APISID`,
+  `SAPISID` and `LSID`) authenticates without that cookie, so a failed or refused
+  `RotateCookies` request no longer ends in `Missing required cookies:
+  __Secure-1PSIDTS`. The cookie is still required when the binding is incomplete.
+
 ## [0.8.6] - 2026-10-28
 
 ### Added

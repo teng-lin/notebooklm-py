@@ -210,14 +210,16 @@ async def test_missing_required_cookies_fails_cookie_check(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("local_state", ["valid", "healed", "still_missing"])
+@pytest.mark.parametrize("local_state", ["valid", "healed", "still_missing", "binding_only"])
 async def test_token_fetch_success(tmp_path: Path, local_state: str) -> None:
     storage = tmp_path / "storage_state.json"
-    initial = (
-        _valid_storage_state("HSID")
-        if local_state == "valid"
-        else _storage_state("SID", "APISID", "SAPISID", "LSID")
-    )
+    if local_state == "valid":
+        initial = _valid_storage_state("HSID")
+    elif local_state == "binding_only":
+        # SID plus a complete secondary binding is valid without PSIDTS (#2534).
+        initial = _storage_state("SID", "APISID", "SAPISID", "LSID")
+    else:
+        initial = _storage_state("SID", "APISID", "SAPISID")
     storage.write_text(json.dumps(initial), encoding="utf-8")
     if local_state != "valid":
         auth_module.write_master_token(
@@ -240,6 +242,9 @@ async def test_token_fetch_success(tmp_path: Path, local_state: str) -> None:
         result = await run_auth_check(plan, read_env_auth_json=_never_read_env)
 
     assert result.checks["token_fetch"] is True
+    if local_state == "binding_only":
+        assert result.checks["cookies_present"] is True
+        assert result.details["psidts"]["present"] is False
     assert result.details["csrf_length"] == len("csrf-token-value")
     assert result.details["session_id_length"] == len("session-id-value")
     assert result.all_passed is (local_state != "still_missing")
