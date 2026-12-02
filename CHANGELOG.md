@@ -37,6 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--language` on both. Omitting it leaves behavior unchanged; MCP and REST
   forward `language` for these types only when supplied.
 
+### Fixed
+
+- **Interactive login waits for sign-in after session expiry (#2579).** When
+  Google rejects a persistent browser session that still has a `SID` cookie,
+  `notebooklm login` opens Google sign-in and preserves saved authentication
+  if sign-in fails or times out.
+
 ## [0.8.6] - 2026-10-28
 
 ### Added

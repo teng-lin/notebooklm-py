@@ -6166,7 +6166,17 @@
       "idiom": "monkeypatch.setattr",
       "module": "browser_capture",
       "owner_kind": "test",
-      "owner_qualname": "test_interactive_login_does_not_run_the_sign_in_check",
+      "owner_qualname": "test_interactive_expired_sid_waits_for_google_sign_in",
+      "package": "notebooklm._browser",
+      "path": "tests/unit/test_browser_capture_session_candidate.py"
+    },
+    {
+      "attribute": "heal_captured_state",
+      "count": 1,
+      "idiom": "monkeypatch.setattr",
+      "module": "browser_capture",
+      "owner_kind": "test",
+      "owner_qualname": "test_interactive_sign_out_after_initial_probe_preserves_storage",
       "package": "notebooklm._browser",
       "path": "tests/unit/test_browser_capture_session_candidate.py"
     },
@@ -6933,17 +6943,17 @@
   ],
   "packages": {
     "notebooklm._auth": 85,
-    "notebooklm._browser": 83,
+    "notebooklm._browser": 84,
     "notebooklm.auth": 526
   },
   "summary": {
     "assignments": 0,
     "distinct_targets": 64,
     "files": 85,
-    "lexical_owners": 639,
+    "lexical_owners": 640,
     "private": 50,
-    "public": 644,
-    "total": 694
+    "public": 645,
+    "total": 695
   },
   "version": 1
 }

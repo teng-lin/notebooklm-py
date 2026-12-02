@@ -21,7 +21,7 @@
       "path": "tests/unit/test_auth_session_refresh_cmd.py"
     },
     {
-      "count": 55,
+      "count": 56,
       "path": "tests/unit/test_browser_capture_session_candidate.py"
     },
     {
@@ -196,7 +196,17 @@
       "idiom": "monkeypatch.setattr",
       "module": "browser_capture",
       "owner_kind": "test",
-      "owner_qualname": "test_interactive_login_does_not_run_the_sign_in_check",
+      "owner_qualname": "test_interactive_expired_sid_waits_for_google_sign_in",
+      "package": "notebooklm._browser",
+      "path": "tests/unit/test_browser_capture_session_candidate.py"
+    },
+    {
+      "attribute": "heal_captured_state",
+      "count": 1,
+      "idiom": "monkeypatch.setattr",
+      "module": "browser_capture",
+      "owner_kind": "test",
+      "owner_qualname": "test_interactive_sign_out_after_initial_probe_preserves_storage",
       "package": "notebooklm._browser",
       "path": "tests/unit/test_browser_capture_session_candidate.py"
     },
@@ -1039,7 +1049,13 @@
     {
       "count": 1,
       "owner_kind": "test",
-      "owner_qualname": "test_interactive_login_does_not_run_the_sign_in_check",
+      "owner_qualname": "test_interactive_expired_sid_waits_for_google_sign_in",
+      "path": "tests/unit/test_browser_capture_session_candidate.py"
+    },
+    {
+      "count": 1,
+      "owner_kind": "test",
+      "owner_qualname": "test_interactive_sign_out_after_initial_probe_preserves_storage",
       "path": "tests/unit/test_browser_capture_session_candidate.py"
     },
     {
@@ -1263,7 +1279,7 @@
     },
     {
       "attribute": "heal_captured_state",
-      "count": 39,
+      "count": 40,
       "idiom": "monkeypatch.setattr",
       "module": "browser_capture"
     },
@@ -1313,13 +1329,13 @@
   "summary": {
     "TOTAL": {
       "private": 0,
-      "public": 83,
-      "total": 83
+      "public": 84,
+      "total": 84
     },
     "browser_capture": {
       "private": 0,
-      "public": 57,
-      "total": 57
+      "public": 58,
+      "total": 58
     },
     "headless_reauth": {
       "private": 0,
