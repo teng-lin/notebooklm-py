@@ -668,7 +668,7 @@
       "path": "src/notebooklm/_auth/cookie_merge.py"
     },
     {
-      "lines": 945,
+      "lines": 950,
       "name": "cookie_policy",
       "path": "src/notebooklm/_auth/cookie_policy.py"
     },
@@ -748,7 +748,7 @@
       "path": "src/notebooklm/_auth/profile_migration.py"
     },
     {
-      "lines": 921,
+      "lines": 922,
       "name": "profile_store",
       "path": "src/notebooklm/_auth/profile_store.py"
     },
@@ -801,7 +801,7 @@
     "function_local_edges": 12,
     "module_edges": 113,
     "modules": 33,
-    "total_lines": 13931,
+    "total_lines": 13937,
     "unique_edges": 125
   },
   "version": 1

@@ -1413,6 +1413,16 @@ class TestMinimumRequiredCookies:
 
         assert _secondary_binding_is_live(rows, now=1_800_000_000) is live
 
+    def test_missing_required_cookies_with_rows_needs_a_live_binding(self):
+        from notebooklm._auth.cookie_policy import _missing_required_cookies
+
+        names = {"SID", "OSID"}
+        assert _missing_required_cookies(names, [{"name": "SID"}, {"name": "OSID"}]) == set()
+        expired = [{"name": "SID"}, {"name": "OSID", "expires": 1}]
+        assert _missing_required_cookies(names, expired) == {"__Secure-1PSIDTS"}
+        # PSIDTS present: rows never add a requirement.
+        assert _missing_required_cookies(names | {"__Secure-1PSIDTS"}, expired) == set()
+
     def test_validate_required_cookies_accepts_complete_binding_without_psidts(self):
         from notebooklm._auth.cookie_policy import (
             RequiredCookieValidationError,

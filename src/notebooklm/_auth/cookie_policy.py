@@ -259,16 +259,21 @@ def _secondary_binding_is_live(rows: Any, now: float | None = None) -> bool:
     return _has_valid_secondary_binding(names)
 
 
-def _missing_required_cookies(cookie_names: set[str]) -> set[str]:
+def _missing_required_cookies(cookie_names: set[str], rows: Any = None) -> set[str]:
     """Return the required cookies a jar lacks.
 
     ``__Secure-1PSIDTS`` is not required when the secondary binding is
-    complete: Google accepts such a jar without it (#2534). This is a name-only
-    check, since some callers have no expiry data; paths that can see expiry
-    also apply :func:`_secondary_binding_is_live`.
+    complete: Google accepts such a jar without it (#2534). Without ``rows``
+    this is a name-only check, for callers that have no expiry data; with the
+    jar's storage rows, the binding must also be live
+    (:func:`_secondary_binding_is_live`).
     """
     missing = MINIMUM_REQUIRED_COOKIES - cookie_names
-    if _has_valid_secondary_binding(cookie_names):
+    if rows is None:
+        bound = _has_valid_secondary_binding(cookie_names)
+    else:
+        bound = _secondary_binding_is_live(rows)
+    if bound:
         missing.discard("__Secure-1PSIDTS")
     return missing
 

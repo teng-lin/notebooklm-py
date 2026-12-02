@@ -41,7 +41,7 @@ _MODULE_HASHES = {
     "master_token.py": "42b3d3c3a4bc96c860d454ef8defd243b5d55617df7d3b4fc95467ae675bab78",
     "master_token_types.py": "856c741582249f7049fca0030e7af84cbda9141c7099a7aad6be6066090e5d57",
     "profile_migration.py": "ea6408a76890563c6f0f948e8031038436687611c0dd832b19c07b0177ede582",
-    "profile_store.py": "1ea671a1de0e79626c6d80b8f64bbb50d714f8a27e4bbc81a8b7d761c8baaa9f",
+    "profile_store.py": "36764724db189cf4510827a69155728a46aff97722b0e7da7b64e140e330f8de",
     "psidts_recovery.py": "2da724311f10cdb6e23f8bd53495b9bed68150c8d6d8a2111930abeef4bb96dc",
     "recovery.py": "500bb249b58d186ab3e43392ce39c1f1240e31edf7e811b64e0c7340519f2167",
     "refresh.py": "7617e518b0810a7da9c89db01396725aac1e6d70654ffa95fc43dd280209d646",
