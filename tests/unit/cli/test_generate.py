@@ -12,9 +12,12 @@ import notebooklm.auth as auth_module
 from notebooklm._app.generate_retry import (
     GenerationOutcome,
 )
+from notebooklm._idempotency import attach_operation_metadata
 from notebooklm.cli import helpers as helpers_module
 from notebooklm.cli.polling_ui import status_with_elapsed
+from notebooklm.exceptions import RPCError
 from notebooklm.notebooklm_cli import cli
+from notebooklm.outcomes import CommitState, OperationMetadata, RecoveryAction
 from notebooklm.rpc.types import QuizQuestionType, ReportFormat
 
 from .conftest import create_mock_client, inject_client, mind_map_result
@@ -104,6 +107,63 @@ class TestGenerateStandardTypes:
             assert data["task_id"] == task_id
         else:
             assert task_id in result.output or "Started" in result.output
+
+
+@pytest.mark.parametrize(
+    ("command", "rpc_code", "commit_state", "json_output", "show_workaround"),
+    [
+        ("data-table", 3, CommitState.REJECTED, True, True),
+        ("data-table", "3", CommitState.REJECTED, False, True),
+        ("data-table", 3, CommitState.UNKNOWN, True, False),
+        ("data-table", 7, CommitState.REJECTED, True, False),
+        ("quiz", 3, CommitState.REJECTED, True, False),
+    ],
+)
+def test_generate_data_table_rejection_guidance(
+    runner,
+    mock_auth,
+    mock_fetch_tokens,
+    command,
+    rpc_code,
+    commit_state,
+    json_output,
+    show_workaround,
+):
+    recovery_action = (
+        RecoveryAction.INSPECT_AND_RECONCILE
+        if commit_state is CommitState.UNKNOWN
+        else RecoveryAction.NONE
+    )
+    error = attach_operation_metadata(
+        RPCError("The server rejected this request.", rpc_code=rpc_code),
+        OperationMetadata(
+            operation="artifacts.generate",
+            commit_state=commit_state,
+            recovery_action=recovery_action,
+        ),
+    )
+    mock_client = create_mock_client()
+    generate = AsyncMock(side_effect=error)
+    setattr(mock_client.artifacts, f"generate_{command.replace('-', '_')}", generate)
+    args = ["generate", command, "List the records", "-n", "nb_123"]
+    if json_output:
+        args.append("--json")
+    result = runner.invoke(cli, args, obj=inject_client(mock_client))
+
+    assert result.exit_code == 1, result.output
+    generate.assert_awaited_once()
+    assert "The server rejected this request." in result.output
+    if json_output:
+        data = json.loads(result.stdout)
+        assert data["commit_state"] == commit_state.value
+        assert data["recovery_action"] == recovery_action.value
+        assert data["code"] == (
+            "UNCONFIRMED_WRITE" if commit_state is CommitState.UNKNOWN else "NOTEBOOKLM_ERROR"
+        )
+        guidance = data.get("hint", "")
+    else:
+        guidance = result.stderr
+    assert ("notebooklm ask" in guidance) is show_workaround
 
 
 # =============================================================================

@@ -25,7 +25,8 @@ from ..exceptions import (
     RPCError,
     ValidationError,
 )
-from ..outcomes import operation_metadata_payload, redact_operation_text
+from ..outcomes import CommitState, operation_metadata_payload, redact_operation_text
+from ..types import GrpcStatusCode, normalize_grpc_status
 from ._encoding import safe_echo
 
 logger = logging.getLogger(__name__)
@@ -140,6 +141,35 @@ def exception_json_fields(exc: BaseException | None) -> dict[str, Any]:
         extra["unconfirmed"] = True
         extra["hint"] = _unconfirmed_write_note(exc)
     return extra
+
+
+def _data_table_rejection_hint(error: NotebookLMError) -> str | None:
+    """Offer the CSV workaround for the confirmed Studio rejection in #2571."""
+    if (
+        not isinstance(error, RPCError)
+        or normalize_grpc_status(error.rpc_code) is not GrpcStatusCode.INVALID_ARGUMENT
+    ):
+        return None
+    metadata = error.operation_metadata
+    if (
+        metadata is None
+        or metadata.operation != "artifacts.generate"
+        or metadata.commit_state is not CommitState.REJECTED
+        or error.unconfirmed
+    ):
+        return None
+    ctx = click.get_current_context(silent=True)
+    if (
+        ctx is not None
+        and ctx.command.name == "data-table"
+        and ctx.parent is not None
+        and ctx.parent.command.name == "generate"
+    ):
+        return (
+            "Check the notebook's Studio panel for Data Table. If it is unavailable, "
+            "use 'notebooklm ask' on the source to request CSV text."
+        )
+    return None
 
 
 def _retained_source_note(source_id: str, stage: str) -> str:
@@ -460,7 +490,10 @@ def handle_errors(verbose: bool = False, json_output: bool = False) -> Generator
         extra_info: dict[str, Any] | None = None
         if verbose and isinstance(e, RPCError) and e.method_id:
             extra_info = {"method_id": e.method_id}
-        emit(e, f"Error: {e}", "NOTEBOOKLM_ERROR", json_output, 1, extra=extra_info)
+        hint = _data_table_rejection_hint(e)
+        if hint and json_output:
+            extra_info = {**(extra_info or {}), "hint": hint}
+        emit(e, f"Error: {e}", "NOTEBOOKLM_ERROR", json_output, 1, extra=extra_info, hint=hint)
     except click.ClickException:
         # Let Click handle its own exceptions (--help, bad args, etc.)
         raise
