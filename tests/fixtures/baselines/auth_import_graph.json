@@ -778,7 +778,7 @@
       "path": "src/notebooklm/_auth/keepalive.py"
     },
     {
-      "lines": 119,
+      "lines": 118,
       "name": "login_capture",
       "path": "src/notebooklm/_auth/login_capture.py"
     },
@@ -886,7 +886,7 @@
     "function_local_edges": 14,
     "module_edges": 126,
     "modules": 35,
-    "total_lines": 14067,
+    "total_lines": 14066,
     "unique_edges": 140
   },
   "version": 1
