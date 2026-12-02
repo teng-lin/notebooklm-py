@@ -564,9 +564,13 @@ async def _retry_auth_backoff_cancelled(result: ScenarioResult) -> None:
         retry_sleep=gated_sleep,
     ) as client:
         task = asyncio.create_task(client.notebooks.list())
-        await asyncio.wait_for(backoff_started.wait(), 1.0)
-        task.cancel()
-        cancelled = await asyncio.gather(task, return_exceptions=True)
+        try:
+            # Three RPC attempts and an auth refresh precede this gate; a loaded
+            # CI runner can take more than a second to reach it.
+            await asyncio.wait_for(backoff_started.wait(), 5.0)
+        finally:
+            task.cancel()
+            cancelled = await asyncio.gather(task, return_exceptions=True)
         attempts_before_recovery = len(_requests(server, _READ))
         release_backoff.set()
         await asyncio.sleep(0)
