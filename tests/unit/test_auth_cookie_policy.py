@@ -1373,6 +1373,70 @@ class TestMinimumRequiredCookies:
 
         assert "SID" in MINIMUM_REQUIRED_COOKIES
 
+    @pytest.mark.parametrize(
+        ("names", "missing"),
+        [
+            # Complete binding: PSIDTS is optional (#2534).
+            ({"SID", "OSID"}, set()),
+            ({"SID", "APISID", "SAPISID", "LSID"}, set()),
+            # Incomplete binding: PSIDTS is still required.
+            ({"SID"}, {"__Secure-1PSIDTS"}),
+            ({"SID", "APISID", "SAPISID"}, {"__Secure-1PSIDTS"}),
+            # SID is required regardless of the binding.
+            ({"OSID", "__Secure-1PSIDTS"}, {"SID"}),
+            ({"OSID"}, {"SID"}),
+            ({"SID", "__Secure-1PSIDTS"}, set()),
+        ],
+    )
+    def test_missing_required_cookies(self, names, missing):
+        from notebooklm._auth.cookie_policy import _missing_required_cookies
+
+        assert _missing_required_cookies(names) == missing
+
+    @pytest.mark.parametrize(
+        ("rows", "live"),
+        [
+            ([{"name": "OSID"}], True),
+            ([{"name": "OSID", "expires": -1}], True),
+            ([{"name": "OSID", "expires": 2_000_000_000}], True),
+            ([{"name": "OSID", "expires": 1}], False),
+            ([{"name": "OSID", "expires": "1"}], False),
+            ([{"name": "OSID", "expires": "2000000000"}], True),
+            ([{"name": "OSID", "expires": "not-a-date"}], False),
+            ([{"name": "OSID", "expires": -1.0}], False),
+            ([{"name": n} for n in ("APISID", "SAPISID", "LSID")], True),
+            ([{"name": "APISID"}, {"name": "SAPISID"}, {"name": "LSID", "expires": 1}], False),
+            ([{"name": "APISID"}, {"name": "SAPISID"}], False),
+            ([], False),
+            ("not-a-list", False),
+            ([None, {"name": 7}, {"name": "OSID"}], True),
+        ],
+    )
+    def test_secondary_binding_is_live(self, rows, live):
+        from notebooklm._auth.cookie_policy import _secondary_binding_is_live
+
+        assert _secondary_binding_is_live(rows, now=1_800_000_000) is live
+
+    def test_missing_required_cookies_with_rows_needs_a_live_binding(self):
+        from notebooklm._auth.cookie_policy import _missing_required_cookies
+
+        names = {"SID", "OSID"}
+        assert _missing_required_cookies(names, [{"name": "SID"}, {"name": "OSID"}]) == set()
+        expired = [{"name": "SID"}, {"name": "OSID", "expires": 1}]
+        assert _missing_required_cookies(names, expired) == {"__Secure-1PSIDTS"}
+        # PSIDTS present: rows never add a requirement.
+        assert _missing_required_cookies(names | {"__Secure-1PSIDTS"}, expired) == set()
+
+    def test_validate_required_cookies_accepts_complete_binding_without_psidts(self):
+        from notebooklm._auth.cookie_policy import (
+            RequiredCookieValidationError,
+            _validate_required_cookies,
+        )
+
+        _validate_required_cookies({"SID", "OSID"})
+        with pytest.raises(RequiredCookieValidationError, match="__Secure-1PSIDTS"):
+            _validate_required_cookies({"SID", "APISID", "SAPISID"})
+
 
 class TestAllowedCookieDomains:
     """Test cookie-domain constants (REQUIRED, OPTIONAL, ALLOWED union)."""

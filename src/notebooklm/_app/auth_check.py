@@ -306,10 +306,12 @@ async def run_auth_check(
             checks["cookies_present"] = bool(cookies)
             checks["sid_cookie"] = "SID" in cookies
             details["cookies_found"] = list(cookies.keys())
+            # A live, complete secondary binding works without PSIDTS (#2534),
+            # so PSIDTS must route only when the binding is incomplete.
             auth._validate_routable_entries(
                 entries,
                 to_cookie=auth._storage_entry_to_cookie,
-                require_routable=True,
+                require_routable=not auth._secondary_binding_is_live(entries),
             )
             return None
         except ValueError as exc:

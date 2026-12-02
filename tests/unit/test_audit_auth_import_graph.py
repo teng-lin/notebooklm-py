@@ -122,9 +122,9 @@ def test_live_projection_is_the_frozen_scorecard(audit):
     result = audit.build_projection()
     assert result["summary"] == {
         "modules": 33,
-        "total_lines": 13897,
-        "unique_edges": 125,
-        "module_edges": 113,
+        "total_lines": 13943,
+        "unique_edges": 126,
+        "module_edges": 114,
         "function_local_edges": 12,
     }
     assert result["sccs"] == {

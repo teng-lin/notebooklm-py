@@ -190,6 +190,7 @@ def _check_auth(
     """
     from ..auth import (
         _sanitized_auth_entries,
+        _secondary_binding_is_live,
         _storage_has_routable_cookie,
         cookie_names_from_storage,
     )
@@ -225,8 +226,10 @@ def _check_auth(
             # Passive auth checking validates these canonical sanitized names
             # before attempting its GET. Expired/app-scoped rows remain in the
             # name-only set; absent or malformed rows cannot reach the network.
-            name_only_complete = any(
-                entry["name"] == "__Secure-1PSIDTS" for entry in _sanitized_auth_entries(data)
+            # A live, complete binding passes without PSIDTS as well (#2534).
+            entries = _sanitized_auth_entries(data)
+            name_only_complete = _secondary_binding_is_live(entries) or any(
+                entry["name"] == "__Secure-1PSIDTS" for entry in entries
             )
             guidance = (
                 "test_authentication"

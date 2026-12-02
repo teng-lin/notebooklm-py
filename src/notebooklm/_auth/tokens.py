@@ -887,8 +887,8 @@ def load_auth_from_storage(path: Path | None = None) -> dict[str, str]:
 
     Raises:
         FileNotFoundError: If storage file doesn't exist (when using file-based auth).
-        ValueError: If required cookies (``SID`` + ``__Secure-1PSIDTS``) are
-            missing, or if storage JSON is malformed.
+        ValueError: If required cookies (``SID``, plus ``__Secure-1PSIDTS`` without
+            a complete binding) are missing, or if storage JSON is malformed.
 
     Example::
 

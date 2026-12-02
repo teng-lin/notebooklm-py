@@ -239,6 +239,23 @@ def test_doctor_warns_when_psidts_missing(runner, isolated_notebooklm_home):
     assert "__Secure-1PSIDTS missing" in data["checks"]["auth"]["detail"]
 
 
+def test_doctor_binding_only_session_points_to_a_passive_test(runner, isolated_notebooklm_home):
+    """#2534: SID plus a complete binding works without PSIDTS, so the guidance
+    is to test it, not to replace or recover the export."""
+    home = isolated_notebooklm_home
+    profile_dir = _make_profile(home)
+    names = ("SID", "APISID", "SAPISID", "LSID")
+    _write_json(
+        profile_dir / "storage_state.json", _storage([{"name": n, "value": "x"} for n in names])
+    )
+    _write_json(home / "config.json", {"default_profile": "default"})
+
+    data = _invoke_json(runner, [], exit_code=0)
+
+    assert data["checks"]["auth"]["status"] == "warn"
+    assert data["checks"]["auth"]["guidance"] == "test_authentication"
+
+
 def test_doctor_text_mode_does_not_greenlight_auth_warn(runner, isolated_notebooklm_home):
     """Text mode must not print 'All checks passed.' when auth only warns (#1753).
 

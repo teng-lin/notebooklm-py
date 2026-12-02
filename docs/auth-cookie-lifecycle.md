@@ -57,10 +57,13 @@ serialize those per profile. Workers on one account still share that account's u
 
 ## Cookie requirements for the Web backend
 
-Use a complete browser export. The loader requires `SID` and
-`__Secure-1PSIDTS`; incomplete exports are a common cause of authentication
-failures. It also warns when the secondary binding is absent. The warning is
-kept non-fatal for compatibility with unverified SSO and Workspace flows, but
+Use a complete browser export. The loader requires `SID`. It also requires
+`__Secure-1PSIDTS` unless the secondary binding below is complete: a session
+with `SID` and a complete binding authenticates without it, and the client
+still tries to obtain it with a rotation request. Incomplete exports are a
+common cause of authentication failures. When `__Secure-1PSIDTS` is present
+and the secondary binding is absent, the loader warns. The warning is kept
+non-fatal for compatibility with unverified SSO and Workspace flows, but
 re-authenticating with a complete export is the preferred remedy.
 
 The executable policy below is intentionally kept in sync with the runtime.

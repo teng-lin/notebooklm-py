@@ -279,7 +279,7 @@ def import_cookie_payload(
     payload = storage_path = include_domains = include_optional = None
     normalized_state = filtered_state = shaped_entries = raw_entry = raw_names = None
     empty_required = sanitized_state = cookie_names = secondary_present = None
-    raw_cookie = sanitized = sanitized_rows = outcome = None
+    raw_cookie = sanitized = sanitized_rows = outcome = entries = None
     result: CookieImportSuccess | CookieImportFailure | None = None
     try:
         payload = request.payload
@@ -329,10 +329,12 @@ def import_cookie_payload(
         cookie_names = auth.cookie_names_from_storage(sanitized_state)
         try:
             auth.extract_cookies_from_storage(sanitized_state)
+            entries = auth._sanitized_auth_entries(sanitized_state)
+            # PSIDTS must route only without a live, complete binding (#2534).
             auth._validate_routable_entries(
-                auth._sanitized_auth_entries(sanitized_state),
+                entries,
                 to_cookie=auth._storage_entry_to_cookie,
-                require_routable=True,
+                require_routable=not auth._secondary_binding_is_live(entries),
             )
         except ValueError as exc:
             result = CookieImportFailure(
@@ -391,7 +393,7 @@ def import_cookie_payload(
         del request, payload, storage_path, include_domains, include_optional
         del normalized_state, filtered_state, shaped_entries, raw_entry, raw_names
         del empty_required, sanitized_state, cookie_names, secondary_present
-        del raw_cookie, sanitized, sanitized_rows, outcome, result
+        del raw_cookie, sanitized, sanitized_rows, outcome, entries, result
         del filter_storage_state, replace_profile_from_login
 
 

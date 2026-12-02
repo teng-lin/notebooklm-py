@@ -363,6 +363,76 @@ def test_import_cookies_rejects_non_routable_or_malformed_required_psidts(
     assert "bad-import-expiry" not in str(caught.value)
 
 
+_OSID = {"name": "OSID", "value": "osid", "domain": "notebooklm.google.com", "path": "/"}
+_LSID = {"name": "LSID", "value": "lsid", "domain": "accounts.google.com", "path": "/"}
+_COMPLETE_BINDINGS = pytest.mark.parametrize(
+    ("secondary", "extra"),
+    [(False, [_OSID]), (True, [_LSID])],
+    ids=["osid", "apisid-sapisid-lsid"],
+)
+
+
+@_COMPLETE_BINDINGS
+def test_import_cookies_accepts_a_complete_binding_without_psidts(
+    tmp_path: Path, secondary: bool, extra: list[dict]
+) -> None:
+    """#2534: the binding authenticates without PSIDTS, so import keeps the export."""
+    from notebooklm.cli._cookie_import import _import_cookie_json
+
+    storage_path = tmp_path / "storage_state.json"
+    _import_cookie_json(
+        payload=_required_state(secondary=secondary, extra=extra),
+        storage_path=storage_path,
+        include_domains=set(),
+        include_optional=False,
+    )
+    names = {c["name"] for c in json.loads(storage_path.read_text())["cookies"]}
+    assert "SID" in names
+    assert "__Secure-1PSIDTS" not in names
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [[], [{**_LSID, "expires": 1}]],
+    ids=["incomplete-binding", "expired-binding"],
+)
+def test_import_cookies_still_rejects_without_psidts_or_a_live_binding(
+    tmp_path: Path, extra: list[dict]
+) -> None:
+    from click import ClickException
+
+    from notebooklm.cli._cookie_import import _import_cookie_json
+
+    storage_path = tmp_path / "storage_state.json"
+    with pytest.raises(ClickException):
+        _import_cookie_json(
+            payload=_required_state(extra=extra),
+            storage_path=storage_path,
+            include_domains=set(),
+            include_optional=False,
+        )
+    assert not storage_path.exists()
+
+
+@pytest.mark.no_default_keepalive_mock
+@_COMPLETE_BINDINGS
+@pytest.mark.parametrize("loader", ["flat", "strict"])
+def test_binding_only_file_loads_after_one_refused_rotation(
+    tmp_path: Path, httpx_mock: HTTPXMock, loader: str, secondary: bool, extra: list[dict]
+) -> None:
+    """#2534: the cold-start loaders try one rotation, then load the jar as is."""
+    path = tmp_path / "storage_state.json"
+    path.write_text(json.dumps(_required_state(secondary=secondary, extra=extra)), encoding="utf-8")
+    httpx_mock.add_response(url=_ROTATE_URL, status_code=401)
+
+    if loader == "flat":
+        assert auth.load_auth_from_storage(path)["SID"] == "sid"
+    else:
+        jar = cookies.build_httpx_cookies_from_storage(path)
+        assert any(cookie.name == "SID" for cookie in jar.jar)
+    assert len(_rotate_requests(httpx_mock)) == 1
+
+
 @pytest.mark.no_default_keepalive_mock
 @pytest.mark.parametrize("initial_expires", [1, "bad-expiry"])
 def test_recovery_wrapped_loader_posts_once_and_retries_malformed_or_expired(

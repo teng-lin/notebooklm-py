@@ -8,7 +8,7 @@ POST that the keepalive loop in :mod:`notebooklm._auth.keepalive` uses. The
 Playwright login flow substitutes two passive ``goto()`` navigations, which
 Google does not always answer with ``Set-Cookie: __Secure-1PSIDTS``. When that
 happens, ``storage_state.json`` is saved without PSIDTS, the Tier-1 preflight
-in :mod:`notebooklm._auth.cookie_policy` rejects the next CLI invocation, and
+in :mod:`notebooklm._auth.cookie_policy` rejected the next CLI invocation, and
 the keepalive recovery path (which would heal the state in one POST) is
 unreachable because it only runs inside an opened ``NotebookLMClient`` — a closed loop.
 
@@ -21,12 +21,7 @@ intact but PSIDTS is missing, fire one ``RotateCookies`` POST, persist the
 rotated cookies to disk via the existing snapshot/delta save, and let the
 preflight retry.
 
-The hard-Tier-1 classification of PSIDTS in ``MINIMUM_REQUIRED_COOKIES`` is
-intentionally preserved so any caller that bypasses :func:`_recover_psidts_inline`
-still sees a strict reject. Future work (option B, tracked separately): demote
-PSIDTS to Tier 2 outright and rely on a session-open prime to mint it before
-the first RPC. That change touches the lifecycle ordering and is out of scope
-for this fix.
+A jar with ``SID`` and a complete secondary binding works without PSIDTS (#2534).
 """
 
 from __future__ import annotations
@@ -740,7 +735,7 @@ def load_with_recovery(
         heal_fn = heal if heal is not None else _recover_psidts_inline
         if not heal_fn(path):
             logger.debug(
-                "PSIDTS is present but does not route to the rotate URL and recovery "
+                "PSIDTS is missing or does not route to the rotate URL and recovery "
                 "declined; continuing with the unrotatable cookie set"
             )
         return load(path, require_routable=False)
@@ -1029,9 +1024,9 @@ def validate_with_recovery(
 ) -> tuple[dict[str, Any], ValueError | None]:
     """Convert and validate rookiepy cookies, attempting one in-memory heal.
 
-    Compat wrapper over :func:`validate` + :func:`heal`, preserving the exact
-    prior behavior for its four first-party callers and the ``RefreshDeps``
-    injection seam.
+    Compat wrapper over :func:`validate` + :func:`heal` for its four first-party
+    callers and the ``RefreshDeps`` injection seam. A failed heal is not an
+    error when unexpired rows hold a complete secondary binding (#2534).
 
     One asymmetry is worth stating because the pre-split control flow hid it:
     the post-heal re-check runs the **presence** check only, not the routing
@@ -1045,6 +1040,10 @@ def validate_with_recovery(
         return storage_state, None
 
     if not heal(rookiepy_cookies):
+        # A live, complete binding authenticates without a usable PSIDTS (#2534).
+        bound = _cookie_policy._secondary_binding_is_live(storage_state["cookies"])
+        if bound and result.reason == "psidts_unroutable":
+            return storage_state, None
         return storage_state, result.error
 
     healed_state = _rookiepy_storage_state(rookiepy_cookies)

@@ -281,11 +281,18 @@ class TestQueryEquivalence:
     def test_validate_required_raises_the_canonical_error(self) -> None:
         """The raise is the policy's own error type, not a lookalike."""
         state = _storage_state()
-        state["cookies"] = [c for c in state["cookies"] if c["name"] != "__Secure-1PSIDTS"]
+        dropped = {"__Secure-1PSIDTS", "LSID", "OSID"}
+        state["cookies"] = [c for c in state["cookies"] if c["name"] not in dropped]
         jar = CookieJar.from_storage_state(state)
         with pytest.raises(_cookie_policy.RequiredCookieValidationError) as excinfo:
             jar.validate_required()
         assert "__Secure-1PSIDTS" in str(excinfo.value)
+
+    def test_validate_required_passes_without_psidts_when_binding_is_complete(self) -> None:
+        """A complete secondary binding makes PSIDTS optional (#2534)."""
+        state = _storage_state()
+        state["cookies"] = [c for c in state["cookies"] if c["name"] != "__Secure-1PSIDTS"]
+        CookieJar.from_storage_state(state).validate_required()
 
     def test_missing_hint_matches_policy(self) -> None:
         state = _storage_state()

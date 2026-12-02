@@ -141,7 +141,7 @@ Prints `OK` without prompting → keychain is unlocked and your user has access;
 
 #### Windows: `Missing required cookies: __Secure-1PSIDTS` after login, and `--browser-cookies` "Could not decrypt"
 
-On Windows, both credential paths can leave you without `__Secure-1PSIDTS` (the rotating freshness partner of `__Secure-1PSID` that every real RPC needs — see [Automatic Token Refresh](#automatic-token-refresh) above), so `notebooklm login` reports success but `notebooklm list` then fails with `Missing required cookies: __Secure-1PSIDTS` (issue [#1753](https://github.com/teng-lin/notebooklm-py/issues/1753)). Two distinct causes are in play:
+On Windows, both credential paths can leave you without `__Secure-1PSIDTS` (the rotating freshness partner of `__Secure-1PSID` — see [Automatic Token Refresh](#automatic-token-refresh) above). When the session also lacks a complete secondary binding (`OSID`, or `APISID`, `SAPISID` and `LSID`), `notebooklm login` reports success but `notebooklm list` then fails with `Missing required cookies: __Secure-1PSIDTS` (issue [#1753](https://github.com/teng-lin/notebooklm-py/issues/1753)). Two distinct causes are in play:
 
 - **`notebooklm login --browser chrome` (Playwright flow).** The interactive browser completes Google sign-in, but Google may serve an automation-detected session *without* the token-binding cookie (and sometimes without the secondary-binding cookies `OSID` / `APISID` + `SAPISID` the automatic `RotateCookies` recovery needs to re-mint it). When that happens the saved `storage_state.json` is genuinely incomplete and re-running the same flow reproduces it.
 - **`notebooklm login --browser-cookies chrome` (or `edge`) → `Could not decrypt chrome cookies`.** Chrome 127+ (and current Edge) protect the cookie database with **App-Bound Encryption (ABE)**: the decryption key is bound to the browser process via a Windows service, so most cookie-extraction libraries (`browser-cookie3`, `pycookiecheat`) cannot read it. `rookie-cookies` 0.6+ can recover ABE (`v20`) cookies from a normal terminal; older releases (for example 0.5.8) only do so from an elevated (Run as Administrator) terminal. So first upgrade `rookie-cookies` (or rerun elevated) and see [Windows: App-Bound `v20` recovery fails](#windows-app-bound-v20-recovery-fails-or-the-module-goes-missing) below. If it still fails, use one of the workarounds that follow.
@@ -152,8 +152,10 @@ cannot be sent to the configured NotebookLM URL. A usable local `SID` does not
 guarantee successful recovery or an accepted server session. Use
 `notebooklm auth check --test --passive` to test token fetching without refreshing
 or writing credentials when the required cookie names remain structurally usable.
-Absent, empty, malformed, or disallowed-domain PSIDTS stops the passive check
-locally before contacting Google. For incomplete file-backed auth, use
+Without a complete, unexpired secondary binding (`OSID`, or `APISID`, `SAPISID`
+and `LSID`), an absent, empty, malformed, or disallowed-domain PSIDTS stops the
+passive check locally before contacting Google. With that binding, the check
+proceeds without PSIDTS (#2534). For incomplete file-backed auth, use
 `notebooklm auth check --test` for best-effort recovery; it may refresh, rotate,
 or update stored cookies. Incomplete inline auth needs a complete export, or
 unsetting `NOTEBOOKLM_AUTH_JSON` to use stored profile recovery.

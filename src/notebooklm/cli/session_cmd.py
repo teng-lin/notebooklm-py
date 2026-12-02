@@ -775,7 +775,8 @@ def register_session_commands(cli):
         Validates that authentication is properly configured by checking:
         - Storage file exists and is readable
         - JSON structure is valid
-        - Required cookies (SID + ``__Secure-1PSIDTS``) are present
+        - Required cookies are present (SID, plus ``__Secure-1PSIDTS`` unless
+          the secondary binding is complete)
         - Cookie domains are correct
 
         Use --test to also verify tokens can be fetched from NotebookLM

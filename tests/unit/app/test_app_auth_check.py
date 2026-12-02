@@ -210,14 +210,16 @@ async def test_missing_required_cookies_fails_cookie_check(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("local_state", ["valid", "healed", "still_missing"])
+@pytest.mark.parametrize("local_state", ["valid", "healed", "still_missing", "binding_only"])
 async def test_token_fetch_success(tmp_path: Path, local_state: str) -> None:
     storage = tmp_path / "storage_state.json"
-    initial = (
-        _valid_storage_state("HSID")
-        if local_state == "valid"
-        else _storage_state("SID", "APISID", "SAPISID", "LSID")
-    )
+    if local_state == "valid":
+        initial = _valid_storage_state("HSID")
+    elif local_state == "binding_only":
+        # SID plus a complete secondary binding is valid without PSIDTS (#2534).
+        initial = _storage_state("SID", "APISID", "SAPISID", "LSID")
+    else:
+        initial = _storage_state("SID", "APISID", "SAPISID")
     storage.write_text(json.dumps(initial), encoding="utf-8")
     if local_state != "valid":
         auth_module.write_master_token(
@@ -240,6 +242,9 @@ async def test_token_fetch_success(tmp_path: Path, local_state: str) -> None:
         result = await run_auth_check(plan, read_env_auth_json=_never_read_env)
 
     assert result.checks["token_fetch"] is True
+    if local_state == "binding_only":
+        assert result.checks["cookies_present"] is True
+        assert result.details["psidts"]["present"] is False
     assert result.details["csrf_length"] == len("csrf-token-value")
     assert result.details["session_id_length"] == len("session-id-value")
     assert result.all_passed is (local_state != "still_missing")
@@ -298,6 +303,36 @@ async def test_token_fetch_not_run_when_test_fetch_false(tmp_path: Path) -> None
     assert result.checks["token_fetch"] is None
     # all_passed ignores the not-tested (None) token_fetch.
     assert result.all_passed is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("psidts_domain", "lsid_expires", "passes"),
+    [
+        (None, None, True),
+        (".notebooklm.google.com", None, True),
+        (None, 1, False),
+    ],
+    ids=["absent", "unroutable", "expired-binding"],
+)
+async def test_local_check_accepts_a_live_binding_without_a_routable_psidts(
+    tmp_path: Path, psidts_domain: str | None, lsid_expires: int | None, passes: bool
+) -> None:
+    """#2534: PSIDTS must route only when the binding is incomplete or expired."""
+    state = _storage_state("SID", "APISID", "SAPISID", "LSID")
+    if lsid_expires is not None:
+        state["cookies"][-1]["expires"] = lsid_expires
+    if psidts_domain is not None:
+        state["cookies"].append(
+            {"name": "__Secure-1PSIDTS", "value": "v", "domain": psidts_domain, "path": "/"}
+        )
+    storage = tmp_path / "storage_state.json"
+    storage.write_text(json.dumps(state), encoding="utf-8")
+
+    result = await run_auth_check(_plan(storage_path=storage), read_env_auth_json=_never_read_env)
+
+    assert result.checks["cookies_present"] is passes
+    assert (result.details["error"] is None) is passes
 
 
 # ---------------------------------------------------------------------------

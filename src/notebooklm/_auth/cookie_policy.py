@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -14,6 +15,8 @@ from notebooklm._env import (
     PERSONAL_LEGACY_HOST,
     get_base_host,
 )
+
+from . import cookie_semantics as _cookie_semantics
 
 logger = logging.getLogger("notebooklm.auth")
 
@@ -73,15 +76,16 @@ def cookie_names_from_storage(storage_state: Mapping[str, Any]) -> set[str]:
     return names
 
 
-# Tier 1: cookies whose absence Google rejects deterministically.
+# Tier 1: the cookies a jar is checked for by name.
 #
-# - ``SID``: only individually-required cookie (singleton ablation).
-# - ``__Secure-1PSIDTS``: directly accepted by Google's homepage check, OR
-#   recoverable via the RotateCookies POST when other auth cookies are intact.
-#   When neither path is viable the homepage GET 302s to login.
+# - ``SID``: always required (singleton ablation).
+# - ``__Secure-1PSIDTS``: required only when the secondary binding is
+#   incomplete. A jar with ``SID`` and a complete binding authenticates on the
+#   homepage GET and on RPCs without it (live ablation, #2534); see
+#   ``_missing_required_cookies``. Browser sign-in does not set it on
+#   ``.google.com``; a ``RotateCookies`` POST mints it.
 #
-# See ``docs/auth-cookie-lifecycle.md`` §3.3 for the singleton/pair-wise Tier 1
-# evidence and the corrected three-way secondary-binding table.
+# See ``docs/auth-cookie-lifecycle.md`` for the secondary-binding table.
 MINIMUM_REQUIRED_COOKIES = {"SID", "__Secure-1PSIDTS"}
 
 # Rows whose pre-POST value PSIDTS recovery observes for the compare-and-set
@@ -238,6 +242,48 @@ def _has_rotatable_secondary_binding(cookie_names: set[str]) -> bool:
     return {"APISID", "SAPISID"} <= cookie_names
 
 
+def _secondary_binding_is_live(rows: Any, now: float | None = None) -> bool:
+    """Return whether unexpired storage rows hold a complete secondary binding.
+
+    With one, ``__Secure-1PSIDTS`` is optional (#2534), so it need not route to
+    the rotate URL either. Expiry is read the way the cookie loaders read it
+    (:func:`~notebooklm._auth.cookie_semantics.normalize_cookie_expiry`): rows
+    whose expiry has passed or is malformed do not count.
+    """
+    now = time.time() if now is None else now
+    names: set[str] = set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, Mapping) or not isinstance(row.get("name"), str):
+            continue
+        try:
+            expiry = _cookie_semantics.normalize_cookie_expiry(row.get("expires"))
+        except _cookie_semantics.CookieRowError:
+            continue
+        if not expiry.session and expiry.value is not None and expiry.value <= now:
+            continue
+        names.add(row["name"])
+    return _has_valid_secondary_binding(names)
+
+
+def _missing_required_cookies(cookie_names: set[str], rows: Any = None) -> set[str]:
+    """Return the required cookies a jar lacks.
+
+    ``__Secure-1PSIDTS`` is not required when the secondary binding is
+    complete: Google accepts such a jar without it (#2534). Without ``rows``
+    this is a name-only check, for callers that have no expiry data; with the
+    jar's storage rows, the binding must also be live
+    (:func:`_secondary_binding_is_live`).
+    """
+    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
+    if rows is None:
+        bound = _has_valid_secondary_binding(cookie_names)
+    else:
+        bound = _secondary_binding_is_live(rows)
+    if bound:
+        missing.discard("__Secure-1PSIDTS")
+    return missing
+
+
 def _validate_required_cookies(
     cookie_names: set[str],
     *,
@@ -246,11 +292,10 @@ def _validate_required_cookies(
 ) -> None:
     """Enforce the Tier 1 cookie-set rule (raise) and warn on Tier 2 violation.
 
-    Hybrid rollout: Tier 1 (``MINIMUM_REQUIRED_COOKIES``) is a hard validator
-    failure because callers that reach this function without a recovery wrapper
-    must not proceed with an unusable cookie set. The dedicated PSIDTS recovery
-    paths catch the recoverable missing/expired-PSIDTS case before retrying
-    validation; unrecoverable Tier-1 failures still raise here. Tier 2
+    Hybrid rollout: Tier 1 (see ``_missing_required_cookies``) is a hard
+    validator failure because callers that reach this function without a
+    recovery wrapper must not proceed with an unusable cookie set. A missing
+    PSIDTS raises only when the secondary binding is also incomplete. Tier 2
     (secondary binding, see ``_has_valid_secondary_binding``) is logged as a
     warning so partial extractions surface in user logs without breaking
     edge-case auth flows we have not ablated yet (e.g. Workspace SSO). After one
@@ -263,7 +308,7 @@ def _validate_required_cookies(
         extra_diagnostics: Optional extra lines inserted into the Tier 1 error
             (e.g. observed cookies, source domains) for friendlier diagnosis.
     """
-    missing = MINIMUM_REQUIRED_COOKIES - cookie_names
+    missing = _missing_required_cookies(cookie_names)
     if missing:
         missing_names = ", ".join(sorted(missing))
         parts = [f"Missing required cookies{context}: {missing_names}"]
@@ -414,8 +459,7 @@ def missing_cookies_hint(
     if psidts_missing and not has_secondary:
         return _with_scope_note(
             f"Your {browser_phrase} session is signed in to Google but is missing "
-            f"the cookies NotebookLM needs (OSID, or APISID+SAPISID+LSID, plus "
-            f"__Secure-1PSIDTS).\n"
+            f"the cookies NotebookLM needs (OSID, or APISID+SAPISID+LSID).\n"
             f"Open https://{get_base_host()} in {browser_phrase} (sign in if "
             f"prompted), reload the page, then re-run this command."
         )
@@ -424,11 +468,13 @@ def missing_cookies_hint(
         # No scope note here: the missing cookie is ``__Secure-1PSIDTS``, which
         # lives on ``.google.com`` and is therefore sent to both personal hosts.
         # Only the host-scoped OSID binding has a cross-host failure mode.
+        # Reached when the binding rows exist but have expired, so PSIDTS was
+        # still needed and the automatic RotateCookies recovery did not mint it.
         return (
-            f"__Secure-1PSIDTS is missing and the automatic RotateCookies recovery "
-            f"did not succeed.\n"
+            f"__Secure-1PSIDTS is missing, the NotebookLM binding cookies have "
+            f"expired, and the automatic RotateCookies recovery did not succeed.\n"
             f"Open https://{get_base_host()} in {browser_phrase} (this triggers "
-            f"Google to refresh the cookie), then re-run this command."
+            f"Google to refresh the cookies), then re-run this command."
         )
 
     if not has_secondary:

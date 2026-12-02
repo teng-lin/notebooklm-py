@@ -422,7 +422,8 @@ class ProfileStore:
             )
 
             present = _cookie_policy.cookie_names_from_storage(filtered)
-            missing = tuple(sorted(_cookie_policy.MINIMUM_REQUIRED_COOKIES.difference(present)))
+            rows = filtered.get("cookies")
+            missing = tuple(sorted(_cookie_policy._missing_required_cookies(present, rows)))
             if missing:
                 logger.debug(
                     "replace_from_login: %d required cookie(s) dropped by the write-time "
