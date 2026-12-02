@@ -35,7 +35,7 @@ from .._auth import psidts_recovery as _psidts_recovery
 
 # Private compatibility re-export; adapters use the notebooklm.auth facade.
 from .._auth.cookie_policy import app_host_scope_note
-from .._auth.login_capture import prepare_verified_login_capture
+from .._auth.login_capture import PreparedLoginCapture, prepare_verified_login_capture
 from .._auth.profile_account import DomainSelection
 from .._auth.profile_document import ProfileDocument
 from .._auth.profile_store import ProfileStore, RemintWriteRequest, ReplaceResult
@@ -1223,16 +1223,16 @@ def run_browser_capture(
                 _refuse_incomplete_capture(io, headless=headless)
             if interactive:
                 prepared_capture = (
-                    None
+                    PreparedLoginCapture(None, diagnostic="The captured cookie set is incomplete.")
                     if heal_error is not None
                     else prepare_verified_login_capture(
                         filtered_state, include_domains=include_domains, page_html=active_page_html
                     )
                 )
-                if prepared_capture is None:
+                if prepared_capture.state is None:
                     io.emit(
                         "[red]Could not verify the captured NotebookLM session. "
-                        "The saved authentication was not replaced.[/red]\n"
+                        f"{prepared_capture.diagnostic} The saved authentication was not replaced.[/red]\n"
                         "Try signing in again, or use 'notebooklm login --browser-cookies firefox' "
                         "with Firefox signed in to NotebookLM."
                     )

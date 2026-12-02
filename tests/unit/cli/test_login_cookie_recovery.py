@@ -243,6 +243,8 @@ class TestMissingCookiesDiagnostics:
             if accepted
             else "<html/>",
         )
+        if not accepted:
+            httpx_mock.add_response(method="GET", url="https://notebook.google.com/login")
 
         with (
             patch.dict("sys.modules", {"rookie_cookies": mock_rk}),
@@ -256,4 +258,5 @@ class TestMissingCookiesDiagnostics:
 
         assert result.exit_code == (0 if accepted else 1), result.output
         assert bool(list(target_root.glob("*/storage_state.json"))) is accepted
-        assert [request.method for request in httpx_mock.get_requests()] == ["POST", "GET"]
+        expected_requests = ["POST", "GET"] if accepted else ["POST", "GET", "GET"]
+        assert [request.method for request in httpx_mock.get_requests()] == expected_requests

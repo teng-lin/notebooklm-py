@@ -14,6 +14,7 @@ from typing import Any, NoReturn
 from unittest.mock import MagicMock, PropertyMock
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 import pytest
 from pytest_httpx import HTTPXMock
 
@@ -558,6 +559,8 @@ def test_interactive_capture_without_psidts_requires_live_authentication(
             else "OSID=synthetic-updated-osid; Path=/; Secure; HttpOnly"
         },
     )
+    if outcome == "rejected":
+        httpx_mock.add_response(method="GET", url=f"{APP}login", text="<html/>")
     plan = _existing_plan(tmp_path)
     original = plan.storage_path.read_bytes()
     io = _IO()
@@ -574,7 +577,59 @@ def test_interactive_capture_without_psidts_requires_live_authentication(
             _run("interactive", plan, io)
         assert plan.storage_path.read_bytes() == original
         assert any("Could not verify the captured NotebookLM session" in msg for msg in io.messages)
-    assert [request.method for request in httpx_mock.get_requests()] == ["POST", "GET"]
+    expected_requests = ["POST", "GET", "GET"] if outcome == "rejected" else ["POST", "GET"]
+    assert [request.method for request in httpx_mock.get_requests()] == expected_requests
+
+
+@pytest.mark.parametrize(
+    ("outcome", "diagnostic"),
+    [
+        ("connection", "Network error contacting NotebookLM (ConnectError)"),
+        ("rate_limited", "NotebookLM verification returned HTTP 429"),
+        ("direct_sign_in", "Google redirected the session to sign-in"),
+        ("shell_sign_in", "Google redirected the session to sign-in"),
+    ],
+)
+@pytest.mark.no_default_keepalive_mock
+def test_capture_reports_rotation_and_verification_failures_separately(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    httpx_mock: HTTPXMock,
+    caplog: pytest.LogCaptureFixture,
+    outcome: str,
+    diagnostic: str,
+) -> None:
+    browser = _Browser(
+        cookies=[SID, {"name": "OSID", "value": "synthetic-osid", "domain": "notebook.google.com"}]
+    )
+    _install_browser(monkeypatch, browser)
+    httpx_mock.add_response(
+        method="POST", url="https://accounts.google.com/RotateCookies", status_code=401
+    )
+    if outcome == "connection":
+        httpx_mock.add_exception(httpx.ConnectError("sensitive diagnostic"), method="GET", url=APP)
+    elif outcome == "rate_limited":
+        httpx_mock.add_response(method="GET", url=APP, status_code=429)
+    else:
+        redirect_from = APP
+        if outcome == "shell_sign_in":
+            httpx_mock.add_response(method="GET", url=APP, text="<html/>")
+            redirect_from = f"{APP}login"
+        httpx_mock.add_response(
+            method="GET", url=redirect_from, status_code=302, headers={"Location": SIGN_IN}
+        )
+        httpx_mock.add_response(method="GET", url=SIGN_IN, text="<html/>")
+
+    plan = _existing_plan(tmp_path)
+    original = plan.storage_path.read_bytes()
+    io = _IO()
+    with pytest.raises(_InteractiveExit):
+        _run("interactive", plan, io)
+
+    assert any(diagnostic in message for message in io.messages)
+    assert "RotateCookies) returned HTTP 401" in caplog.text
+    assert "sensitive diagnostic" not in " ".join(io.messages)
+    assert plan.storage_path.read_bytes() == original
 
 
 @pytest.mark.parametrize("mode", ["interactive", "headless", "cdp"])

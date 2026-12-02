@@ -56,8 +56,8 @@
     "_NATIVE_REPLACE_CALLER_TESTS": 33
   },
   "tests/_guardrails/test_auth_storage_compatibility.py": {
-    "EXPECTED_ALIAS_CALLERS": 62,
-    "EXPECTED_DIRECT_CALLERS": 72,
+    "EXPECTED_ALIAS_CALLERS": 65,
+    "EXPECTED_DIRECT_CALLERS": 75,
     "EXPECTED_SIGNATURES": 564,
     "FACADE_INVENTORY_IDENTITIES": 23,
     "LIVE_SIGNATURES": 61
@@ -114,7 +114,7 @@
     "_FORBIDDEN_PRIVATE_SERVICE_RUNTIME_IMPORT_MODULES": 35
   },
   "tests/_guardrails/test_public_surface.py": {
-    "AUTH_CROSS_BOUNDARY_NAMES": 30,
+    "AUTH_CROSS_BOUNDARY_NAMES": 31,
     "_AUTH_DEBLESSED_KEEP_IMPORTABLE": 40
   },
   "tests/_guardrails/test_public_surface_manifest.py": {

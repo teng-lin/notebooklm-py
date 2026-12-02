@@ -794,24 +794,24 @@ def recover_psidts_in_memory(rookiepy_cookies: list[dict[str, Any]]) -> bool:
 
     try:
         with _rotation_http_client(jar) as client:
-            _rotate_post_sync(client)
+            response = _rotate_post_sync(client)
             rotated_cookies = list(client.cookies.jar)
+    except httpx.HTTPStatusError as exc:
+        logger.warning(
+            "Google cookie rotation (RotateCookies) returned HTTP %d.", exc.response.status_code
+        )
+        return False
     except httpx.HTTPError as exc:
-        logger.debug(
-            "In-memory PSIDTS recovery POST failed (non-fatal): %s",
-            type(exc).__name__,
+        logger.warning(
+            "Google cookie rotation (RotateCookies) hit a network error (%s).", type(exc).__name__
         )
         return False
 
-    # ROUTABLE, not merely present-by-name — see the matching check in
-    # :func:`_attempt_rotation`. The request jar carries any PSIDTS the caller
-    # already had, so a name-only test would accept a withheld rotation.
+    # A pre-existing unroutable cookie does not prove a successful rotation.
     if not _cookies_route_psidts(rotated_cookies):
-        logger.debug(
-            "In-memory PSIDTS recovery: RotateCookies returned 2xx but did not "
-            "mint a %s that routes to %s — Google may be withholding the rotation",
-            _PSIDTS_COOKIE,
-            _keepalive.KEEPALIVE_ROTATE_URL,
+        logger.warning(
+            "Google cookie rotation (RotateCookies) returned HTTP %d without a usable freshness cookie.",
+            response.status_code,
         )
         return False
 

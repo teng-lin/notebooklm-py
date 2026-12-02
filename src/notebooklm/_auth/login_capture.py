@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,21 +15,24 @@ from .cookie_policy import _AUTH_MATERIAL_COOKIE_NAMES
 from .cookie_types import CookieJar
 from .cookies import _build_cookie_pair_from_storage_state, _storage_has_routable_cookie
 from .extraction import (
+    _login_probe_url,
+    _LoginRedirectError,
+    _signed_out_probe_failure,
     _url_only_extraction_failure,
     extract_csrf_from_html,
     extract_session_id_from_html,
+    extract_wiz_field,
 )
 from .mint_service import KEEPALIVE_ROTATE_URL
 from .profile_document import ProfileDocument
 from .storage import filter_storage_state_cookies_by_domain_policy
 
-logger = logging.getLogger("notebooklm.auth")
-
 
 @dataclass(frozen=True, repr=False)
 class PreparedLoginCapture:
-    state: dict[str, Any]
-    verified: bool
+    state: dict[str, Any] | None
+    verified: bool = False
+    diagnostic: str = ""
 
 
 def prepare_verified_login_capture(
@@ -40,7 +42,7 @@ def prepare_verified_login_capture(
     authuser: int = 0,
     account_email: str | None = None,
     page_html: str | None = None,
-) -> PreparedLoginCapture | None:
+) -> PreparedLoginCapture:
     """Verify captures without routable PSIDTS and return the state to persist."""
     from .._curl_cffi_transport import resolve_sync_transport_factory
 
@@ -58,13 +60,27 @@ def prepare_verified_login_capture(
         with resolve_sync_transport_factory()(cookies=pair.live) as client:
             response = client.get(url, follow_redirects=True, timeout=30.0)
             response.raise_for_status()
-        final_url = str(response.url)
-        redirect_urls = tuple(str(hop.url) for hop in response.history)
-        if (
-            not is_notebooklm_app_host(final_url)
-            or _url_only_extraction_failure(final_url, redirect_urls) is not None
-        ):
-            return None
+            final_url = str(response.url)
+            redirect_urls = tuple(str(hop.url) for hop in response.history)
+            failure = _url_only_extraction_failure(final_url, redirect_urls)
+            if (
+                failure is None
+                and is_notebooklm_app_host(final_url)
+                and extract_wiz_field(response.text, "SNlM0e", strict=False) is None
+            ):
+                probe = client.get(_login_probe_url(url), follow_redirects=True, timeout=30.0)
+                probe.raise_for_status()
+                failure = _signed_out_probe_failure(
+                    final_url, str(probe.url), tuple(str(hop.url) for hop in probe.history)
+                )
+        if isinstance(failure, _LoginRedirectError):
+            return PreparedLoginCapture(
+                None, diagnostic="Google redirected the session to sign-in."
+            )
+        if failure is not None or not is_notebooklm_app_host(final_url):
+            return PreparedLoginCapture(
+                None, diagnostic="Google did not return the NotebookLM app."
+            )
         extract_csrf_from_html(response.text, final_url, redirect_urls=redirect_urls)
         extract_session_id_from_html(response.text, final_url, redirect_urls=redirect_urls)
         decision = decide_cookie_merge(
@@ -74,7 +90,9 @@ def prepare_verified_login_capture(
             recovery_observation=None,
         )
         if any(key.name in _AUTH_MATERIAL_COOKIE_NAMES for key in decision.rejected):
-            return None
+            return PreparedLoginCapture(
+                None, diagnostic="The response contained conflicting cookies."
+            )
         if decision.document is not None:
             filtered = decision.document.to_json()
         verified_state = filter_storage_state_cookies_by_domain_policy(
@@ -82,8 +100,20 @@ def prepare_verified_login_capture(
         )
         _build_cookie_pair_from_storage_state(verified_state, require_routable=False)
         if not _storage_has_routable_cookie(verified_state, "SID"):
-            return None
-    except (httpx.HTTPError, ValueError) as exc:
-        logger.debug("Could not verify browser capture without PSIDTS (%s)", type(exc).__name__)
-        return None
+            return PreparedLoginCapture(
+                None, diagnostic="The verified session lost its usable SID."
+            )
+    except httpx.HTTPStatusError as exc:
+        return PreparedLoginCapture(
+            None, diagnostic=f"NotebookLM verification returned HTTP {exc.response.status_code}."
+        )
+    except httpx.HTTPError as exc:
+        return PreparedLoginCapture(
+            None, diagnostic=f"Network error contacting NotebookLM ({type(exc).__name__})."
+        )
+    except ValueError as exc:
+        return PreparedLoginCapture(
+            None,
+            diagnostic=f"Could not read the session cookies or response ({type(exc).__name__}).",
+        )
     return PreparedLoginCapture(verified_state, verified=True)

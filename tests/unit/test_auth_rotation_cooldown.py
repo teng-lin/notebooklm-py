@@ -11,6 +11,7 @@ from notebooklm._auth import keepalive, psidts_recovery
 from notebooklm._auth.refresh import fetch_tokens_with_domains
 from notebooklm._auth.rotation_cooldown import RotationCooldown
 from notebooklm.config import get_base_url
+from notebooklm.exceptions import AuthError
 
 
 def _status_error(status: int) -> httpx.HTTPStatusError:
@@ -109,3 +110,24 @@ async def test_saved_refusal_skips_both_paths_but_does_not_block_new_sid(
     expired = time.time() - 3600
     os.utime(cooldown.marker, (expired, expired))
     assert not cooldown.active()
+
+
+@pytest.mark.no_default_keepalive_mock
+async def test_expired_session_still_reports_relogin_during_cooldown(
+    tmp_path: Path, httpx_mock: HTTPXMock
+) -> None:
+    path = tmp_path / "storage_state.json"
+    jar = _profile_with_sid(path)
+    cooldown = RotationCooldown.for_session(path, jar)
+    assert cooldown is not None
+    cooldown.record_refusal(_status_error(401))
+
+    sign_in = "https://accounts.google.com/v3/signin/identifier"
+    httpx_mock.add_response(
+        method="GET", url=f"{get_base_url()}/", status_code=302, headers={"Location": sign_in}
+    )
+    httpx_mock.add_response(method="GET", url=sign_in, text="<html/>")
+
+    with pytest.raises(AuthError, match="notebooklm login"):
+        await fetch_tokens_with_domains(path)
+    assert [request.method for request in httpx_mock.get_requests()] == ["GET", "GET"]

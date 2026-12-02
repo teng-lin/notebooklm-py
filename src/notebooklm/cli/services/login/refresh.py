@@ -446,11 +446,11 @@ def _login_with_browser_cookies(
     prepared_capture = prepare_verified_login_capture(
         storage_state, include_domains=include_domains, authuser=authuser, account_email=email
     )
-    if prepared_capture is None:
+    if prepared_capture.state is None:
         _emit(
             io,
             "[red]Could not verify NotebookLM authentication with the extracted cookies. "
-            "The saved authentication was not replaced.[/red]",
+            f"{prepared_capture.diagnostic} The saved authentication was not replaced.[/red]",
         )
         io.fail(1)
 

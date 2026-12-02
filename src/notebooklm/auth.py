@@ -177,7 +177,7 @@ def prepare_verified_login_capture(
     include_domains: set[str] | None,
     authuser: int = 0,
     account_email: str | None = None,
-) -> "PreparedLoginCapture | None":
+) -> "PreparedLoginCapture":
     """Verify a browser-cookie capture through the optional login path."""
     from ._auth.login_capture import prepare_verified_login_capture as prepare_capture
 

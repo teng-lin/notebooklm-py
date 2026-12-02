@@ -58,11 +58,9 @@ _rotate_post_sync = _mint_service._rotate_post_sync
 # without either freshness cookie when the session binding is intact (#2534).
 #
 # We POST to ``accounts.google.com/RotateCookies`` — the dedicated rotation
-# endpoint Chrome itself calls for legacy cookie rotation. Empirically validated
-# against both DBSC-bound (Playwright-minted) and unbound (Firefox-imported)
-# profiles in #345: a single POST returns 200 and sets fresh
-# ``__Secure-1PSIDTS`` / ``__Secure-3PSIDTS`` for either session type. The
-# response body declares the next-rotation interval (`["identity.hfcr",600]` —
+# endpoint for legacy cookie rotation. The POST has returned 200 and set fresh
+# cookies in Playwright and Firefox session tests (#345).
+# The response body declares the next-rotation interval (`["identity.hfcr",600]` —
 # 10 minutes), which sets the floor for how often this is worth firing.
 # Skip the poke if storage_state.json was rewritten within this window — protects
 # accounts.google.com from rapid CLI loops (e.g. 10 sequential `notebooklm`
