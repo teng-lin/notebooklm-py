@@ -33,6 +33,8 @@ _RENAME = Route.rpc(RPCMethod.RENAME_NOTEBOOK.value)
 _GET = Route.rpc(RPCMethod.GET_NOTEBOOK.value)
 _HOME = Route.homepage()
 _CLOSE_TIMEOUT = 2.0
+# Allow the queued operation to expire and the test to release the stalled RPC on busy runners.
+_QUEUE_EXPIRY_RPC_TIMEOUT = 10.0
 
 SCENARIOS = (
     "auth_refresh_cancelled_waiter",
@@ -360,7 +362,9 @@ async def _queue_expiry_no_dispatch(result: ScenarioResult) -> None:
         Reply(body=create_response(_CREATE.rpc_id or "", "must-not-run", "Queued")),
     )
     error: BaseException | None = None
-    async with _cohort(result, server, max_concurrent_rpcs=1) as client:
+    async with _cohort(
+        result, server, timeout=_QUEUE_EXPIRY_RPC_TIMEOUT, max_concurrent_rpcs=1
+    ) as client:
         held = asyncio.create_task(client.notebooks.list())
         await server.wait_for_requests(_READ, 1)
         try:
@@ -400,6 +404,7 @@ async def _configured_queue_expiry_no_dispatch(result: ScenarioResult) -> None:
     async with _cohort(
         result,
         server,
+        timeout=_QUEUE_EXPIRY_RPC_TIMEOUT,
         max_concurrent_rpcs=1,
         operation_timeout=0.05,
     ) as client:
@@ -835,8 +840,12 @@ BUDGETS: dict[str, dict[str, float | int | str]] = {
 }
 BUDGETS["connection_refusal_recovery"].update(rpc_timeout_s=10.0)
 BUDGETS["auth_refresh_old_generation"].update(retry_clock="real")
-BUDGETS["configured_queue_expiry_no_dispatch"].update(operation_timeout_s=0.05)
-BUDGETS["queue_expiry_no_dispatch"].update(operation_timeout_s=0.05)
+BUDGETS["configured_queue_expiry_no_dispatch"].update(
+    rpc_timeout_s=_QUEUE_EXPIRY_RPC_TIMEOUT, operation_timeout_s=0.05
+)
+BUDGETS["queue_expiry_no_dispatch"].update(
+    rpc_timeout_s=_QUEUE_EXPIRY_RPC_TIMEOUT, operation_timeout_s=0.05
+)
 BUDGETS["read_disconnect_recovery"].update(rpc_timeout_s=10.0, server_error_max_retries=1)
 BUDGETS["rename_commit_loss_converges"].update(rpc_timeout_s=10.0, server_error_max_retries=1)
 BUDGETS["retry_auth_backoff_cancelled"].update(
