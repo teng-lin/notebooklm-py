@@ -14,6 +14,7 @@ the dedicated read-only notebook and prints one line per step::
     OK list_chat_sessions conversation=present
     SHAPE GetProject <sha256 hex>
     UNKNOWN GetProject 38
+    UNKNOWN_SHAPE GetProject <sha256 hex>
     OK schema GetProject shape=match unknown_fields=38
     SHAPE ListChatSessions <sha256 hex>
     UNKNOWN ListChatSessions 0
@@ -24,6 +25,8 @@ of ``(field_path, wire_type)`` pairs populated in the response. It carries no
 values, no ids and no text, so two runs against different notebooks with the
 same populated fields print the same hex. ``UNKNOWN`` lines count protobuf
 fields the recovered schema does not declare, at every nesting level.
+``UNKNOWN_SHAPE`` fingerprints the distinct numeric field paths and wire types
+of those fields, so repeated values do not change the fingerprint.
 
 Drift is judged against a hand-authored baseline (``--baseline PATH``), never
 against zero: the recovered app protos do not declare every field Google's
@@ -31,11 +34,11 @@ server sends, so a non-zero unknown count (38 on ``GetProject`` at the time
 of writing) is the steady state. ``GetProject`` is decoded with the full
 recovered ``read_pb2.GetProjectResponse`` — exactly as ``sources.list`` does —
 rather than the partial ``Wire*`` projection, so the count reflects the
-complete known schema. With a baseline present, any RPC whose live shape or
-unknown count differs from it is a ``FAIL`` printing both values. When the
+complete known schema. With a baseline present, a mismatch in the known shape
+or the recorded unknown shape or count is a ``FAIL`` printing both values. When the
 flag is given but the file does not exist, the run prints
 ``WARN baseline missing <path>`` and stays green (diagnostic mode): the
-``SHAPE``/``UNKNOWN`` lines of that run are what a human reviews and copies
+``SHAPE``/``UNKNOWN_SHAPE`` lines of that run are what a human reviews and copies
 into the baseline. The canary never writes the baseline or any other file.
 
 Output hygiene: exception text is passed through ``scrub_secrets`` and
@@ -51,7 +54,7 @@ read-only probe. Nothing is written to disk and no fixture is ever updated.
 Exit codes:
     0 - every step passed (or a baseline was requested but is missing)
     1 - one or more steps failed (auth, routing, transport, an unreadable
-        baseline, or a shape / unknown-count mismatch against the baseline)
+        baseline, or a schema mismatch against the baseline)
     2 - argument error (no notebook id supplied)
 
 Environment variables:
@@ -61,7 +64,7 @@ Environment variables:
 
 Baseline JSON shape::
 
-    {"GetProject": {"shape": "<sha256 hex>", "unknown_fields": 38},
+    {"GetProject": {"shape": "<sha256 hex>", "unknown_shape": "<sha256 hex>"},
      "ListChatSessions": {"shape": "<sha256 hex>", "unknown_fields": 0}}
 
 Usage:
@@ -217,6 +220,28 @@ def count_unknown_fields(message: Any) -> int:
     return total
 
 
+def _unknown_wire_pairs(message: Any, prefix: str = "") -> set[tuple[str, int]]:
+    """Collect observed unknown field numbers and wire types at each decoded path."""
+    pairs = {
+        (f"{prefix}{unknown.field_number}", unknown.wire_type)
+        for unknown in UnknownFieldSet(message)
+    }
+    for field, value in message.ListFields():
+        if field.type in _NESTED_FIELD_TYPES:
+            path = f"{prefix}{field.number}."
+            # In a protobuf map entry, the value always has field number 2.
+            child_prefix = f"{path}2." if _is_map_field(field) else path
+            for nested in _nested_messages(field, value):
+                pairs.update(_unknown_wire_pairs(nested, child_prefix))
+    return pairs
+
+
+def unknown_shape_fingerprint(message: Any) -> str:
+    """Hash unknown field metadata without reading values or counting repeats."""
+    pairs = json.dumps(sorted(_unknown_wire_pairs(message)), separators=(",", ":"))
+    return hashlib.sha256(pairs.encode()).hexdigest()
+
+
 # ---------------------------------------------------------------------------
 # Reporting
 # ---------------------------------------------------------------------------
@@ -291,6 +316,9 @@ class CanaryReport:
 
     def unknown(self, rpc: str, count: int) -> None:
         self._line(f"UNKNOWN {rpc} {count}")
+
+    def unknown_shape(self, rpc: str, fingerprint: str) -> None:
+        self._line(f"UNKNOWN_SHAPE {rpc} {fingerprint}")
 
     def warn(self, detail: str) -> None:
         self._line(f"WARN {detail}")
@@ -444,17 +472,18 @@ def raw_probes(notebook_id: str) -> list[tuple[str, str, Any, type[Any]]]:
 
 @dataclass(frozen=True)
 class BaselineEntry:
-    """The reviewed shape + unknown count one RPC is expected to reproduce."""
+    """The reviewed known and unknown wire evidence expected for an RPC."""
 
     shape: str
-    unknown_fields: int
+    unknown_fields: int | None = None
+    unknown_shape: str | None = None
 
 
 Baseline = Mapping[str, BaselineEntry]
 
 
 def parse_baseline(document: object) -> Baseline:
-    """Validate the ``{"<rpc>": {"shape": hex, "unknown_fields": n}}`` document."""
+    """Validate the known shape and either an unknown shape or a legacy count."""
     if not isinstance(document, dict):
         raise ValueError("baseline must be a JSON object keyed by RPC name")
     entries: dict[str, BaselineEntry] = {}
@@ -465,9 +494,23 @@ def parse_baseline(document: object) -> Baseline:
         unknown = record.get("unknown_fields")
         if not isinstance(shape, str) or len(shape) != 64 or not _is_hex(shape):
             raise ValueError(f"baseline entry for {rpc!r} needs a 64-hex 'shape'")
-        if isinstance(unknown, bool) or not isinstance(unknown, int) or unknown < 0:
+        if "unknown_shape" in record:
+            fingerprint = record["unknown_shape"]
+            if "unknown_fields" in record:
+                raise ValueError(f"baseline entry for {rpc!r} has two unknown-field expectations")
+            if (
+                not isinstance(fingerprint, str)
+                or len(fingerprint) != 64
+                or not _is_hex(fingerprint)
+            ):
+                raise ValueError(f"baseline entry for {rpc!r} needs a 64-hex 'unknown_shape'")
+            entries[str(rpc)] = BaselineEntry(
+                shape=shape.lower(), unknown_shape=fingerprint.lower()
+            )
+        elif type(unknown) is int and unknown >= 0:
+            entries[str(rpc)] = BaselineEntry(shape=shape.lower(), unknown_fields=unknown)
+        else:
             raise ValueError(f"baseline entry for {rpc!r} needs a non-negative 'unknown_fields'")
-        entries[str(rpc)] = BaselineEntry(shape=shape.lower(), unknown_fields=unknown)
     return entries
 
 
@@ -515,10 +558,9 @@ async def check_schema(
     notebook_id: str,
     baseline: Baseline | None,
 ) -> None:
-    """Strict decode: print each response's shape and unknown count, then judge.
+    """Print known and unknown wire observations and enforce the reviewed baseline.
 
-    With a baseline, the live shape and unknown count must both reproduce the
-    reviewed values. Without one, the probe is diagnostic and always passes.
+    When the baseline is absent, observations are diagnostic.
     """
     # Setup failures (no session, a proto that fails to import) must carry
     # the ``schema`` label rather than escaping to the outer ``close`` handler.
@@ -548,8 +590,10 @@ async def check_schema(
             continue
         shape = shape_fingerprint(response)
         unknown = count_unknown_fields(response)
+        unknown_shape = unknown_shape_fingerprint(response)
         report.shape(rpc, shape)
         report.unknown(rpc, unknown)
+        report.unknown_shape(rpc, unknown_shape)
         if baseline is None:
             report.ok(step, f"unknown_fields={unknown} (no baseline; diagnostic only)")
             continue
@@ -560,7 +604,12 @@ async def check_schema(
         mismatches: list[str] = []
         if shape != expected.shape:
             mismatches.append(f"shape live={shape} baseline={expected.shape}")
-        if unknown != expected.unknown_fields:
+        if expected.unknown_shape is not None:
+            if unknown_shape != expected.unknown_shape:
+                mismatches.append(
+                    f"unknown_shape live={unknown_shape} baseline={expected.unknown_shape}"
+                )
+        elif unknown != expected.unknown_fields:
             mismatches.append(f"unknown_fields live={unknown} baseline={expected.unknown_fields}")
         if mismatches:
             report.fail(step, "; ".join(mismatches))
@@ -650,7 +699,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "JSON baseline of reviewed SHAPE/UNKNOWN values per RPC. Present: any "
+            "JSON baseline of reviewed SHAPE and UNKNOWN_SHAPE values per RPC. Present: any "
             "difference is a FAIL. Absent file: WARN and run in diagnostic mode. "
             "Never written by this script."
         ),

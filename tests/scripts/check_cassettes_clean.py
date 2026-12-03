@@ -94,7 +94,7 @@ _AUTH_AUDIT_POLICY_FILES = frozenset(
 _OWNER_QUALNAME_LINE = re.compile(r'^\s*(?:\{\s*)?"owner_qualname"\s*:')
 # The reviewed canary fingerprints are SHA-256 digests, not opaque credentials.
 _ANDROID_CANARY_BASELINE = (_REPO_ROOT / "tests/fixtures/android/canary_baseline.json").resolve()
-_CANARY_SHAPE_LINE = re.compile(r'^\s*"shape"\s*:\s*"[0-9a-f]{64}"\s*,?\s*$')
+_CANARY_SHAPE_LINE = re.compile(r'^\s*"(?:shape|unknown_shape)"\s*:\s*"[0-9a-f]{64}"\s*,?\s*$')
 _ANDROID_GRPC_FORMAT = "notebooklm.android.grpc-cassette"
 _ANDROID_SAFE_METADATA_KEYS = frozenset(
     {

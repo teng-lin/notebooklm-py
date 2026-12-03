@@ -1076,14 +1076,16 @@ jobs:
       # Auth comes from the profile materialized above. The script prints
       # one ``OK``/``FAIL`` line per step plus ``SHAPE <rpc> <sha256>``
       # fingerprints (populated field paths + wire types only — no values,
-      # ids, or text) and ``UNKNOWN <rpc> <n>`` counts, and exits non-zero
+      # ids, or text), ``UNKNOWN_SHAPE <rpc> <sha256>`` fingerprints for
+      # unrecognized wire fields, and diagnostic ``UNKNOWN <rpc> <n>`` counts.
+      # It exits non-zero
       # on any failure or on a mismatch against the reviewed baseline.
       #
       # The recovered app protos do not declare every field the server
       # sends (GetProject carries dozens of unknown fields in steady state),
       # so drift is judged against ``tests/fixtures/android/canary_baseline.json``
       # rather than against zero. That file is authored BY HAND from a
-      # reviewed run's SHAPE/UNKNOWN lines — the canary never writes it.
+      # reviewed run's SHAPE/UNKNOWN_SHAPE lines — the canary never writes it.
       # Until it exists the step prints ``WARN baseline missing`` and runs
       # in diagnostic mode (green), which is what the first run is for. The
       # grace date below bounds that bootstrap: after it, a missing baseline
@@ -1103,7 +1105,7 @@ jobs:
         # inert drift check would never be visible from the run list. It does
         # not touch the exit code.
         if grep -q '^WARN baseline missing' android-canary-report.txt; then
-          echo "::warning::Android canary running in diagnostic mode: tests/fixtures/android/canary_baseline.json is missing — author it from this run's SHAPE/UNKNOWN lines"
+          echo "::warning::Android canary running in diagnostic mode: tests/fixtures/android/canary_baseline.json is missing — author it from this run's SHAPE/UNKNOWN_SHAPE lines"
         fi
         exit "$exit_code"
 
@@ -1135,9 +1137,9 @@ jobs:
         PY
         trap - ERR
 
-    # Summary only — no artifact upload. The OK/FAIL/WARN/SHAPE/UNKNOWN
+    # Summary only — no artifact upload. The OK/FAIL/WARN/SHAPE/UNKNOWN/UNKNOWN_SHAPE
     # grammar is the entire useful output and it lives in the run's step
-    # summary; the SHAPE/UNKNOWN lines are what a reviewer copies into the
+    # summary; the SHAPE/UNKNOWN_SHAPE lines are what a reviewer copies into the
     # baseline file.
     - name: Add Summary
       id: report
@@ -1149,7 +1151,7 @@ jobs:
           echo "## Android gRPC canary"
           echo ""
           echo '```'
-          grep -E '^(OK|FAIL|WARN|SHAPE|UNKNOWN) ' android-canary-report.txt 2>/dev/null || echo "(no canary output)"
+          grep -E '^(OK|FAIL|WARN|SHAPE|UNKNOWN|UNKNOWN_SHAPE) ' android-canary-report.txt 2>/dev/null || echo "(no canary output)"
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
         if [ "${{ steps.scrub_report.outcome }}" != success ]; then

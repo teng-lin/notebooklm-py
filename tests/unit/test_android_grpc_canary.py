@@ -499,6 +499,38 @@ async def test_unknown_count_mismatch_fails_with_both_values(tmp_path: Path) -> 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("unknown_bytes", "matches"),
+    [
+        (UNKNOWN_FIELD_BYTES * 2, True),
+        (bytes([0xF0, 0x7F, 0x01]), False),
+        (bytes([0xFA, 0x7F, 0x01, 0x78]), False),
+    ],
+    ids=["repeat-field", "different-tag", "different-wire-type"],
+)
+async def test_unknown_shape_compares_paths_and_wire_types(
+    tmp_path: Path, unknown_bytes: bytes, matches: bool
+) -> None:
+    _, diagnostic = await _run(_Service(project_unknown_bytes=UNKNOWN_FIELD_BYTES))
+    document = _observed(diagnostic)
+    document["GetProject"].pop("unknown_fields")
+    fingerprint = _line(diagnostic, "UNKNOWN_SHAPE GetProject ").split()[-1]
+    document["GetProject"]["unknown_shape"] = fingerprint
+
+    code, lines = await _run(
+        _Service(project_unknown_bytes=unknown_bytes),
+        baseline_path=_write_baseline(tmp_path, document),
+    )
+
+    assert code == (0 if matches else 1)
+    if matches:
+        assert _line(lines, "UNKNOWN GetProject ") == "UNKNOWN GetProject 2"
+    else:
+        failure = _line(lines, "FAIL schema GetProject unknown_shape ")
+        assert failure.endswith(f"baseline={fingerprint}")
+
+
+@pytest.mark.asyncio
 async def test_shape_and_count_mismatch_are_both_reported(tmp_path: Path) -> None:
     service = _Service()
     _code, diagnostic = await _run(service)
@@ -590,6 +622,9 @@ def test_parse_baseline_accepts_the_documented_shape() -> None:
         {"GetProject": {"shape": "a" * 64, "unknown_fields": -1}},
         {"GetProject": {"shape": "a" * 64, "unknown_fields": True}},
         {"GetProject": {"shape": "a" * 64, "unknown_fields": "38"}},
+        {"GetProject": {"shape": "a" * 64, "unknown_shape": "z" * 64}},
+        {"GetProject": {"shape": "a" * 64, "unknown_shape": True}},
+        {"GetProject": {"shape": "a" * 64, "unknown_shape": "a" * 64, "unknown_fields": 1}},
     ],
 )
 def test_parse_baseline_rejects_malformed_documents(document: object) -> None:
@@ -933,6 +968,7 @@ def test_count_unknown_fields_recurses_into_nested_messages() -> None:
     assert canary.count_unknown_fields(nested) == 1
     # Unknown fields do not change the known-field fingerprint.
     assert canary.shape_fingerprint(nested) == canary.shape_fingerprint(clean)
+    assert canary.unknown_shape_fingerprint(nested) != canary.unknown_shape_fingerprint(top_level)
 
 
 # ---------------------------------------------------------------------------

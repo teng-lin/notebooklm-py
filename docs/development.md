@@ -1586,17 +1586,17 @@ refresh (the generation must advance, and a re-mint that fails is the distinct
 decoded with the full recovered `GetProjectResponse`, as `sources.list` does —
 and prints per RPC a `SHAPE <rpc> <sha256>` fingerprint of the populated
 `(field_path, wire_type)` set (no values, ids, or text, so it is comparable
-across runs) and an `UNKNOWN <rpc> <n>` count of fields the recovered schema does
-not declare. A non-zero count is the steady state (the app protos are a subset of
-what the server sends; `GetProject` carries dozens), so drift is judged against a
-hand-authored baseline, not zero: the job passes
-`--baseline tests/fixtures/android/canary_baseline.json`
-(`{"<rpc>": {"shape": "<hex>", "unknown_fields": <n>}}`), and any RPC whose live
-shape or count differs prints `FAIL schema <rpc> … live=… baseline=…`. Until that
+across runs), an `UNKNOWN <rpc> <n>` field-instance count, and an
+`UNKNOWN_SHAPE <rpc> <sha256>` fingerprint of distinct unknown numeric field paths
+and wire types. The job passes `--baseline tests/fixtures/android/canary_baseline.json`.
+Each RPC records its known shape and either an `unknown_shape` fingerprint or a
+legacy exact `unknown_fields` count. Repeated instances at one path share a
+fingerprint entry. A baseline mismatch prints
+`FAIL schema <rpc> … live=… baseline=…`. Until that
 file exists the job prints `WARN baseline missing …`, runs in diagnostic mode
 (green), and raises a `::warning::` annotation on the run so the inert drift
 check stays visible; author the file by hand from a reviewed run's
-`SHAPE`/`UNKNOWN` lines in the step summary. The bootstrap is bounded: the job
+`SHAPE` and `UNKNOWN_SHAPE` lines in the step summary. The bootstrap is bounded: the job
 passes `--missing-baseline-grace-until 2026-09-14`, after which a missing
 baseline is a `FAIL`, so the drift check cannot stay inert indefinitely. Transport or auth failures always
 `FAIL`. Every emitted line has the probed notebook id replaced with
@@ -1611,7 +1611,7 @@ NOTEBOOKLM_PROFILE=<profile> NOTEBOOKLM_READ_ONLY_NOTEBOOK_ID=<id> \
 ```
 
 It never writes the baseline, fixtures, cassettes, or the evidence ledger; a
-changed `SHAPE`/`UNKNOWN` value is a prompt to re-capture, review, and update the
+changed `SHAPE` or `UNKNOWN_SHAPE` fingerprint is a prompt to re-capture, review, and update the
 baseline by hand, not something the canary fixes.
 
 ### Managed-copy live CI
