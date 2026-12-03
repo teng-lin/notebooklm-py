@@ -127,16 +127,6 @@ class TestArtifactTypeSpecificLists:
         for art in artifacts:
             assert art.kind == ArtifactType.SLIDE_DECK
 
-    @pytest.mark.asyncio
-    @pytest.mark.readonly
-    async def test_list_data_tables(self, client, read_only_notebook_id):
-        """Test listing data table artifacts."""
-        artifacts = await client.artifacts.list_data_tables(read_only_notebook_id)
-        assert isinstance(artifacts, list)
-        # All returned should be data table type
-        for art in artifacts:
-            assert art.kind == ArtifactType.DATA_TABLE
-
 
 @requires_auth
 class TestReportSuggestions:

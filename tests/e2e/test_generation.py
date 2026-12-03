@@ -411,30 +411,6 @@ class TestSlideDeckGeneration:
 
 
 @requires_auth
-class TestDataTableGeneration:
-    """Data table generation tests."""
-
-    @pytest.mark.asyncio
-    async def test_generate_data_table_default(self, client, generation_notebook_id):
-        """Test data table generation with instructions to verify param encoding."""
-        result = await client.artifacts.generate_data_table(
-            generation_notebook_id,
-            instructions="Create a comparison table",
-        )
-        assert_generation_started(result)
-
-    @pytest.mark.asyncio
-    @pytest.mark.variants
-    async def test_generate_data_table_with_instructions(self, client, generation_notebook_id):
-        result = await client.artifacts.generate_data_table(
-            generation_notebook_id,
-            instructions="Create a comparison table of key concepts",
-            language="en",
-        )
-        assert_generation_started(result)
-
-
-@requires_auth
 class TestMindMapGeneration:
     """Mind map generation tests."""
 

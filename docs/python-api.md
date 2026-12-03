@@ -1,7 +1,7 @@
 # Python API Reference
 
 **Status:** Active
-**Last Updated:** 2026-09-06
+**Last Updated:** 2026-12-03
 
 Complete reference for the `notebooklm` Python library.
 
@@ -1575,7 +1575,7 @@ remaining `FOUND`; only a no-hit needs complete reads to become `MISSING`.
 | `generate_flashcards(...)` | See below | `GenerationStatus` | Generate flashcards |
 | `generate_slide_deck(...)` | See below | `GenerationStatus` | Generate slide deck |
 | `generate_infographic(...)` | See below | `GenerationStatus` | Generate infographic |
-| `generate_data_table(...)` | See below | `GenerationStatus` | Generate data table |
+| `generate_data_table(...)` | See below | `GenerationStatus` | Warns that Studio no longer supports creating new Data Tables |
 | `generate_mind_map(...)` | See below | `MindMapResult` | Generate a note-backed mind map and persist it as a note; use attribute access (`result.mind_map`, `result.note_id`) |
 | `revise_slide(notebook_id, artifact_id, slide_index, prompt)` | `str, str, int, str` | `GenerationStatus` | Revise one slide in a completed slide deck |
 | `suggest_reports(notebook_id)` | `str` | `list[ReportSuggestion]` | Return suggested report formats/prompts for a notebook |

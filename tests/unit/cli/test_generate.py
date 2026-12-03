@@ -2,7 +2,9 @@
 
 import asyncio
 import importlib
+import inspect
 import json
+from functools import partial
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -12,6 +14,7 @@ import notebooklm.auth as auth_module
 from notebooklm._app.generate_retry import (
     GenerationOutcome,
 )
+from notebooklm._artifacts import ArtifactsAPI
 from notebooklm._idempotency import attach_operation_metadata
 from notebooklm.cli import helpers as helpers_module
 from notebooklm.cli.polling_ui import status_with_elapsed
@@ -19,6 +22,7 @@ from notebooklm.exceptions import RPCError
 from notebooklm.notebooklm_cli import cli
 from notebooklm.outcomes import CommitState, OperationMetadata, RecoveryAction
 from notebooklm.rpc.types import QuizQuestionType, ReportFormat
+from tests._fixtures.fake_core import declared_noop_operation_scope
 
 from .conftest import create_mock_client, inject_client, mind_map_result
 
@@ -32,6 +36,13 @@ polling_ui_module = importlib.import_module("notebooklm.cli.polling_ui")
 
 @pytest.fixture
 def runner():
+    return CliRunner()
+
+
+@pytest.fixture
+def split_stream_runner():
+    if "mix_stderr" in inspect.signature(CliRunner).parameters:
+        return CliRunner(mix_stderr=False)
     return CliRunner()
 
 
@@ -85,7 +96,7 @@ class TestGenerateStandardTypes:
         ids=[case[0] for case in _STANDARD_GENERATE_CASES],
     )
     def test_generate_standard_type(
-        self, runner, mock_auth, output_mode, cmd, method, task_id, extra_args
+        self, split_stream_runner, mock_auth, output_mode, cmd, method, task_id, extra_args
     ):
         mock_client = create_mock_client()
         setattr(
@@ -100,13 +111,37 @@ class TestGenerateStandardTypes:
             auth_module, "fetch_tokens_with_domains", new_callable=AsyncMock
         ) as mock_fetch:
             mock_fetch.return_value = ("csrf", "session")
-            result = runner.invoke(cli, args, obj=inject_client(mock_client))
+            result = split_stream_runner.invoke(cli, args, obj=inject_client(mock_client))
         assert result.exit_code == 0, result.output
         if output_mode == "json":
-            data = json.loads(result.output)
+            data = json.loads(result.stdout)
             assert data["task_id"] == task_id
         else:
             assert task_id in result.output or "Started" in result.output
+
+
+def test_generate_data_table_cli_surfaces_sdk_warning(
+    split_stream_runner, mock_auth, mock_fetch_tokens
+):
+    mock_client = create_mock_client()
+    artifacts = mock_client.artifacts
+    artifacts._operation_scope = declared_noop_operation_scope
+    artifacts._resolve_language.return_value = "en"
+    artifacts._resolve_source_ids = AsyncMock(return_value=["src_123"])
+    artifacts._create_artifact = AsyncMock(
+        return_value={"task_id": "table_123", "status": "pending"}
+    )
+    artifacts.generate_data_table = partial(ArtifactsAPI.generate_data_table, artifacts)
+
+    with pytest.warns(UserWarning, match="Studio no longer supports creating new Data Tables"):
+        result = split_stream_runner.invoke(
+            cli,
+            ["generate", "data-table", "Compare sources", "-n", "nb_123", "--json"],
+            obj=inject_client(mock_client),
+        )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["task_id"] == "table_123"
 
 
 @pytest.mark.parametrize(
@@ -120,7 +155,7 @@ class TestGenerateStandardTypes:
     ],
 )
 def test_generate_data_table_rejection_guidance(
-    runner,
+    split_stream_runner,
     mock_auth,
     mock_fetch_tokens,
     command,
@@ -148,11 +183,11 @@ def test_generate_data_table_rejection_guidance(
     args = ["generate", command, "List the records", "-n", "nb_123"]
     if json_output:
         args.append("--json")
-    result = runner.invoke(cli, args, obj=inject_client(mock_client))
+    result = split_stream_runner.invoke(cli, args, obj=inject_client(mock_client))
 
     assert result.exit_code == 1, result.output
     generate.assert_awaited_once()
-    assert "The server rejected this request." in result.output
+    assert "The server rejected this request." in result.stdout + result.stderr
     if json_output:
         data = json.loads(result.stdout)
         assert data["commit_state"] == commit_state.value
@@ -162,7 +197,7 @@ def test_generate_data_table_rejection_guidance(
         )
         guidance = data.get("hint", "")
     else:
-        guidance = result.stderr if result.stderr_bytes is not None else result.output
+        guidance = result.stderr
     assert ("notebooklm ask" in guidance) is show_workaround
 
 

@@ -60,16 +60,15 @@ async def test_read_only_multi_profile_keeps_read_only_set_and_requires_profile(
     ``_resolve_read_only`` and ``profile_kwargs`` thread both settings into
     ``create_server``. Every remaining tool must still require ``profile``.
     """
-    from tests.unit.mcp.test_manifest import READ_ONLY_TOOLS
-
     _, factory = profiles
+    single = await create_server(read_only=True).list_tools()
     tools = await create_server(
         profiles=["work", "personal"],
         backend="android",
         profile_client_factory=factory,
         read_only=True,
     ).list_tools()
-    assert {tool.name for tool in tools} == set(READ_ONLY_TOOLS)
+    assert {tool.name for tool in tools} == {tool.name for tool in single}
     for tool in tools:
         assert "profile" in tool.parameters["required"]
         assert tool.parameters["properties"]["profile"] == {"type": "string"}

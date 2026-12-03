@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 import contextlib
 import logging
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -710,7 +711,17 @@ class ArtifactsAPI(ABC):
         language: str | None = "en",
         instructions: str | None = None,
     ) -> GenerationStatus:
-        """Generate a data table."""
+        """Attempt to generate a new Studio Data Table.
+
+        NotebookLM Studio no longer supports creating new Data Tables. This
+        method emits a warning before contacting the backend.
+        """
+        warnings.warn(
+            "NotebookLM Studio no longer supports creating new Data Tables. "
+            "Use NotebookLM chat to request CSV text from your sources.",
+            UserWarning,
+            stacklevel=2,
+        )
         async with self._operation_scope("artifacts.generate_data_table"):
             language = self._resolve_language(language)
             source_ids = await self._resolve_source_ids(notebook_id, source_ids)

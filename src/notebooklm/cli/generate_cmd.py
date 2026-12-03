@@ -1117,6 +1117,9 @@ def generate_data_table(
 ):
     """Generate data table.
 
+    NotebookLM Studio no longer supports creating new Data Tables.
+    Use 'notebooklm ask' to request CSV text from your sources.
+
     \b
     Use --json for machine-readable output.
 

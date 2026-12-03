@@ -153,10 +153,7 @@ def _data_table_rejection_hint(error: NotebookLMError) -> str | None:
         and ctx.parent is not None
         and ctx.parent.command.name == "generate"
     ):
-        return (
-            "Check the notebook's Studio panel for Data Table. If it is unavailable, "
-            "use 'notebooklm ask' on the source to request CSV text."
-        )
+        return "Use 'notebooklm ask' on the source to request CSV text."
     return None
 
 

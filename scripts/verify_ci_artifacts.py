@@ -29,10 +29,10 @@ EXPECTED_FAMILIES = {
     "mind_map",
     "infographic",
     "slide_deck",
-    "data_table",
 }
 MEDIA_FAMILIES = {"audio", "video", "infographic", "slide_deck"}
-FAMILIES = EXPECTED_FAMILIES | {"study_guide"}
+# Accept journals produced before Data Table creation stopped being exercised.
+FAMILIES = EXPECTED_FAMILIES | {"data_table", "study_guide"}
 EVENTS = {
     "started",
     "accepted",

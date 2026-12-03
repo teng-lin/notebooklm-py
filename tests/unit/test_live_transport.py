@@ -34,7 +34,8 @@ async def test_dedicated_channel_and_bearer_cleanup(monkeypatch):
     )
     assert channel.stream_stream.call_args.args == (live_transport.METHOD,)
     assert invoke.call_args.kwargs["metadata"] == (("authorization", "Bearer secret"),)
-    assert 0 < invoke.call_args.kwargs["timeout"] <= 10
+    # Computing a deadline and subtracting the loop clock can round by a few ULPs.
+    assert 0 < invoke.call_args.kwargs["timeout"] <= 10 + 1e-9
     await transport.write(b"audio")
     call.write.assert_awaited_once_with(b"audio")
     assert await transport.read() is None

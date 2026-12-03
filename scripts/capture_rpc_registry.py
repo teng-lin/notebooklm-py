@@ -338,7 +338,14 @@ def diff(ours: dict[str, str], live: dict[str, str], bundle: str) -> dict[str, d
         for i in ours
         if i not in live and not _in_bundle(i) and i not in _LAZY_MODULE_RPC_IDS
     }
-    unmapped = {i: live[i] for i in live if i not in ours}
+    # The bundle still registers this method, but the backend returns
+    # UNIMPLEMENTED for it (#2571).
+    unmapped = {
+        rpc_id: method
+        for rpc_id, method in live.items()
+        if rpc_id not in ours
+        and method != "/LabsTailwindOrchestrationService.GenerateTableArtifact"
+    }
     return {
         "confirmed": confirmed,
         "present_unparsed": present_unparsed,

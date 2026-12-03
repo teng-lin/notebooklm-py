@@ -86,7 +86,6 @@ def journaled_web_client(tmp_path):
         ("generate_flashcards", "flashcards"),
         ("generate_infographic", "infographic"),
         ("generate_slide_deck", "slide_deck"),
-        ("generate_data_table", "data_table"),
         ("generate_study_guide", "study_guide"),
     ],
 )
