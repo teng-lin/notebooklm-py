@@ -219,6 +219,21 @@ def count_unknown_fields(message: Any) -> int:
     return total
 
 
+def unknown_wire_pairs(message: Any, prefix: str = "") -> set[tuple[str, int]]:
+    """Collect numeric field paths and wire types. Never read payload values."""
+    pairs = {
+        (f"{prefix}{unknown.field_number}", unknown.wire_type)
+        for unknown in UnknownFieldSet(message)
+    }
+    for field, value in message.ListFields():
+        if field.type in _NESTED_FIELD_TYPES:
+            path = f"{prefix}{field.number}."
+            child_prefix = f"{path}2." if _is_map_field(field) else path
+            for nested in _nested_messages(field, value):
+                pairs.update(unknown_wire_pairs(nested, child_prefix))
+    return pairs
+
+
 # ---------------------------------------------------------------------------
 # Reporting
 # ---------------------------------------------------------------------------
@@ -552,6 +567,11 @@ async def check_schema(
         unknown = count_unknown_fields(response)
         report.shape(rpc, shape)
         report.unknown(rpc, unknown)
+        unknown_pairs = sorted(unknown_wire_pairs(response))
+        encoded_pairs = json.dumps(unknown_pairs, separators=(",", ":")).encode()
+        report.unknown(
+            f"SHAPE {rpc} {hashlib.sha256(encoded_pairs).hexdigest()}", len(unknown_pairs)
+        )
         if baseline is None:
             report.ok(step, f"unknown_fields={unknown} (no baseline; diagnostic only)")
             continue
