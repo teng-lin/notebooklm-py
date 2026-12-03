@@ -531,6 +531,26 @@ def _upload_session_reply(upload_id: str) -> Reply:
     )
 
 
+async def _assert_upload_rejected_before_body(server: HttpFaultServer, target: str) -> None:
+    reader, writer = await asyncio.open_connection(*server.address)
+    try:
+        # Advertise a body and wait for the rejection before sending it. Closing a
+        # socket while upload bytes are in flight can reset the connection.
+        writer.write(
+            f"PUT {target} HTTP/1.1\r\n"
+            "Host: notebook.google.com\r\n"
+            "Content-Length: 20\r\n\r\n".encode("ascii")
+        )
+        await writer.drain()
+        response = await asyncio.wait_for(reader.read(), 2)
+        head, _, body = response.partition(b"\r\n\r\n")
+        assert head.startswith(b"HTTP/1.1 500 ")
+        assert body == b"fault service request failed"
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
 async def test_required_upload_session_rejects_finalize_without_issued_start() -> None:
     from tests._fault_server.http import Route, Transfer
 
@@ -538,14 +558,10 @@ async def test_required_upload_session_rejects_finalize_without_issued_start() -
     server = HttpFaultServer()
     server.enqueue(finalize, Transfer(require_session=True, commit_id=None))
 
-    async with server, server.client_factory() as client:
-        response = await client.put(
-            "https://notebook.google.com/upload/session?upload_id=never-issued",
-            content=b"must-not-be-consumed",
-        )
+    async with server:
+        await _assert_upload_rejected_before_body(server, "/upload/session?upload_id=never-issued")
         await server.wait_for_event("handler_settled")
 
-    assert response.status_code == 500
     assert server.committed == []
     assert server.journal[0].body_bytes == 0
     assert not server.journal[0].body_complete
@@ -558,14 +574,10 @@ async def test_required_upload_session_rejects_missing_id_before_body() -> None:
     server = HttpFaultServer()
     server.enqueue(finalize, Transfer(require_session=True))
 
-    async with server, server.client_factory() as client:
-        response = await client.put(
-            "https://notebook.google.com/upload/session",
-            content=b"must-not-be-consumed",
-        )
+    async with server:
+        await _assert_upload_rejected_before_body(server, "/upload/session")
         await server.wait_for_event("handler_settled")
 
-    assert response.status_code == 500
     assert server.committed == []
     assert server.journal[0].body_bytes == 0
     assert not server.journal[0].body_complete
@@ -586,13 +598,9 @@ async def test_required_upload_session_rejects_wrong_issued_id() -> None:
         assert (
             await client.post("https://notebook.google.com/upload/start", content=b"")
         ).status_code == 200
-        response = await client.put(
-            "https://notebook.google.com/upload/session?upload_id=wrong-session",
-            content=b"must-not-be-consumed",
-        )
+        await _assert_upload_rejected_before_body(server, "/upload/session?upload_id=wrong-session")
         await server.wait_for_event("handler_settled", count=2)
 
-    assert response.status_code == 500
     assert server.committed == []
     assert server.journal[-1].body_bytes == 0
     assert not server.journal[-1].body_complete
@@ -624,13 +632,11 @@ async def test_required_upload_session_rejects_duplicate_finalize() -> None:
                 content=payload,
             )
         ).status_code == 200
-        duplicate = await client.put(
-            "https://notebook.google.com/upload/session?upload_id=issued-session",
-            content=b"must-not-be-consumed",
+        await _assert_upload_rejected_before_body(
+            server, "/upload/session?upload_id=issued-session"
         )
         await server.wait_for_event("handler_settled", count=3)
 
-    assert duplicate.status_code == 500
     assert server.committed == ["first"]
     assert server.journal[-1].body_bytes == 0
     assert not server.journal[-1].body_complete
@@ -694,13 +700,11 @@ async def test_required_upload_session_rejects_cancelled_session() -> None:
                 headers={"X-Goog-Upload-Command": "cancel"},
             )
         ).status_code == 200
-        finalize = await client.put(
-            "https://notebook.google.com/upload/session?upload_id=cancelled-session",
-            content=b"must-not-be-consumed",
+        await _assert_upload_rejected_before_body(
+            server, "/upload/session?upload_id=cancelled-session"
         )
         await server.wait_for_event("handler_settled", count=3)
 
-    assert finalize.status_code == 500
     assert server.committed == []
     assert server.journal[-1].body_bytes == 0
     assert not server.journal[-1].body_complete

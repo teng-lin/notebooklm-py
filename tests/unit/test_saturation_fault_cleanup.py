@@ -33,4 +33,6 @@ async def test_failed_settlement_preserves_primary_and_releases_peers(monkeypatc
     cohort_cleanup = next(event for event in result.events if event["kind"] == "cleanup")
     assert cohort_cleanup["client_closed"]
     assert cohort_cleanup["active_handlers"] == 0
+    # On Windows the closed listener has queued its cancelled IOCP accept task to finish.
+    await asyncio.sleep(0)
     assert not (asyncio.all_tasks() - baseline_tasks)
