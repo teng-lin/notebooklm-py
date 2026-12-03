@@ -90,8 +90,10 @@ from typing import Any, cast
 
 if __package__:
     from ._ci_progress import open_progress_stream
+    from ._ci_quota_snapshot import emit_quota_snapshot
 else:
     from _ci_progress import open_progress_stream
+    from _ci_quota_snapshot import emit_quota_snapshot
 
 from google.protobuf.descriptor import FieldDescriptor
 from google.protobuf.unknown_fields import UnknownFieldSet
@@ -599,6 +601,7 @@ async def run_canary(
                 report.fail("open", describe_failure(error))
                 return 1
             await run_step(report, "bearer", check_bearer(client))
+            await emit_quota_snapshot(client, progress or out)
             await run_step(report, "get_project", check_get_project(client, notebook_id))
             await run_step(
                 report,
