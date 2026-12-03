@@ -986,6 +986,7 @@ class WebNotebooksAPI(NotebooksAPI):
 
         Raises:
             ValidationError: If ``notebook_id`` is empty or whitespace-only.
+            RPCError: If the server rejects the request.
             DecodingError: If a non-empty response deviates from the expected row layout.
         """
         try:
@@ -997,6 +998,7 @@ class WebNotebooksAPI(NotebooksAPI):
             params,
             source_path=f"/notebook/{notebook_id}",
             allow_null=True,
+            raise_on_null_status=True,
         )
         return decode_toolset_preferences(result)
 

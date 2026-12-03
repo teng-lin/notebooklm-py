@@ -1,8 +1,8 @@
 """Toolset-preferences (``EEr8Nb`` / ``ListNotebookToolsetPreferences``) VCR cassette.
 
-Locks the on-wire shape of ``NotebooksAPI.get_toolset_preferences`` and exercises
-the decode -> :class:`ToolsetPreference` path end-to-end through the real RPC
-decoder (golden decoded-row coverage for ``EEr8Nb``).
+Replays the historical response through the real RPC decoder and
+``NotebooksAPI.get_toolset_preferences``. Focused unit tests pin the current
+request. The VCR request matcher normalizes the values of string leaves.
 """
 
 from __future__ import annotations
@@ -80,8 +80,8 @@ class TestToolsetPreferencesVCR:
             )
         ]
 
-    def test_cassette_carries_expected_wire_shape(self) -> None:
-        """The recorded ``EEr8Nb`` body pins the single-slot ``[notebook_id]`` request."""
+    def test_cassette_preserves_historical_request(self) -> None:
+        """Preserve the bare-ID request paired with the recorded response."""
         with CASSETTE_PATH.open(encoding="utf-8") as fh:
             cassette = yaml.safe_load(fh)
 

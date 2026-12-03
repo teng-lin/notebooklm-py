@@ -4,13 +4,13 @@
   "description": "Fetch per-notebook Connected Apps / toolset preferences via ToolManagementService.ListNotebookToolsetPreferences (wrapped [[ [toolset_id, display_name, enabled, [[tool_label], ...]], ... ]] envelope). NOTE: response.allow_null is false here to pin a populated decode; production rpc_call uses allow_null=True to tolerate empty/null payloads.",
   "request": {
     "params": [
-      "SCRUBBED_NB_001"
+      "notebooks/SCRUBBED_NB_001"
     ],
     "expected_f_req": [
       [
         [
           "EEr8Nb",
-          "[\"SCRUBBED_NB_001\"]",
+          "[\"notebooks/SCRUBBED_NB_001\"]",
           null,
           "generic"
         ]

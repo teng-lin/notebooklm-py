@@ -422,8 +422,8 @@ async def test_check_method_propagates_empty_message_errors(
         ("EEr8Nb", "null", None, CheckStatus.OK, None),
         ("EEr8Nb", "null", [0], CheckStatus.OK, None),
         ("EEr8Nb", "[42]", None, CheckStatus.ERROR, "Parse error: DecodingError"),
-        ("EEr8Nb", None, [3], CheckStatus.ERROR, "Parse error: RPCError"),
-        ("EEr8Nb", " \tnull\n", [3], CheckStatus.ERROR, "Parse error: RPCError"),
+        ("EEr8Nb", None, [3], CheckStatus.ERROR, "RPC error: INVALID_ARGUMENT"),
+        ("EEr8Nb", " \tnull\n", [3], CheckStatus.ERROR, "RPC error: INVALID_ARGUMENT"),
         ("EEr8Nb", None, [42], CheckStatus.ERROR, "Parse error: DecodingError"),
         ("EEr8Nb", "null", [42], CheckStatus.ERROR, "Parse error: DecodingError"),
         ("EEr8Nb", None, [8], CheckStatus.ERROR, "RPC error: RESOURCE_EXHAUSTED"),
@@ -446,7 +446,7 @@ async def test_toolset_preferences_probe_validates_the_notebook_scoped_response(
         assert request.url.params["rpcids"] == method.value
         sent = json.loads(parse_qs(request.content.decode())["f.req"][0])[0][0]
         assert sent[0] == method.value
-        assert json.loads(sent[1]) == ["nb_test"]
+        assert json.loads(sent[1]) == ["notebooks/nb_test"]
         body = ")]}'\n\n" + json.dumps([["wrb.fr", returned_id, inner, None, None, rpc_status]])
         return httpx.Response(200, text=body)
 

@@ -33,7 +33,7 @@ class _FakeSupervisor:
 class _FakeRpcCaller:
     def __init__(self, rpc_return: Any = None) -> None:
         self.rpc_return = rpc_return
-        self.calls: list[tuple[Any, Any, str, bool]] = []
+        self.calls: list[tuple[Any, Any, str, bool, bool]] = []
 
     async def rpc_call(
         self,
@@ -42,8 +42,9 @@ class _FakeRpcCaller:
         *,
         source_path: str = "/",
         allow_null: bool = False,
+        raise_on_null_status: bool = False,
     ) -> Any:
-        self.calls.append((method, params, source_path, allow_null))
+        self.calls.append((method, params, source_path, allow_null, raise_on_null_status))
         return self.rpc_return
 
 
@@ -72,8 +73,8 @@ def _make_android_notebooks() -> tuple[AndroidNotebooksAPI, _FakeAndroidSession]
 
 
 class TestBuildToolsetPreferencesParams:
-    def test_builds_single_slot_notebook_id_payload(self) -> None:
-        assert build_toolset_preferences_params("nb_123") == ["nb_123"]
+    def test_builds_single_slot_notebook_resource_name_payload(self) -> None:
+        assert build_toolset_preferences_params("nb_123") == ["notebooks/nb_123"]
 
     @pytest.mark.parametrize("bad", ["", "   ", None, 42])
     def test_rejects_blank_or_non_string_notebook_id(self, bad: Any) -> None:
@@ -158,7 +159,7 @@ class TestDecodeToolsetPreferences:
 
 class TestWebNotebooksToolsetPreferences:
     @pytest.mark.asyncio
-    async def test_calls_eer8nb_with_notebook_source_path_and_allow_null(self) -> None:
+    async def test_calls_eer8nb_with_notebook_source_path_and_strict_null_status(self) -> None:
         api, rpc = _make_web_notebooks(
             [[["google-drive", "Google Drive", True, [["Search Drive"], ["Read Drive file"]]]]]
         )
@@ -168,8 +169,9 @@ class TestWebNotebooksToolsetPreferences:
         assert rpc.calls == [
             (
                 RPCMethod.LIST_TOOLSET_PREFERENCES,
-                ["nb_alpha"],
+                ["notebooks/nb_alpha"],
                 "/notebook/nb_alpha",
+                True,
                 True,
             )
         ]
