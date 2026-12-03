@@ -235,6 +235,7 @@ async def _run(
     bearer: _Bearer | None = None,
     *,
     baseline_path: Path | None = None,
+    account_slot: str | None = None,
     progress: canary.Emit | None = None,
 ) -> tuple[int, list[str]]:
     lines: list[str] = []
@@ -242,6 +243,7 @@ async def _run(
         _factory(service, bearer or _Bearer()),
         NOTEBOOK_ID,
         baseline_path=baseline_path,
+        account_slot=account_slot,
         out=lines.append,
         progress=progress,
     )
@@ -499,6 +501,31 @@ async def test_unknown_count_mismatch_fails_with_both_values(tmp_path: Path) -> 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("slot", "verdict"),
+    [
+        ("A", "OK schema GetProject shape=match unknown_fields=1"),
+        ("B", "FAIL schema GetProject unknown_fields live=1 baseline=2"),
+        ("C", "FAIL schema GetProject no unknown_fields baseline for account slot C"),
+        (None, "FAIL schema GetProject no unknown_fields baseline for account slot unset"),
+    ],
+)
+async def test_slot_specific_unknown_count(tmp_path: Path, slot: str | None, verdict: str) -> None:
+    service = _Service(project_unknown_bytes=UNKNOWN_FIELD_BYTES)
+    _, diagnostic = await _run(service)
+    document = _observed(diagnostic)
+    document["GetProject"]["unknown_fields"] = {"A": 1, "B": 2}
+
+    code, lines = await _run(
+        service, baseline_path=_write_baseline(tmp_path, document), account_slot=slot
+    )
+
+    assert code == int(verdict.startswith("FAIL"))
+    assert verdict in lines
+    assert _line(lines, "OK schema ListChatSessions")
+
+
+@pytest.mark.asyncio
 async def test_shape_and_count_mismatch_are_both_reported(tmp_path: Path) -> None:
     service = _Service()
     _code, diagnostic = await _run(service)
@@ -590,6 +617,9 @@ def test_parse_baseline_accepts_the_documented_shape() -> None:
         {"GetProject": {"shape": "a" * 64, "unknown_fields": -1}},
         {"GetProject": {"shape": "a" * 64, "unknown_fields": True}},
         {"GetProject": {"shape": "a" * 64, "unknown_fields": "38"}},
+        {"GetProject": {"shape": "a" * 64, "unknown_fields": {}}},
+        {"GetProject": {"shape": "a" * 64, "unknown_fields": {"D": 38}}},
+        {"GetProject": {"shape": "a" * 64, "unknown_fields": {"A": True}}},
     ],
 )
 def test_parse_baseline_rejects_malformed_documents(document: object) -> None:
@@ -1031,7 +1061,8 @@ def test_main_prefers_the_flag_over_env_and_forwards_the_baseline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("NOTEBOOKLM_READ_ONLY_NOTEBOOK_ID", "env-notebook")
-    captured: list[tuple[str, Path | None]] = []
+    monkeypatch.setenv("NOTEBOOKLM_PROFILE", "ci-A-rpc-health-android")
+    captured: list[tuple[str, Path | None, str | None]] = []
 
     class _Capture(_FakeContext):
         async def __aenter__(self) -> Any:
@@ -1044,15 +1075,17 @@ def test_main_prefers_the_flag_over_env_and_forwards_the_baseline(
         notebook_id: str,
         *,
         baseline_path: Any,
+        account_slot: str | None,
         missing_baseline_grace_until: Any = None,
         out: Any,
         progress: Any = None,
     ) -> int:
-        captured.append((notebook_id, baseline_path))
+        captured.append((notebook_id, baseline_path, account_slot))
         return await original(
             factory,
             notebook_id,
             baseline_path=baseline_path,
+            account_slot=account_slot,
             missing_baseline_grace_until=missing_baseline_grace_until,
             out=out,
             progress=progress,
@@ -1062,12 +1095,22 @@ def test_main_prefers_the_flag_over_env_and_forwards_the_baseline(
     assert canary.main(["--notebook-id", "flag-notebook"], client_factory=_Capture) == 1
     assert (
         canary.main(
-            ["--notebook-id", "flag-notebook", "--baseline", "fixtures/b.json"],
+            [
+                "--notebook-id",
+                "flag-notebook",
+                "--baseline",
+                "fixtures/b.json",
+                "--account-slot",
+                "B",
+            ],
             client_factory=_Capture,
         )
         == 1
     )
-    assert captured == [("flag-notebook", None), ("flag-notebook", Path("fixtures/b.json"))]
+    assert captured == [
+        ("flag-notebook", None, "A"),
+        ("flag-notebook", Path("fixtures/b.json"), "B"),
+    ]
 
 
 def test_main_missing_baseline_warns_on_stdout(

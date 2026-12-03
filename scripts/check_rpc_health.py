@@ -102,6 +102,7 @@ from notebooklm._env import (
     get_default_language,
 )
 from notebooklm._logging import scrub_secrets
+from notebooklm._types.enums import normalize_grpc_status
 from notebooklm._url_utils import is_notebooklm_unavailable_redirect
 from notebooklm._web.params.artifacts import (
     build_customization_choices_params as _build_customization_choices_params,
@@ -138,7 +139,7 @@ from notebooklm.rpc import (
     get_batchexecute_url,
 )
 from notebooklm.rpc.types import _QUERY_ENDPOINT_PATH
-from notebooklm.types import AudioFormat, GrpcStatusCode, SlideDeckFormat, VideoFormat
+from notebooklm.types import AudioFormat, SlideDeckFormat, VideoFormat
 
 
 class CheckStatus(str, Enum):
@@ -912,10 +913,11 @@ async def _check_toolset_preferences(
         ):
             result.status = CheckStatus.MISMATCH
             result.error = f"Expected '{rpc_id}' not in response"
-        elif exc.rpc_code == GrpcStatusCode.RESOURCE_EXHAUSTED:
-            result.error = "RPC error: RESOURCE_EXHAUSTED"
         else:
-            result.error = f"Parse error: {type(exc).__name__}"
+            status = normalize_grpc_status(exc.rpc_code)
+            result.error = (
+                f"RPC error: {status.name}" if status else f"Parse error: {type(exc).__name__}"
+            )
     else:
         result.status = CheckStatus.OK
         result.found_ids = [rpc_id]

@@ -1,6 +1,6 @@
 # Android RPC canary baseline
 
-**Last Updated:** 2026-10-28
+**Last Updated:** 2026-12-03
 
 `tests/fixtures/android/canary_baseline.json` records the response shapes and
 unknown-field counts observed by `scripts/android_grpc_canary.py` against the
@@ -12,7 +12,7 @@ immutable CI template. Three consecutive protected-main RPC health runs agree on
 
 | RPC | Structural SHA-256 | Unknown fields |
 | --- | --- | --- |
-| `GetProject` | `fd102fffd98d78658e0579edec8c6930ad5494f4bc9b38ad4b77af2a978c1b10` | 145 |
+| `GetProject` | `fd102fffd98d78658e0579edec8c6930ad5494f4bc9b38ad4b77af2a978c1b10` | 139 (A), 142 (B) |
 | `ListChatSessions` | `e6d6424e0fbcb1e967dba83ed719abf94fb78007b4d58dbc86c2b5c88756bc98` | 2 |
 
 In all three runs, opening the Android session, refreshing the bearer, reading
@@ -25,6 +25,15 @@ updating the structural baseline for v0.8.6; they do not identify the two new
 unknown fields or imply complete recovered-schema coverage. The baseline was
 updated after reviewing these diagnostics, without changing the strict canary
 comparison or the protobuf decoder.
+
+On 2026-12-03, the schema fingerprints and public read operations still matched.
+The recursive `GetProject` count varied by account slot. Slot A returned 139 in
+[RPC health run 47150272035](https://github.com/teng-lin/notebooklm-py/actions/runs/47150272035).
+Slot B returned 142 in
+[run 47056125242](https://github.com/teng-lin/notebooklm-py/actions/runs/47056125242) and
+[run 47134740872](https://github.com/teng-lin/notebooklm-py/actions/runs/47134740872).
+The canary compares the exact count for the selected CI slot. The shape is
+shared across slots. `ListChatSessions` continues to use one count for all slots.
 
 The fixture contains only structural hashes and counts. The canary continues to
 fail on either kind of drift, a missing RPC entry, or a missing baseline. Review

@@ -997,6 +997,7 @@ class WebNotebooksAPI(NotebooksAPI):
             params,
             source_path=f"/notebook/{notebook_id}",
             allow_null=True,
+            raise_on_null_status=True,
         )
         return decode_toolset_preferences(result)
 
