@@ -591,7 +591,7 @@
         ],
         "kind": "branch",
         "path": "src/notebooklm/_auth/psidts_recovery.py",
-        "id": "v087-psidts-recovery-branch-1047-1048",
+        "id": "v087-cookie-rotation-refusal-arc",
         "scenario_id": "scenario-auth-cookie-validation-healing",
         "rationale": "PR #2584 inserts a binding check before returning a failed rotation result. The tests cover both the binding-only success and the existing error for an expired or missing binding.",
         "owner": "auth maintainers",
