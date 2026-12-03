@@ -80,8 +80,8 @@ class TestToolsetPreferencesVCR:
             )
         ]
 
-    def test_cassette_carries_expected_wire_shape(self) -> None:
-        """The recorded ``EEr8Nb`` body pins the single-slot ``[notebook_id]`` request."""
+    def test_cassette_preserves_historical_request(self) -> None:
+        """Preserve the bare-ID request paired with the recorded response."""
         with CASSETTE_PATH.open(encoding="utf-8") as fh:
             cassette = yaml.safe_load(fh)
 

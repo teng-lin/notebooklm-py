@@ -61,14 +61,14 @@ Environment variables:
 
 Baseline JSON shape::
 
-    {"GetProject": {"shape": "<sha256 hex>", "unknown_fields": {"A": 38, "B": 39}},
+    {"GetProject": {"shape": "<sha256 hex>", "unknown_fields": 38},
      "ListChatSessions": {"shape": "<sha256 hex>", "unknown_fields": 0}}
 
 Usage:
     NOTEBOOKLM_PROFILE=<profile> NOTEBOOKLM_READ_ONLY_NOTEBOOK_ID=<id> \\
         python scripts/android_grpc_canary.py
     python scripts/android_grpc_canary.py --notebook-id <id> \\
-        --baseline tests/fixtures/android/canary_baseline.json --account-slot A
+        --baseline tests/fixtures/android/canary_baseline.json
 """
 
 from __future__ import annotations
@@ -79,7 +79,6 @@ import functools
 import hashlib
 import json
 import os
-import re
 import sys
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -107,7 +106,6 @@ from notebooklm.exceptions import AuthError
 
 ClientFactory = Callable[[], AbstractAsyncContextManager[Any]]
 Emit = Callable[[str], object]
-ACCOUNT_SLOTS = ("A", "B", "C")
 
 # Failure detail is bounded so a pathological exception message cannot flood
 # the step summary; the class name is the diagnostic that matters.
@@ -449,18 +447,14 @@ class BaselineEntry:
     """The reviewed shape + unknown count one RPC is expected to reproduce."""
 
     shape: str
-    unknown_fields: int | Mapping[str, int]
+    unknown_fields: int
 
 
 Baseline = Mapping[str, BaselineEntry]
 
 
-def _is_unknown_count(value: object) -> bool:
-    return type(value) is int and value >= 0
-
-
 def parse_baseline(document: object) -> Baseline:
-    """Validate the shape and shared or slot-specific count for each RPC."""
+    """Validate the ``{"<rpc>": {"shape": hex, "unknown_fields": n}}`` document."""
     if not isinstance(document, dict):
         raise ValueError("baseline must be a JSON object keyed by RPC name")
     entries: dict[str, BaselineEntry] = {}
@@ -468,16 +462,10 @@ def parse_baseline(document: object) -> Baseline:
         if not isinstance(record, dict):
             raise ValueError(f"baseline entry for {rpc!r} must be an object")
         shape = record.get("shape")
-        unknown: object = record.get("unknown_fields")
+        unknown = record.get("unknown_fields")
         if not isinstance(shape, str) or len(shape) != 64 or not _is_hex(shape):
             raise ValueError(f"baseline entry for {rpc!r} needs a 64-hex 'shape'")
-        if isinstance(unknown, dict):
-            if not unknown or any(
-                slot not in ACCOUNT_SLOTS or not _is_unknown_count(count)
-                for slot, count in unknown.items()
-            ):
-                raise ValueError(f"baseline entry for {rpc!r} has invalid 'unknown_fields' by slot")
-        elif type(unknown) is not int or unknown < 0:
+        if isinstance(unknown, bool) or not isinstance(unknown, int) or unknown < 0:
             raise ValueError(f"baseline entry for {rpc!r} needs a non-negative 'unknown_fields'")
         entries[str(rpc)] = BaselineEntry(shape=shape.lower(), unknown_fields=unknown)
     return entries
@@ -526,7 +514,6 @@ async def check_schema(
     client: Any,
     notebook_id: str,
     baseline: Baseline | None,
-    account_slot: str | None = None,
 ) -> None:
     """Strict decode: print each response's shape and unknown count, then judge.
 
@@ -573,18 +560,8 @@ async def check_schema(
         mismatches: list[str] = []
         if shape != expected.shape:
             mismatches.append(f"shape live={shape} baseline={expected.shape}")
-        counts = expected.unknown_fields
-        expected_count: int | None
-        if isinstance(counts, Mapping):
-            expected_count = counts.get(account_slot) if account_slot is not None else None
-        else:
-            expected_count = counts
-        if expected_count is None:
-            mismatches.append(
-                f"no unknown_fields baseline for account slot {account_slot or 'unset'}"
-            )
-        elif unknown != expected_count:
-            mismatches.append(f"unknown_fields live={unknown} baseline={expected_count}")
+        if unknown != expected.unknown_fields:
+            mismatches.append(f"unknown_fields live={unknown} baseline={expected.unknown_fields}")
         if mismatches:
             report.fail(step, "; ".join(mismatches))
         else:
@@ -596,7 +573,6 @@ async def run_canary(
     notebook_id: str,
     *,
     baseline_path: Path | None = None,
-    account_slot: str | None = None,
     missing_baseline_grace_until: date | None = None,
     out: Emit = print,
     progress: Emit | None = None,
@@ -629,7 +605,7 @@ async def run_canary(
                 "list_chat_sessions",
                 check_list_chat_sessions(client, notebook_id),
             )
-            await check_schema(report, client, notebook_id, baseline, account_slot)
+            await check_schema(report, client, notebook_id, baseline)
     except asyncio.CancelledError:
         raise
     except Exception as error:  # noqa: BLE001 - open/close failure is a verdict
@@ -680,11 +656,6 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--account-slot",
-        choices=ACCOUNT_SLOTS,
-        help="Account slot for a slot-specific baseline (default: inferred from the CI profile).",
-    )
-    parser.add_argument(
         "--missing-baseline-grace-until",
         type=date.fromisoformat,
         default=None,
@@ -717,11 +688,6 @@ def main(
         )
         return 2
     factory = client_factory or _default_client_factory(args.timeout)
-    # Protected-main qualification already sets this profile on every Android lane.
-    profile = re.fullmatch(
-        r"ci-([A-C])-rpc-health-android", os.environ.get("NOTEBOOKLM_PROFILE", "")
-    )
-    account_slot = args.account_slot or (profile.group(1) if profile else None)
     emit = functools.partial(print, flush=True)
     with ExitStack() as stack:
         progress = None
@@ -734,7 +700,6 @@ def main(
                 factory,
                 notebook_id,
                 baseline_path=args.baseline,
-                account_slot=account_slot,
                 missing_baseline_grace_until=args.missing_baseline_grace_until,
                 out=emit,
                 progress=progress,

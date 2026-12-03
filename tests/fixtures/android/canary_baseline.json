@@ -1,7 +1,7 @@
 {
   "GetProject": {
     "shape": "fd102fffd98d78658e0579edec8c6930ad5494f4bc9b38ad4b77af2a978c1b10",
-    "unknown_fields": {"A": 139, "B": 142}
+    "unknown_fields": 139
   },
   "ListChatSessions": {
     "shape": "e6d6424e0fbcb1e967dba83ed719abf94fb78007b4d58dbc86c2b5c88756bc98",

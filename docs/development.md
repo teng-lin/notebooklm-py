@@ -1590,10 +1590,9 @@ across runs) and an `UNKNOWN <rpc> <n>` count of fields the recovered schema doe
 not declare. A non-zero count is the steady state (the app protos are a subset of
 what the server sends; `GetProject` carries dozens), so drift is judged against a
 hand-authored baseline, not zero: the job passes
-`--baseline tests/fixtures/android/canary_baseline.json`. Each RPC records a
-shape and either a shared `unknown_fields` count or exact counts keyed by CI
-account slot. Any RPC whose live shape or count differs prints
-`FAIL schema <rpc> … live=… baseline=…`. Until that
+`--baseline tests/fixtures/android/canary_baseline.json`
+(`{"<rpc>": {"shape": "<hex>", "unknown_fields": <n>}}`), and any RPC whose live
+shape or count differs prints `FAIL schema <rpc> … live=… baseline=…`. Until that
 file exists the job prints `WARN baseline missing …`, runs in diagnostic mode
 (green), and raises a `::warning::` annotation on the run so the inert drift
 check stays visible; author the file by hand from a reviewed run's
@@ -1607,12 +1606,9 @@ chat turn, so the canary never calls it. Run it locally against your own profile
 
 ```bash
 NOTEBOOKLM_PROFILE=<profile> NOTEBOOKLM_READ_ONLY_NOTEBOOK_ID=<id> \
-  uv run python scripts/android_grpc_canary.py
+  uv run python scripts/android_grpc_canary.py \
+    --baseline tests/fixtures/android/canary_baseline.json
 ```
-
-To compare against a CI baseline with the corresponding CI template and profile,
-pass `--baseline tests/fixtures/android/canary_baseline.json --account-slot A`
-using the appropriate slot. The workflow infers the slot from its profile name.
 
 It never writes the baseline, fixtures, cassettes, or the evidence ledger; a
 changed `SHAPE`/`UNKNOWN` value is a prompt to re-capture, review, and update the
