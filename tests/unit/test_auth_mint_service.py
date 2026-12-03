@@ -774,15 +774,16 @@ class _SecretCarrier:
 async def test_cancelled_mint_returns_before_worker_settles_and_worker_retains_only_arguments(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    started = threading.Event()
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
     release = threading.Event()
     finished = threading.Event()
     module = types.ModuleType("gpsoauth")
 
     def perform_oauth(*_args: object, **_kwargs: object) -> dict[str, str]:
-        started.set()
+        loop.call_soon_threadsafe(started.set)
         try:
-            assert release.wait(2.0)
+            release.wait()
             return {"Auth": "unused"}
         finally:
             finished.set()
@@ -796,21 +797,21 @@ async def test_cancelled_mint_returns_before_worker_settles_and_worker_retains_o
     task = asyncio.create_task(service.mint(token))
     del token
     del secret
-    for _ in range(100):
-        if started.is_set():
-            break
-        await asyncio.sleep(0)
-    assert started.is_set()
-
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    gc.collect()
-    assert not finished.is_set()
-    assert secret_ref() is not None
-    assert vars(service) == {}
-    release.set()
-    assert finished.wait(2.0)
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(asyncio.shield(task), timeout=5)
+        gc.collect()
+        assert not finished.is_set()
+        assert secret_ref() is not None
+        assert vars(service) == {}
+    finally:
+        release.set()
+        if not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+    assert finished.wait(5)
 
 
 @pytest.mark.asyncio
