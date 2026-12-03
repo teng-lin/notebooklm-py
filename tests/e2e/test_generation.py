@@ -25,9 +25,6 @@ from notebooklm import (
     VideoFormat,
     VideoStyle,
 )
-from notebooklm.exceptions import RPCError
-from notebooklm.rpc import RPCMethod
-from notebooklm.types import GrpcStatusCode, normalize_grpc_status
 
 from ._generation_helpers import generate_note_mind_map
 from .conftest import (
@@ -411,51 +408,6 @@ class TestSlideDeckGeneration:
             slide_length=SlideDeckLength.SHORT,
         )
         assert_generation_started(result)
-
-
-@requires_auth
-class TestDataTableGeneration:
-    """Data table generation tests."""
-
-    async def _generate(self, client, notebook_id, **options):
-        existing_ids = {
-            artifact.id for artifact in await client.artifacts.list_data_tables(notebook_id)
-        }
-        try:
-            result = await client.artifacts.generate_data_table(notebook_id, **options)
-        except RPCError as exc:
-            method = (exc.method_id or "").rsplit("/", 1)[-1]
-            if (
-                method not in (RPCMethod.CREATE_ARTIFACT.value, "CreateArtifact")
-                or normalize_grpc_status(exc.rpc_code) is not GrpcStatusCode.INVALID_ARGUMENT
-            ):
-                raise
-            current_ids = {
-                artifact.id for artifact in await client.artifacts.list_data_tables(notebook_id)
-            }
-            if current_ids - existing_ids:
-                raise
-            pytest.xfail("Google rejects Data Table creation with INVALID_ARGUMENT (#2571)")
-        assert_generation_started(result)
-
-    @pytest.mark.asyncio
-    async def test_generate_data_table_default(self, client, generation_notebook_id):
-        """Test data table generation with instructions to verify param encoding."""
-        await self._generate(
-            client,
-            generation_notebook_id,
-            instructions="Create a comparison table",
-        )
-
-    @pytest.mark.asyncio
-    @pytest.mark.variants
-    async def test_generate_data_table_with_instructions(self, client, generation_notebook_id):
-        await self._generate(
-            client,
-            generation_notebook_id,
-            instructions="Create a comparison table of key concepts",
-            language="en",
-        )
 
 
 @requires_auth

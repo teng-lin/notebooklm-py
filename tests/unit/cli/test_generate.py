@@ -2,6 +2,7 @@
 
 import asyncio
 import importlib
+import inspect
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -32,6 +33,13 @@ polling_ui_module = importlib.import_module("notebooklm.cli.polling_ui")
 
 @pytest.fixture
 def runner():
+    return CliRunner()
+
+
+@pytest.fixture
+def split_stream_runner():
+    if "mix_stderr" in inspect.signature(CliRunner).parameters:
+        return CliRunner(mix_stderr=False)
     return CliRunner()
 
 
@@ -85,7 +93,7 @@ class TestGenerateStandardTypes:
         ids=[case[0] for case in _STANDARD_GENERATE_CASES],
     )
     def test_generate_standard_type(
-        self, runner, mock_auth, output_mode, cmd, method, task_id, extra_args
+        self, split_stream_runner, mock_auth, output_mode, cmd, method, task_id, extra_args
     ):
         mock_client = create_mock_client()
         setattr(
@@ -100,10 +108,13 @@ class TestGenerateStandardTypes:
             auth_module, "fetch_tokens_with_domains", new_callable=AsyncMock
         ) as mock_fetch:
             mock_fetch.return_value = ("csrf", "session")
-            result = runner.invoke(cli, args, obj=inject_client(mock_client))
+            result = split_stream_runner.invoke(cli, args, obj=inject_client(mock_client))
         assert result.exit_code == 0, result.output
+        assert ("Studio Data Table creation is currently unavailable" in result.stderr) == (
+            cmd == "data-table"
+        )
         if output_mode == "json":
-            data = json.loads(result.output)
+            data = json.loads(result.stdout)
             assert data["task_id"] == task_id
         else:
             assert task_id in result.output or "Started" in result.output
@@ -120,7 +131,7 @@ class TestGenerateStandardTypes:
     ],
 )
 def test_generate_data_table_rejection_guidance(
-    runner,
+    split_stream_runner,
     mock_auth,
     mock_fetch_tokens,
     command,
@@ -148,11 +159,11 @@ def test_generate_data_table_rejection_guidance(
     args = ["generate", command, "List the records", "-n", "nb_123"]
     if json_output:
         args.append("--json")
-    result = runner.invoke(cli, args, obj=inject_client(mock_client))
+    result = split_stream_runner.invoke(cli, args, obj=inject_client(mock_client))
 
     assert result.exit_code == 1, result.output
     generate.assert_awaited_once()
-    assert "The server rejected this request." in result.output
+    assert "The server rejected this request." in result.stdout + result.stderr
     if json_output:
         data = json.loads(result.stdout)
         assert data["commit_state"] == commit_state.value
@@ -162,7 +173,7 @@ def test_generate_data_table_rejection_guidance(
         )
         guidance = data.get("hint", "")
     else:
-        guidance = result.stderr if result.stderr_bytes is not None else result.output
+        guidance = result.stderr
     assert ("notebooklm ask" in guidance) is show_workaround
 
 

@@ -50,8 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Web Studio creation errors (#2572, #2582).** Rejected creation requests now
-  surface the server's error. If Data Table is unavailable in the web app's
-  Studio panel, the CLI suggests using `notebooklm ask` to request CSV text.
+  surface the server's error. `generate data-table` warns that Studio table
+  creation is currently unavailable for some Google accounts. Use `notebooklm ask`
+  to request CSV text or `download data-table` to export an existing Studio table.
 
 - **MCP chat configuration (#2561).** Notebook details include the current
   chat settings, and the chat configuration tool rejects blank custom goals.
