@@ -775,12 +775,14 @@ async def test_cancelled_mint_returns_before_worker_settles_and_worker_retains_o
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     loop = asyncio.get_running_loop()
+    loop_thread = threading.get_ident()
     started = asyncio.Event()
     release = threading.Event()
     finished = threading.Event()
     module = types.ModuleType("gpsoauth")
 
     def perform_oauth(*_args: object, **_kwargs: object) -> dict[str, str]:
+        assert threading.get_ident() != loop_thread, "OAuth mint must run off the event loop"
         loop.call_soon_threadsafe(started.set)
         try:
             release.wait()
@@ -810,7 +812,7 @@ async def test_cancelled_mint_returns_before_worker_settles_and_worker_retains_o
         release.set()
         if not task.done():
             task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        await asyncio.gather(task, return_exceptions=True)
     assert finished.wait(5)
 
 
