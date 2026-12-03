@@ -416,6 +416,21 @@ def test_each_wait_recheck_requires_sid(monkeypatch: pytest.MonkeyPatch, exit_ar
         capture.wait_for_login_landing(browser.page, timeout_s=0 if exit_arm == "deadline" else 3)
 
 
+def test_login_wait_propagates_non_navigation_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    from playwright.sync_api import Error as PlaywrightError
+
+    browser = _Browser(cookies=[NID])
+    _install_browser(monkeypatch, browser)
+    failure = PlaywrightError("Protocol error: synthetic")
+    browser.page.wait_for_url.side_effect = failure
+
+    with pytest.raises(PlaywrightError) as exc:
+        capture.wait_for_login_landing(browser.page, timeout_s=3)
+
+    assert exc.value is failure
+    browser.page.wait_for_timeout.assert_not_called()
+
+
 @pytest.mark.parametrize("mode", ["interactive", "headless", "cdp"])
 @pytest.mark.parametrize(
     "invalid_sid",

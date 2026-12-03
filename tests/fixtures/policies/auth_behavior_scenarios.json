@@ -5696,6 +5696,89 @@
       "replacement_selectors": [
         "tests/unit/test_auth_account_promotion.py::TestRetryableSingleFlight::test_concurrent_reads_of_one_profile_promote_exactly_once"
       ]
+    },
+    {
+      "affected_paths": [
+        "src/notebooklm/_browser/oauth_token.py"
+      ],
+      "base_mutations": [
+        {
+          "attribute": "sync_playwright_context",
+          "count": 1,
+          "idiom": "monkeypatch.setattr",
+          "module": "oauth_token",
+          "owner_kind": "test",
+          "owner_qualname": "test_capture_cleanup_failure_preserves_parent_precedence",
+          "package": "notebooklm._browser",
+          "path": "tests/unit/test_browser_oauth_token.py"
+        }
+      ],
+      "base_selectors": [
+        "tests/unit/test_browser_oauth_token.py::test_capture_cleanup_failure_preserves_parent_precedence"
+      ],
+      "contracts": [
+        "exception",
+        "ordering",
+        "redaction_scrubbing",
+        "traceback_cause"
+      ],
+      "id": "scenario-browser-oauth-cleanup-precedence",
+      "node_mapping": [
+        {
+          "base": "tests/unit/test_browser_oauth_token.py::test_capture_cleanup_failure_preserves_parent_precedence",
+          "head": [
+            "tests/unit/test_browser_oauth_token.py::test_capture_cleanup_failure_preserves_first_error_and_finishes_cleanup[playwright]",
+            "tests/unit/test_browser_oauth_token.py::test_capture_cleanup_failure_preserves_first_error_and_finishes_cleanup[runtime]",
+            "tests/unit/test_browser_oauth_token.py::test_capture_cleanup_failure_preserves_first_error_and_finishes_cleanup[unrelated-target-message]"
+          ]
+        }
+      ],
+      "replacement_selectors": [
+        "tests/unit/test_browser_oauth_token.py::test_capture_cleanup_failure_preserves_first_error_and_finishes_cleanup"
+      ]
+    },
+    {
+      "affected_paths": [
+        "src/notebooklm/_browser/browser_capture.py"
+      ],
+      "base_mutations": [
+        {
+          "attribute": "heal_captured_state",
+          "count": 1,
+          "idiom": "monkeypatch.setattr",
+          "module": "browser_capture",
+          "owner_kind": "test",
+          "owner_qualname": "test_interactive_login_does_not_run_the_sign_in_check",
+          "package": "notebooklm._browser",
+          "path": "tests/unit/test_browser_capture_session_candidate.py"
+        }
+      ],
+      "base_selectors": [
+        "tests/unit/test_browser_capture_session_candidate.py::test_interactive_login_does_not_run_the_sign_in_check"
+      ],
+      "contracts": [
+        "ordering",
+        "persistence_bytes",
+        "result"
+      ],
+      "id": "scenario-browser-interactive-session-validation",
+      "node_mapping": [
+        {
+          "base": "tests/unit/test_browser_capture_session_candidate.py::test_interactive_login_does_not_run_the_sign_in_check",
+          "head": [
+            "tests/unit/test_browser_capture_session_candidate.py::test_interactive_expired_sid_waits_for_google_sign_in[anonymous_return]",
+            "tests/unit/test_browser_capture_session_candidate.py::test_interactive_expired_sid_waits_for_google_sign_in[complete]",
+            "tests/unit/test_browser_capture_session_candidate.py::test_interactive_expired_sid_waits_for_google_sign_in[inconclusive_probe]",
+            "tests/unit/test_browser_capture_session_candidate.py::test_interactive_expired_sid_waits_for_google_sign_in[late_sid]",
+            "tests/unit/test_browser_capture_session_candidate.py::test_interactive_expired_sid_waits_for_google_sign_in[remain_on_google]",
+            "tests/unit/test_browser_capture_session_candidate.py::test_interactive_sign_out_after_initial_probe_preserves_storage"
+          ]
+        }
+      ],
+      "replacement_selectors": [
+        "tests/unit/test_browser_capture_session_candidate.py::test_interactive_expired_sid_waits_for_google_sign_in",
+        "tests/unit/test_browser_capture_session_candidate.py::test_interactive_sign_out_after_initial_probe_preserves_storage"
+      ]
     }
   ],
   "version": 1
