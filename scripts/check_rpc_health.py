@@ -85,10 +85,13 @@ from uuid import uuid4
 import httpx
 
 try:
+    from scripts._ci_data_table_inventory import inspect_data_tables
     from scripts._ci_rpc_progress import live_progress, progress_note, progress_phase, trace_probe
 except ModuleNotFoundError:
+    from _ci_data_table_inventory import inspect_data_tables
     from _ci_rpc_progress import live_progress, progress_note, progress_phase, trace_probe
 
+from notebooklm import NotebookLMClient
 from notebooklm._auth.tokens import LoadPolicy, _load_stored_auth
 from notebooklm._env import (
     BUILD_LABEL_STALE_AFTER_DAYS,
@@ -2300,6 +2303,8 @@ async def run_health_check(
     storage_path = resolve_storage_path()
     print(f"Fetching auth tokens... (source: {describe_auth_source(storage_path)})")
     auth = await load_auth(storage_path)
+    async with NotebookLMClient(auth) as inventory_client:
+        await inspect_data_tables(inventory_client, progress_note)
     progress_note("Authentication ready; RPC-ID checks validate response IDs, not full behavior")
     print(f"Auth OK (CSRF token length: {len(auth.csrf_token)})")
     print(f"  base host:     {httpx.URL(get_base_url()).host} (from: {base_url_source})")

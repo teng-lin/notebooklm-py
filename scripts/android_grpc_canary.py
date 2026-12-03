@@ -92,8 +92,10 @@ from pathlib import Path
 from typing import Any, cast
 
 if __package__:
+    from ._ci_data_table_inventory import inspect_data_tables
     from ._ci_progress import open_progress_stream
 else:
+    from _ci_data_table_inventory import inspect_data_tables
     from _ci_progress import open_progress_stream
 
 from google.protobuf.descriptor import FieldDescriptor
@@ -648,6 +650,7 @@ async def run_canary(
                 report.fail("open", describe_failure(error))
                 return 1
             await run_step(report, "bearer", check_bearer(client))
+            await inspect_data_tables(client, progress or out)
             await run_step(report, "get_project", check_get_project(client, notebook_id))
             await run_step(
                 report,
