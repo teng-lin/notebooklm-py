@@ -546,6 +546,7 @@ async def _assert_upload_rejected_before_body(server: HttpFaultServer, target: s
         head, _, body = response.partition(b"\r\n\r\n")
         assert head.startswith(b"HTTP/1.1 500 ")
         assert body == b"fault service request failed"
+        assert server.errors == ["AssertionError"]
     finally:
         writer.close()
         await writer.wait_closed()
