@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -12,6 +13,7 @@ from notebooklm._logging import get_request_id, reset_request_id, set_request_id
 from notebooklm._web.transport.errors import TransportServerError
 from notebooklm._web.transport.executor import RpcExecutor
 from notebooklm._web.transport.request_types import AuthSnapshot
+from notebooklm._web.wire.decoder import decode_response
 from notebooklm.auth import AuthTokens
 from notebooklm.exceptions import DecodingError, UnknownRPCMethodError
 from notebooklm.rpc import (
@@ -23,6 +25,7 @@ from notebooklm.rpc import (
     RPCTimeoutError,
     ServerError,
 )
+from notebooklm.types import GrpcStatusCode
 from tests._helpers.client_factory import build_client_shell_for_tests
 
 
@@ -370,6 +373,21 @@ async def test_execute_threads_override_source_allow_null_and_retry_flag(monkeyp
             "raise_on_null_status": True,
         }
     ]
+
+
+@pytest.mark.asyncio
+async def test_toolset_preferences_rejects_status_on_encoded_null() -> None:
+    owner = _Owner()
+    method = RPCMethod.LIST_TOOLSET_PREFERENCES
+    frame = ["wrb.fr", method.value, " \tnull\n", None, None, [3]]
+    owner.response = _ok_response(")]}'\n\n" + json.dumps([frame]))
+    executor = _executor(owner, decode_response=decode_response)
+
+    with pytest.raises(RPCError) as exc:
+        await executor.rpc_call(
+            method, ["notebooks/abc"], allow_null=True, raise_on_null_status=True
+        )
+    assert exc.value.rpc_code == GrpcStatusCode.INVALID_ARGUMENT
 
 
 @pytest.mark.asyncio

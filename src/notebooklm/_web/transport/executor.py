@@ -99,6 +99,7 @@ class DecodeResponse(Protocol):
         *,
         allow_null: bool = False,
         raise_on_null_status: bool = False,
+        strict_null_status: bool = False,
     ) -> Any: ...
 
 
@@ -495,13 +496,13 @@ class RpcExecutor(RequestPolicyOwner):
                     mark_unconfirmed(error)
                 raise
 
+        decode_options = {"allow_null": allow_null, "raise_on_null_status": raise_on_null_status}
+        if method is RPCMethod.LIST_TOOLSET_PREFERENCES and raise_on_null_status:
+            # This read can return an empty result. Check encoded null statuses
+            # with the same rules as the live RPC health probe.
+            decode_options["strict_null_status"] = True
         try:
-            result = self._decode_response(
-                response.text,
-                resolved_id,
-                allow_null=allow_null,
-                raise_on_null_status=raise_on_null_status,
-            )
+            result = self._decode_response(response.text, resolved_id, **decode_options)
             elapsed = time.perf_counter() - start
             logger.debug("RPC %s completed in %.3fs", method.name, elapsed)
             return result
