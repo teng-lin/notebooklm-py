@@ -78,6 +78,7 @@ def test_extract_registry() -> None:
 def test_diff_buckets() -> None:
     ours = parse_ids_from_text(_TYPES)
     live = extract_registry(_BUNDLE)
+    live["f3dkp"] = "/LabsTailwindOrchestrationService.GenerateTableArtifact"
     buckets = diff(ours, live, _BUNDLE)
 
     assert set(buckets["confirmed"]) == {"wXbhsf", "CCqFvf"}

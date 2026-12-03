@@ -923,7 +923,10 @@ class TestArtifactsAPI:
         httpx_mock.add_response(content=table_response.encode())
 
         async with NotebookLMClient(auth_tokens) as client:
-            result = await client.artifacts.generate_data_table("nb_123")
+            with pytest.warns(
+                UserWarning, match="Studio no longer supports creating new Data Tables"
+            ):
+                result = await client.artifacts.generate_data_table("nb_123")
 
         assert result is not None
         assert result.task_id == "dt_123"

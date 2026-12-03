@@ -1117,7 +1117,7 @@ def generate_data_table(
 ):
     """Generate data table.
 
-    Studio Data Table creation is currently unavailable for some Google accounts.
+    NotebookLM Studio no longer supports creating new Data Tables.
     Use 'notebooklm ask' to request CSV text from your sources.
 
     \b
@@ -1138,10 +1138,6 @@ def generate_data_table(
         timeout=timeout,
         interval=interval,
         max_retries=max_retries,
-    )
-    click.echo(
-        "Warning: Studio Data Table creation is currently unavailable for some Google accounts.",
-        err=True,
     )
     return _run_generate(ctx=ctx, client_auth=client_auth, request=request, json_output=json_output)
 

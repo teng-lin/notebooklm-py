@@ -3308,7 +3308,7 @@
     },
     {
       "kind": "from",
-      "lineno": 41,
+      "lineno": 42,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3317,7 +3317,7 @@
     },
     {
       "kind": "from",
-      "lineno": 42,
+      "lineno": 43,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3326,7 +3326,7 @@
     },
     {
       "kind": "from",
-      "lineno": 58,
+      "lineno": 59,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3335,7 +3335,7 @@
     },
     {
       "kind": "from",
-      "lineno": 78,
+      "lineno": 79,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3344,7 +3344,7 @@
     },
     {
       "kind": "from",
-      "lineno": 114,
+      "lineno": 115,
       "scope": "__getattr__",
       "scope_kind": "function",
       "source": "notebooklm._artifacts",
@@ -11961,7 +11961,7 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23213,
+      "lines": 23209,
       "modules": 76
     },
     "mcp": {
@@ -11969,7 +11969,7 @@
       "modules": 43
     },
     "root": {
-      "lines": 28639,
+      "lines": 28650,
       "modules": 94
     },
     "rpc": {
@@ -11994,7 +11994,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157403,
+    "authored_lines": 157410,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

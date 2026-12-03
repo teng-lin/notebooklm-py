@@ -1,4 +1,3 @@
-import csv
 import json
 import os
 import tempfile
@@ -200,17 +199,6 @@ def is_valid_json(path: str) -> bool:
         return False
 
 
-def is_valid_csv(path: str) -> bool:
-    """Check if file is valid CSV with headers."""
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            reader = csv.reader(f)
-            rows = list(reader)
-            return len(rows) > 0 and len(rows[0]) > 0
-    except (csv.Error, OSError, UnicodeDecodeError):
-        return False
-
-
 @requires_auth
 class TestDownloadReport:
     @pytest.mark.asyncio
@@ -261,23 +249,3 @@ class TestDownloadMindMap:
                 if _managed_bindings() is not None:
                     raise
                 pytest.skip("No mind map artifact available")
-
-
-@requires_auth
-class TestDownloadDataTable:
-    @pytest.mark.asyncio
-    @pytest.mark.readonly
-    async def test_download_data_table(self, client, read_only_notebook_id):
-        """Downloads existing data table as CSV - read-only."""
-        with tempfile.TemporaryDirectory() as tmpdir:
-            output_path = os.path.join(tmpdir, "data.csv")
-            try:
-                result = await client.artifacts.download_data_table(
-                    read_only_notebook_id, output_path
-                )
-                assert result == output_path
-                assert os.path.exists(output_path)
-                assert os.path.getsize(output_path) > 0
-                assert is_valid_csv(output_path), "Downloaded data table is not valid CSV"
-            except ArtifactNotReadyError:
-                pytest.skip("No completed data table artifact available")
