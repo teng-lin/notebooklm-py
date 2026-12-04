@@ -753,7 +753,6 @@ class TestSourceAdd:
     def test_source_add_file_surfaces_http_200_finalize_failure(
         self,
         runner,
-        mock_auth,
         tmp_path,
         auth_tokens,
         httpx_mock,
@@ -785,7 +784,7 @@ class TestSourceAdd:
         args = ["source", "add", str(path), "--type", "file", "-n", notebook_id]
         if json_output:
             args.append("--json")
-        with patch.object(auth_module, "fetch_tokens_with_domains", return_value=("csrf", "sid")):
+        with patch.object(helpers_module, "get_auth_tokens", return_value=auth_tokens):
             result = runner.invoke(cli, args, obj=inject_client(NotebookLMClient(auth_tokens)))
 
         assert result.exit_code == 1
