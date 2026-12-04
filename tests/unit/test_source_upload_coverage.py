@@ -627,6 +627,8 @@ class TestUploadFileStreamingFileObject:
             captured["body"] = b"".join(chunks)
             resp = MagicMock()
             resp.raise_for_status = MagicMock()
+            resp.headers = {"x-goog-upload-status": "final"}
+            resp.content = b""
             return resp
 
         client.post = _post
@@ -671,6 +673,8 @@ class TestUploadFileStreamingFileObject:
             captured["body"] = b"".join(chunks)
             resp = MagicMock()
             resp.raise_for_status = MagicMock()
+            resp.headers = {"x-goog-upload-status": "final"}
+            resp.content = b""
             return resp
 
         client.post = _post
@@ -1231,7 +1235,9 @@ class _FakeCurlClient(CurlCffiAsyncClient):
         self.stream_upload_calls.append(
             {"url": url, "source": source, "total_bytes": total_bytes, "headers": dict(headers)}
         )
-        return httpx.Response(200, request=httpx.Request("POST", url))
+        return httpx.Response(
+            200, headers={"x-goog-upload-status": "final"}, request=httpx.Request("POST", url)
+        )
 
     async def post(self, *_args: Any, **_kwargs: Any) -> httpx.Response:
         self.post_calls += 1
@@ -1324,7 +1330,9 @@ async def test_a_failing_caller_fd_close_is_logged_and_never_fails_the_upload() 
 
         async def post(self, url: str, headers: Any, content: Any) -> httpx.Response:
             body["sent"] = b"".join([chunk async for chunk in content])
-            return httpx.Response(200, request=httpx.Request("POST", url))
+            return httpx.Response(
+                200, headers={"x-goog-upload-status": "final"}, request=httpx.Request("POST", url)
+            )
 
     pipeline = _make_pipeline(async_client_factory=MagicMock(return_value=_CollectingClient()))
 
@@ -1518,7 +1526,9 @@ class _BlockingPostClient:
         await self._release.wait()
         if self._failure is not None:
             raise self._failure
-        return httpx.Response(200, request=httpx.Request("POST", url))
+        return httpx.Response(
+            200, headers={"x-goog-upload-status": "final"}, request=httpx.Request("POST", url)
+        )
 
 
 @pytest.mark.asyncio

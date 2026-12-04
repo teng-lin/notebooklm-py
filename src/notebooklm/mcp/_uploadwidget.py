@@ -172,7 +172,7 @@ _WIDGET_HTML = """<!doctype html>
        if(res.ok){ok++;uploadUrls[i]=null;confirmUpload(tok);} // burn locally + auto-confirm the add (#1891)
        else if(res.headers.get("X-NotebookLM-Upload-Status")==="unconfirmed"){
          frozen++;uploadUrls[i]=null;confirmUpload(tok);
-         log("Registration unconfirmed: check source_list before requesting a new upload link.");
+         log("Upload unconfirmed. Check source_list before requesting a new upload link.");
        }
        else failed++;                                    // confirmed failure remains retryable
      }catch(e){log("❌ "+file.name+": upload failed (CSP/CORS/network): "+e);failed++;} // transient → retryable

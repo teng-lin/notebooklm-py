@@ -6719,7 +6719,7 @@
     },
     {
       "kind": "from",
-      "lineno": 29,
+      "lineno": 30,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.sources._upload_decode",
@@ -7223,7 +7223,7 @@
     },
     {
       "kind": "from",
-      "lineno": 110,
+      "lineno": 111,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.sources.upload",
@@ -7232,7 +7232,7 @@
     },
     {
       "kind": "from",
-      "lineno": 111,
+      "lineno": 112,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.sources.upload",
@@ -7241,7 +7241,7 @@
     },
     {
       "kind": "from",
-      "lineno": 270,
+      "lineno": 271,
       "scope": "SourceUploadPipeline._client_factory",
       "scope_kind": "function",
       "source": "notebooklm._web.sources.upload",
@@ -7250,7 +7250,7 @@
     },
     {
       "kind": "from",
-      "lineno": 1128,
+      "lineno": 1129,
       "scope": "SourceUploadPipeline.upload_file_streaming._do_finalize",
       "scope_kind": "function",
       "source": "notebooklm._web.sources.upload",
@@ -11953,7 +11953,7 @@
       "modules": 56
     },
     "app": {
-      "lines": 14631,
+      "lines": 14636,
       "modules": 47
     },
     "auth": {
@@ -11965,7 +11965,7 @@
       "modules": 76
     },
     "mcp": {
-      "lines": 12377,
+      "lines": 12375,
       "modules": 43
     },
     "root": {
@@ -11989,12 +11989,12 @@
       "modules": 18
     },
     "web": {
-      "lines": 34277,
+      "lines": 34301,
       "modules": 97
     }
   },
   "summary": {
-    "authored_lines": 157412,
+    "authored_lines": 157439,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

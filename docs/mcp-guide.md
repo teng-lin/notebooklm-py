@@ -232,7 +232,7 @@ bearer-only deploy → the two file tools return a clear "not configured" error
   stream against it and rejects a corrupted transfer with a clean 400 (retryable) *before*
   adding the source.
 - Links use HMAC-URL authentication (not bearer/OAuth) and expire on server restart.
-- An upload link is frozen after an unconfirmed source registration. Check
+- An upload link is frozen when source registration or upload finalization is unconfirmed. Check
   `source_list` before requesting a new link so an uncertain commit is not duplicated.
   `await_upload` reports `unconfirmed` for that link instead of asking you to poll
   again. The upload widget retires the frozen link and shows the same reconciliation

@@ -47,7 +47,7 @@ from starlette.types import Receive, Scope, Send
 
 from .._app import download as download_core
 from .._app import source_add as add_core
-from .._app.errors import ErrorCategory, classify
+from .._app.errors import ErrorCategory, classify, unconfirmed_hint
 from ..exceptions import AuthError, NotebookLMError, ValidationError
 from ..outcomes import format_operation_metadata, operation_metadata_payload
 from ._context import get_client_from_app
@@ -512,7 +512,7 @@ def register_file_routes(mcp: FastMCP, config: FileTransferConfig) -> None:
 
     @mcp.custom_route("/files/ul/{token}", methods=["POST", "PUT"])
     async def upload_route(request: Request) -> Response:
-        """Validate and consume a signed upload request, freezing uncertain registrations."""
+        """Validate a signed upload request and freeze its link on uncertain outcomes."""
         token = request.path_params["token"]
         try:
             payload = config.signer.verify(token, op="ul")
@@ -758,6 +758,37 @@ def register_file_routes(mcp: FastMCP, config: FileTransferConfig) -> None:
                     operation = operation_metadata_payload(exc)
                     retained_id = operation.get("source_id")
                     stage = operation.get("stage")
+                    if getattr(exc, "unconfirmed", False):
+                        # Either registration or finalization may have committed.
+                        # Freeze the link so a replay cannot create a duplicate.
+                        if retained_id is not None:
+                            detail = f"The upload link is frozen. {unconfirmed_hint(exc)}"
+                            ready_hint = (
+                                "The upload link is frozen. Check source_list for "
+                                f"source {retained_id} before requesting a new link."
+                            )
+                        else:
+                            detail = (
+                                "The source registration could not be confirmed, so it may or "
+                                "may not exist. This upload link is frozen to prevent a duplicate; "
+                                "check the notebook's source list before requesting a new link."
+                            )
+                            ready_hint = (
+                                "The upload link is frozen. Check source_list to reconcile "
+                                "the uncertain registration before requesting a new link."
+                            )
+                        config.jti_store.commit(
+                            jti,
+                            payload["exp"],
+                            result={"status": "unconfirmed", "hint": ready_hint},
+                        )
+                        committed = True
+                        response = _upstream_error_response(exc, note=detail)
+                        response.headers["X-NotebookLM-Upload-Status"] = "unconfirmed"
+                        response.headers["Access-Control-Expose-Headers"] = (
+                            "X-NotebookLM-Upload-Status"
+                        )
+                        return response
                     if retained_id is not None:
                         return _upstream_error_response(
                             exc,
@@ -767,39 +798,6 @@ def register_file_routes(mcp: FastMCP, config: FileTransferConfig) -> None:
                                 "retry cleanly."
                             ),
                         )
-                    # An UNCONFIRMED registration (#2220) reaches neither branch
-                    # above: its idempotency probe could not say whether the
-                    # register committed, so there is no confirmed ``source_id``.
-                    # Report that uncertainty instead of asserting either a
-                    # successful upload or an absence of upstream changes.
-                    if getattr(exc, "unconfirmed", False):
-                        # The registration may already have committed upstream.
-                        # Freeze this capability until its signed expiry instead
-                        # of releasing it for a retry that can create a duplicate.
-                        config.jti_store.commit(
-                            jti,
-                            payload["exp"],
-                            result={
-                                "status": "unconfirmed",
-                                "hint": "The upload link is frozen. Check source_list to reconcile "
-                                "the uncertain registration before requesting a new link.",
-                            },
-                        )
-                        committed = True
-                        response = _upstream_error_response(
-                            exc,
-                            note=(
-                                "The source registration could "
-                                "not be confirmed, so it may or may not exist. This "
-                                "upload link is frozen to prevent a duplicate; check "
-                                "the notebook's source list before requesting a new link."
-                            ),
-                        )
-                        response.headers["X-NotebookLM-Upload-Status"] = "unconfirmed"
-                        response.headers["Access-Control-Expose-Headers"] = (
-                            "X-NotebookLM-Upload-Status"
-                        )
-                        return response
                     return _upstream_error_response(
                         exc,
                         note="Your file uploaded, but adding it as a source failed "
@@ -824,7 +822,7 @@ def register_file_routes(mcp: FastMCP, config: FileTransferConfig) -> None:
             # covers the 429, confirmed validation / upstream / OSError returns, and a
             # mid-stream disconnect (``CancelledError`` ⊂ ``BaseException``, which
             # ``finally`` still runs on — an ``except Exception`` would miss it and wedge
-            # the jti in the active set). A successful or unconfirmed registration keeps
-            # the jti burned; the latter may already have committed upstream.
+            # the jti in the active set). A successful or unconfirmed upload keeps
+            # the jti burned because the source may already exist upstream.
             if not committed:
                 config.jti_store.rollback(jti)

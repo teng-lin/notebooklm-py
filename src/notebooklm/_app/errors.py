@@ -233,6 +233,11 @@ def unconfirmed_hint(exc: BaseException) -> str:
     """Return operation-aware recovery guidance for an uncertain write."""
     metadata = getattr(exc, "operation_metadata", None)
     operation = None if metadata is None else metadata.operation
+    if metadata is not None and metadata.stage == "upload_finalize" and metadata.source_id:
+        return (
+            f"Check source {metadata.source_id} in the notebook before retrying. "
+            "The upload may already have completed."
+        )
     if operation is not None and operation.startswith("sharing."):
         return (
             "Inspect the notebook's current sharing permissions before retrying. "
