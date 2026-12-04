@@ -819,6 +819,7 @@ class TestAddFileSource:
         # Step 3: Mock upload finalize response
         httpx_mock.add_response(
             url=re.compile(r".*upload/_/\?authuser=0&upload_id=.*"),
+            headers={"x-goog-upload-status": "final"},
             content=b"OK: Enqueued blob bytes to spanner queue for processing.",
         )
 
@@ -867,7 +868,9 @@ class TestAddFileSource:
             url=re.compile(r".*upload/_/\?authuser=0$"),
             headers={"x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=x"},
         )
-        httpx_mock.add_response(url=re.compile(r".*upload_id=.*"), content=b"OK")
+        httpx_mock.add_response(
+            url=re.compile(r".*upload_id=.*"), headers={"x-goog-upload-status": "final"}
+        )
 
         async with NotebookLMClient(auth_tokens) as client:
             await client.sources.add_file("nb_123", test_file)
@@ -918,7 +921,9 @@ class TestAddFileSource:
             url=re.compile(r".*upload/_/\?authuser=0$"),
             headers={"x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=y"},
         )
-        httpx_mock.add_response(url=re.compile(r".*upload_id=.*"), content=b"OK")
+        httpx_mock.add_response(
+            url=re.compile(r".*upload_id=.*"), headers={"x-goog-upload-status": "final"}
+        )
 
         async with NotebookLMClient(auth_tokens) as client:
             await client.sources.add_file("nb_123", test_file)
@@ -960,7 +965,9 @@ class TestAddFileSource:
             url=re.compile(r".*upload/_/\?authuser=0$"),
             headers={"x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=z"},
         )
-        httpx_mock.add_response(url=re.compile(r".*upload_id=.*"), content=b"OK")
+        httpx_mock.add_response(
+            url=re.compile(r".*upload_id=.*"), headers={"x-goog-upload-status": "final"}
+        )
 
         async with NotebookLMClient(auth_tokens) as client:
             await client.sources.add_file("nb_123", test_file)
@@ -1016,6 +1023,7 @@ class TestAddEpubFileSource:
         # Step 3: Mock upload finalize
         httpx_mock.add_response(
             url=re.compile(r".*upload/_/\?authuser=0&upload_id=.*"),
+            headers={"x-goog-upload-status": "final"},
             content=b"OK: Enqueued blob bytes to spanner queue for processing.",
         )
 

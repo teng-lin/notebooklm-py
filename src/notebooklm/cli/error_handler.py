@@ -364,7 +364,7 @@ def handle_errors(verbose: bool = False, json_output: bool = False) -> Generator
         if isinstance(source_id, str) and isinstance(stage, str):
             if json_out:
                 extra = {**(extra or {}), "source_id": source_id, "stage": stage}
-            else:
+            elif not getattr(exc, "unconfirmed", False):
                 message = f"{message}\n{_retained_source_note(source_id, stage)}"
         _output_error(message, code, json_out, exit_code, extra=extra, hint=hint)
 

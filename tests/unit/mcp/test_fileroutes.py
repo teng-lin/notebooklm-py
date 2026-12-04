@@ -900,7 +900,8 @@ def test_upload_failed_add_frees_jti_for_retry(monkeypatch, mock_client, config)
     assert "src-ok" in second.text
 
 
-def test_upload_unconfirmed_add_freezes_jti(monkeypatch, mock_client, config) -> None:
+@pytest.mark.parametrize("source_id", [None, "src_1"], ids=["registration", "finalize"])
+def test_upload_unconfirmed_add_freezes_jti(monkeypatch, mock_client, config, source_id) -> None:
     """Freeze a possibly committed upload and reject replay without another source add."""
     from notebooklm._idempotency import mark_unconfirmed
     from notebooklm.exceptions import NetworkError
@@ -909,10 +910,17 @@ def test_upload_unconfirmed_add_freezes_jti(monkeypatch, mock_client, config) ->
     calls = 0
 
     async def fake(client, exec_plan):
-        """Model a source registration whose outcome could not be confirmed."""
         nonlocal calls
         calls += 1
-        raise mark_unconfirmed(NetworkError("connection reset"))
+        if source_id is None:
+            raise mark_unconfirmed(NetworkError("connection reset"))
+        from notebooklm.exceptions import SourceAddError
+
+        raise mark_unconfirmed(
+            SourceAddError("a.pdf", message="Missing finalize acknowledgement"),
+            source_id=source_id,
+            stage="upload_finalize",
+        )
 
     monkeypatch.setattr(_fileroutes.add_core, "execute_source_add", fake)
     app = _build(mock_client, config)
@@ -923,7 +931,12 @@ def test_upload_unconfirmed_add_freezes_jti(monkeypatch, mock_client, config) ->
 
     assert first.status_code == 502
     assert "link is frozen" in first.text
-    assert "The source registration could not be confirmed" in first.text
+    if source_id is None:
+        assert "The source registration could not be confirmed" in first.text
+    else:
+        assert f"Check source {source_id}" in first.text
+        assert "upload_finalize" in first.text
+        assert "delete it" not in first.text
     assert "Nothing was uploaded" not in first.text
     assert first.headers["X-NotebookLM-Upload-Status"] == "unconfirmed"
     assert "X-NotebookLM-Upload-Status" in first.headers["Access-Control-Expose-Headers"]
@@ -932,6 +945,8 @@ def test_upload_unconfirmed_add_freezes_jti(monkeypatch, mock_client, config) ->
     outcome = asyncio.run(_await_upload(config, url, timeout_s=0))
     assert outcome["status"] == "unconfirmed"
     assert "source_list" in outcome["hint"]
+    if source_id:
+        assert source_id in outcome["hint"]
 
 
 def test_upload_429_does_not_burn_jti(monkeypatch, mock_client, config) -> None:

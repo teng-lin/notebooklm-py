@@ -115,7 +115,7 @@ const context = {
     return {
     ok: false, status: 502,
     headers: {get: name => name === 'X-NotebookLM-Upload-Status' ? 'unconfirmed' : null},
-    text: async () => 'registration unconfirmed'
+    text: async () => 'finalization unconfirmed'
   }; }
 };
 vm.createContext(context);
@@ -128,7 +128,7 @@ elements.f.listeners.change();
   await elements.up.listeners.click();
   assert.equal(elements.up.disabled, !mixedBatch);
   assert.match(elements.sub.textContent, /unconfirmed/);
-  assert.match(elements.out.textContent, /source_list/);
+  assert.match(elements.out.textContent, /Upload unconfirmed\. Check source_list/);
   assert.equal(confirms.length, 1);
   await elements.up.listeners.click();
   assert.equal(requests, mixedBatch ? 3 : 1);

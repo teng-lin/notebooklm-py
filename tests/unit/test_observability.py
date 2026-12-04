@@ -272,6 +272,8 @@ async def test_upload_progress_callback_receives_byte_counts(
                 pass
             response = MagicMock()
             response.raise_for_status.return_value = None
+            response.headers = {"x-goog-upload-status": "final"}
+            response.content = b""
             return response
 
         with patch("httpx.AsyncClient") as mock_client_cls:

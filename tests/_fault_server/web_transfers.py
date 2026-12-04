@@ -134,7 +134,7 @@ def _start(*, baseline: bool = False) -> Reply:
 def _finalize(payload: bytes, commit: str, response: Any = None) -> Transfer:
     return Transfer(
         require_session=True,
-        response=Reply() if response is None else response,
+        response=Reply(headers={"x-goog-upload-status": "final"}) if response is None else response,
         expected_size=len(payload),
         expected_digest=hashlib.sha256(payload).hexdigest(),
         commit_id=commit,

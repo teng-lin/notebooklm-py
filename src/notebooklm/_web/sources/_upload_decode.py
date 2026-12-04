@@ -24,6 +24,7 @@ from ..._types.sources import _HTML_FILE_EXTENSIONS
 from ...exceptions import (
     AuthError,
     NetworkError,
+    SourceAddError,
     ValidationError,
 )
 from ...rpc import get_upload_url
@@ -502,6 +503,19 @@ def raise_for_upload_status(response: httpx.Response, filename: str) -> None:
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
         _raise_from_upload_http_status(exc, filename)
+
+
+def is_upload_finalized(response: httpx.Response, filename: str) -> bool:
+    """Check the Scotty finalize acknowledgement, raising on an explicit rejection."""
+    raise_for_upload_status(response, filename)
+    # Closing the resumable session can still leave the NotebookLM operation
+    # rejected. The Web finalize endpoint has returned this application error
+    # envelope. Keep its potentially sensitive details out of the exception.
+    if response.content.lstrip().startswith(b"APPLICATION_ERROR;"):
+        raise SourceAddError(
+            filename, message=f"NotebookLM rejected finalization of the upload of {filename!r}."
+        )
+    return response.headers.get("x-goog-upload-status") == "final"
 
 
 GetSourceLimit = Callable[[], Awaitable[int | None]]

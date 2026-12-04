@@ -697,6 +697,12 @@ resumable HTTP upload starts. If session setup or the combined upload/finalize
 request then fails, the source row is **retained** — the client never deletes it
 automatically.
 
+For Web uploads, a successful HTTP status must come with a final resumable
+upload status and no application error envelope. When the response leaves
+finalization unconfirmed, the error carries `unconfirmed=True` and the
+registered source ID so callers can inspect it before retrying. Source
+processing can continue after the upload is acknowledged.
+
 The failure is raised as **its own type, unwrapped**: `AuthError` on an expired
 session, `RateLimitError` on a 429, `ServerError` on a 5xx, `NetworkError` on a
 dropped connection, `ValidationError` on a rejected file, or a bare

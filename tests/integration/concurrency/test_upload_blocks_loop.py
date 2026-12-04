@@ -227,6 +227,8 @@ def _patch_async_client(mock_client_cls: MagicMock) -> MagicMock:
                 pass
         response = MagicMock()
         response.raise_for_status = MagicMock()
+        response.headers = {"x-goog-upload-status": "final"}
+        response.content = b""
         return response
 
     mock_client.post.side_effect = fake_post
@@ -377,6 +379,8 @@ async def test_add_file_open_runs_off_loop_thread(
     }
     mock_upload_response = MagicMock()
     mock_upload_response.raise_for_status = MagicMock()
+    mock_upload_response.headers = {"x-goog-upload-status": "final"}
+    mock_upload_response.content = b""
 
     with patch("httpx.AsyncClient") as mock_client_cls:
         mock_client = AsyncMock()

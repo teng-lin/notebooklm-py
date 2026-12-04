@@ -1279,6 +1279,8 @@ async def test_upload_file_streaming_redacts_upload_url_in_debug_logs(tmp_path) 
     file_path.write_bytes(b"content")
     response = MagicMock()
     response.raise_for_status = MagicMock()
+    response.headers = {"x-goog-upload-status": "final"}
+    response.content = b""
     client = AsyncMock()
     client.post = AsyncMock(return_value=response)
     client.__aenter__.return_value = client
@@ -1305,7 +1307,8 @@ def _mock_post_client() -> tuple[AsyncMock, MagicMock]:
     """Return ``(client, client_factory)`` whose ``post`` records its headers."""
     response = MagicMock()
     response.raise_for_status = MagicMock()
-    response.headers = {}
+    response.headers = {"x-goog-upload-status": "final"}
+    response.content = b""
     client = AsyncMock()
     client.post = AsyncMock(return_value=response)
     client.__aenter__.return_value = client
@@ -1486,7 +1489,9 @@ class _SuccessfulClient:
 
     async def post(self, url: str, **_kwargs: Any) -> httpx.Response:
         self.posts += 1
-        return httpx.Response(200, request=httpx.Request("POST", url))
+        return httpx.Response(
+            200, headers={"x-goog-upload-status": "final"}, request=httpx.Request("POST", url)
+        )
 
     async def aclose(self) -> None:
         self._attempts.append("new-client")

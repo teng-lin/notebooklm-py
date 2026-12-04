@@ -440,7 +440,7 @@ async def _await_upload(
     Returns one of:
     - ``{"status": "received", "source_id": ..., "file": {...}}`` — the browser/agent
       upload committed a source (same process wrote it; ADR-0024).
-    - ``{"status": "unconfirmed", "hint": ...}`` — registration is uncertain;
+    - ``{"status": "unconfirmed", "hint": ...}`` — registration or finalization is uncertain;
       reconcile with source_list before minting a new link. Do not retry this token.
     - ``{"status": "pending", "hint": ...}`` — nothing yet after ``timeout_s``; the
       model should re-invoke with the same link.

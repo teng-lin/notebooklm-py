@@ -101,6 +101,7 @@ from ._upload_decode import (  # noqa: F401
     _upload_url_origin,
     _validate_resumable_upload_url,
     _validate_upload_file_supported,
+    is_upload_finalized,
     raise_for_upload_status,
     raise_partial_upload_failure,
 )
@@ -1140,9 +1141,18 @@ class SourceUploadPipeline(RequestPolicyOwner, EpochFenced):
                                 response = await client.post(
                                     upload_url, headers=headers, content=file_stream()
                                 )
-                            # The finalize POST can also be rejected upstream (propagates via
-                            # ``asyncio.shield`` below); classify it too (#1892).
-                            raise_for_upload_status(response, diag_name)
+                            if not is_upload_finalized(response, diag_name):
+                                raise _unconfirmed(
+                                    SourceAddError(
+                                        diag_name,
+                                        message=(
+                                            "NotebookLM did not confirm upload finalization "
+                                            f"for {diag_name!r}."
+                                        ),
+                                    ),
+                                    operation="sources.add_file",
+                                    stage="upload_finalize",
+                                )
                     finally:
                         self._transport_clients.discard(client)
                 finally:

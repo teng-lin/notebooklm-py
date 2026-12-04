@@ -3,6 +3,7 @@
 import contextlib
 import importlib
 import json
+import re
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -10,9 +11,11 @@ import pytest
 from click.testing import CliRunner
 
 import notebooklm.auth as auth_module
+from notebooklm import NotebookLMClient
 from notebooklm.cli import helpers as helpers_module
 from notebooklm.exceptions import ValidationError
 from notebooklm.notebooklm_cli import cli
+from notebooklm.rpc import RPCMethod
 from notebooklm.types import (
     DriveSourceStatus,
     Source,
@@ -736,6 +739,75 @@ class TestSourceAdd:
             )
 
         assert result.exit_code == 0
+
+    @pytest.mark.parametrize("json_output", [False, True], ids=["text", "json"])
+    @pytest.mark.parametrize(
+        ("upload_status", "body", "message", "unconfirmed"),
+        [
+            ("active", b"", "did not confirm upload finalization", True),
+            (None, b"OK: Enqueued", "did not confirm upload finalization", True),
+            ("final", b"APPLICATION_ERROR;private detail", "rejected finalization", False),
+        ],
+        ids=["active", "missing-status", "application-error"],
+    )
+    def test_source_add_file_surfaces_http_200_finalize_failure(
+        self,
+        runner,
+        tmp_path,
+        auth_tokens,
+        httpx_mock,
+        build_rpc_response,
+        json_output,
+        upload_status,
+        body,
+        message,
+        unconfirmed,
+    ):
+        path = tmp_path / "notes.txt"
+        path.write_text("sample notes", encoding="utf-8")
+        notebook_id = "00000000-0000-4000-8000-000000000001"
+        source_id = "00000000-0000-4000-8000-000000000002"
+        upload_url = "https://notebooklm.google.com/upload/_/?upload_id=sample-session"
+        httpx_mock.add_response(
+            url=re.compile(r".*batchexecute.*"),
+            text=build_rpc_response(RPCMethod.ADD_SOURCE_FILE, [[source_id]]),
+        )
+        httpx_mock.add_response(
+            url=re.compile(r".*upload/_/\?authuser=0$"),
+            headers={"x-goog-upload-url": upload_url, "x-goog-upload-status": "active"},
+        )
+        httpx_mock.add_response(
+            url=upload_url,
+            headers={"x-goog-upload-status": upload_status} if upload_status is not None else {},
+            content=body,
+        )
+        args = ["source", "add", str(path), "--type", "file", "-n", notebook_id]
+        if json_output:
+            args.append("--json")
+        with patch.object(helpers_module, "get_auth_tokens", return_value=auth_tokens):
+            result = runner.invoke(cli, args, obj=inject_client(NotebookLMClient(auth_tokens)))
+
+        assert result.exit_code == 1
+        assert "private detail" not in result.output
+        assert message in result.output
+        if json_output:
+            payload = json.loads(result.stdout)
+            assert payload["error"] is True
+            assert payload["source_id"] == source_id
+            assert payload["stage"] == "upload_finalize"
+            if unconfirmed:
+                assert payload["code"] == "UNCONFIRMED_WRITE"
+                assert payload["unconfirmed"] is True
+                assert f"Check source {source_id}" in payload["hint"]
+            else:
+                assert "unconfirmed" not in payload
+        else:
+            assert "Added source:" not in result.stdout
+            assert "upload_finalize" in result.stderr
+            assert source_id in result.stderr
+            if unconfirmed:
+                assert f"Check source {source_id}" in result.stderr
+                assert "notebooklm source delete" not in result.stderr
 
     def test_source_add_file_with_mime_type_forwards_to_add_file(self, runner, mock_auth, tmp_path):
         """``--mime-type`` on the file-source path controls upload content type."""
