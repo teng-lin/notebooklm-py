@@ -1125,9 +1125,7 @@ class TestArtifactPoll:
         assert "Task Status" in result.output
 
     @pytest.mark.parametrize("status", ["completed", "not_found"])
-    def test_artifact_poll_json_reports_notebook_scope(
-        self, runner, mock_auth, monkeypatch, status
-    ):
+    def test_artifact_poll_json_output(self, runner, mock_auth, monkeypatch, status):
         notebook_id = "11111111-2222-4333-8444-555555555555"
         task_id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
         args = ["artifact", "poll", task_id, "--json"]
