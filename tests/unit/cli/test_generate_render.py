@@ -11,7 +11,7 @@ from notebooklm.cli._generate_render import format_generation_wait, generation_e
 
 def test_known_kind_includes_typical_hint() -> None:
     message = format_generation_wait(
-        GenerationWaitStarted(kind="cinematic-video", task_id="task", elapsed=0)
+        GenerationWaitStarted(kind="cinematic-video", task_id="task", notebook_id="nb", elapsed=0)
     )
     assert "video" in message
     assert "typically 30-40 min" in message
@@ -20,7 +20,7 @@ def test_known_kind_includes_typical_hint() -> None:
 
 def test_unknown_kind_omits_hint() -> None:
     event = GenerationWaitStarted(
-        kind=cast(GenerationKind, "unknown-kind"), task_id="task", elapsed=0
+        kind=cast(GenerationKind, "unknown-kind"), task_id="task", notebook_id="nb", elapsed=0
     )
     message = format_generation_wait(event)
     assert "unknown kind" in message
@@ -29,7 +29,7 @@ def test_unknown_kind_omits_hint() -> None:
 
 def test_elapsed_seconds_are_cli_wording() -> None:
     message = format_generation_wait(
-        GenerationWaitStarted(kind="audio", task_id="task", elapsed=42.7)
+        GenerationWaitStarted(kind="audio", task_id="task", notebook_id="nb", elapsed=42.7)
     )
     assert "[42s elapsed]" in message
 

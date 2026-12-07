@@ -1124,35 +1124,34 @@ class TestArtifactPoll:
         assert result.exit_code == 0
         assert "Task Status" in result.output
 
-    def test_artifact_poll_json_output(self, runner, mock_auth):
-        """`artifact poll --json` mirrors the GenerationStatus dataclass fields."""
-        from notebooklm.types import GenerationStatus
-
+    @pytest.mark.parametrize("status", ["completed", "not_found"])
+    def test_artifact_poll_json_output(self, runner, mock_auth, monkeypatch, status):
+        notebook_id = "11111111-2222-4333-8444-555555555555"
+        task_id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        args = ["artifact", "poll", task_id, "--json"]
+        if status == "not_found":
+            monkeypatch.setenv("NOTEBOOKLM_NOTEBOOK", notebook_id)
+        else:
+            args.extend(["-n", notebook_id])
+        url = "https://example.com/audio.mp3" if status == "completed" else None
         mock_client = create_mock_client()
         mock_client.artifacts.poll_status = AsyncMock(
-            return_value=GenerationStatus(
-                task_id="task_123",
-                status="completed",
-                url="https://example.com/audio.mp3",
-                error=None,
-            )
+            return_value=GenerationStatus(task_id=task_id, status=status, url=url)
         )
 
         with patch.object(
             auth_module, "fetch_tokens_with_domains", new_callable=AsyncMock
         ) as mock_fetch:
             mock_fetch.return_value = ("csrf", "session")
-            result = runner.invoke(
-                cli,
-                ["artifact", "poll", "task_123", "-n", "nb_123", "--json"],
-                obj=inject_client(mock_client),
-            )
+            result = runner.invoke(cli, args, obj=inject_client(mock_client))
 
-        assert result.exit_code == 0
-        data = json.loads(result.output)
-        assert data["task_id"] == "task_123"
-        assert data["status"] == "completed"
-        assert data["url"] == "https://example.com/audio.mp3"
+        assert result.exit_code == 0, result.output
+        mock_client.artifacts.poll_status.assert_awaited_once_with(notebook_id, task_id)
+        data = json.loads(result.stdout)
+        assert data["task_id"] == task_id
+        assert data["status"] == status
+        assert data["notebook_id"] == notebook_id
+        assert data["url"] == url
         assert data["error"] is None
 
 
@@ -1259,6 +1258,7 @@ class TestArtifactWait:
         data = json.loads(result.output)
         assert data["status"] == "completed"
         assert data["artifact_id"] == "art_123"
+        assert data["notebook_id"] == "nb_123"
 
     def test_artifact_wait_timeout_interval_forwarded(self, runner, mock_auth):
         """`artifact wait --timeout 60 --interval 5` plumbs both into
@@ -1328,6 +1328,7 @@ class TestArtifactWait:
         assert result.exit_code == 1
         data = json.loads(result.output)
         assert data["status"] == "timeout"
+        assert data["notebook_id"] == "nb_123"
 
     def test_artifact_wait_invokes_console_status(self, runner, mock_auth):
         """`artifact wait` wraps the polling call in `console.status`.
@@ -1431,19 +1432,20 @@ class TestArtifactWait:
             f"expected SIGINT exit 130, got {result.exit_code}; output={result.output!r}"
         )
         combined = result.output + (result.stderr if result.stderr_bytes else "")
-        assert "Cancelled. Resume with: notebooklm artifact poll art_sigint" in combined, (
-            f"expected canonical resume hint with artifact id; got: {combined!r}"
-        )
+        assert "Cancelled. Resume with: notebooklm artifact poll art_sigint -n nb_123" in combined
 
-    def test_artifact_wait_sigint_json_emits_cancelled_envelope(self, runner, mock_auth):
-        """Ctrl-C under ``artifact wait --json`` emits a CANCELLED envelope with
-        the resume hint, exits 130.
+    @pytest.mark.parametrize("command", [("wait",), ("retry", "--wait")])
+    def test_artifact_wait_sigint_json_emits_cancelled_envelope(self, runner, mock_auth, command):
+        """Ctrl-C emits a CANCELLED envelope with the resolved notebook.
 
         Keeps stdout-as-JSON automation from breaking on a Python traceback.
         """
         mock_client = create_mock_client()
         mock_client.artifacts.list = AsyncMock(
             return_value=[Artifact(id="art_json_sigint", title="T", _artifact_type=1, status=3)]
+        )
+        mock_client.artifacts.retry_failed = AsyncMock(
+            return_value=GenerationStatus(task_id="art_json_sigint", status="in_progress")
         )
         mock_client.artifacts.wait_for_completion = AsyncMock(side_effect=KeyboardInterrupt)
 
@@ -1453,13 +1455,14 @@ class TestArtifactWait:
             mock_fetch.return_value = ("csrf", "session")
             result = runner.invoke(
                 cli,
-                ["artifact", "wait", "art_json_sigint", "-n", "nb_123", "--json"],
+                ["artifact", *command, "art_json_sigint", "-n", "nb_123", "--json"],
                 obj=inject_client(mock_client),
             )
 
         assert result.exit_code == 130
-        assert '"code": "CANCELLED"' in result.output
-        assert "notebooklm artifact poll art_json_sigint" in result.output
+        data = json.loads(result.stdout)
+        assert data["code"] == "CANCELLED"
+        assert data["resume_hint"] == "notebooklm artifact poll art_json_sigint -n nb_123"
 
 
 # =============================================================================
@@ -1520,6 +1523,7 @@ class TestArtifactRetry:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["task_id"] == "art_123"
+        assert data["notebook_id"] == "nb_123"
         assert data["status"] == "in_progress"
 
     def test_artifact_retry_wait_blocks_until_complete(self, runner, mock_auth):
@@ -1635,6 +1639,7 @@ class TestArtifactRetry:
         data = json.loads(result.output)
         assert data["status"] == "timeout"
         assert data["artifact_id"] == "art_123"
+        assert data["notebook_id"] == "nb_123"
 
     def test_artifact_retry_refusal_exits_nonzero(self, runner, mock_auth):
         """A synchronous RateLimitError refusal surfaces as a CLI error, not

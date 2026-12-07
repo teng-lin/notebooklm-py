@@ -571,8 +571,8 @@ Python API raises instead of returning `None`.
 # Let the CLI surface the typed error envelope / message
 notebooklm generate audio --wait --json
 
-# If generation was accepted and you have a task id, poll manually
-notebooklm artifact poll <task_id> --json
+# Use the task_id and notebook_id from generation output
+notebooklm artifact poll <task_id> -n <notebook_id> --json
 ```
 
 In Python, catch `RateLimitError`, `ArtifactFeatureUnavailableError`, or

@@ -41,7 +41,7 @@ from .options import (
     notebook_option,
     wait_polling_options,
 )
-from .polling_ui import status_with_elapsed
+from .polling_ui import artifact_poll_command, status_with_elapsed
 from .rendering import (
     cli_name_to_artifact_type,
     cli_print,
@@ -495,6 +495,8 @@ def artifact_poll(ctx, task_id, notebook_id, json_output, client_auth):
     in the human-readable output). Pass it through unchanged — `poll` does
     NOT prefix-match against `artifact list`, so a freshly-issued task_id
     works even before the artifact appears in the list.
+    Pass the generation's notebook with `-n/--notebook`. The JSON output
+    includes the resolved `notebook_id` so you can verify which notebook was checked.
 
     \b
     Note: this is the same identifier `wait` accepts. The API uses one ID
@@ -506,9 +508,9 @@ def artifact_poll(ctx, task_id, notebook_id, json_output, client_auth):
     \b
     Examples:
       # Right after `generate audio` returns task_id "abc123def...":
-      notebooklm artifact poll abc123def
+      notebooklm artifact poll abc123def -n nb_456
       # JSON output for scripting:
-      notebooklm artifact poll abc123def --json
+      notebooklm artifact poll abc123def -n nb_456 --json
     """
     nb_id = require_notebook(notebook_id)
 
@@ -518,11 +520,11 @@ def artifact_poll(ctx, task_id, notebook_id, json_output, client_auth):
             status = await poll_artifact(client, nb_id_resolved, task_id)
 
             if json_output:
-                # Mirror the GenerationStatus dataclass fields so automation can
-                # introspect status / url / error without parsing prose.
+                # Include the notebook scope alongside the status fields.
                 json_output_response(
                     {
                         "task_id": status.task_id,
+                        "notebook_id": nb_id_resolved,
                         "status": status.status,
                         "url": status.url,
                         "error": status.error,
@@ -532,7 +534,7 @@ def artifact_poll(ctx, task_id, notebook_id, json_output, client_auth):
                 )
                 return
 
-            console.print("[bold cyan]Task Status:[/bold cyan]")
+            console.print(f"[bold cyan]Task Status[/bold cyan] (notebook {nb_id_resolved}):")
             console.print(status)
 
     return _run()
@@ -552,6 +554,8 @@ def artifact_wait(ctx, artifact_id, notebook_id, timeout, interval, json_output,
     a full UUID or a unique prefix (e.g., `abc` matches `abc123def...`).
     Wait blocks until status is `completed`, `failed`, or `--timeout`
     elapses; useful for scripts and LLM agents that need a synchronous gate.
+    Pass the artifact's notebook with `-n/--notebook`, using the same notebook
+    as for `generate` or `artifact list`.
 
     \b
     Note: this is the same identifier `poll` accepts. The API uses one ID
@@ -565,7 +569,7 @@ def artifact_wait(ctx, artifact_id, notebook_id, timeout, interval, json_output,
       # After `artifact list` shows id "abc123def...":
       notebooklm artifact wait abc123 -n nb_456
       # Long-running generation with longer ceiling, JSON for scripting:
-      notebooklm artifact wait abc123 --timeout 600 --json
+      notebooklm artifact wait abc123 -n nb_456 --timeout 600 --json
     """
     nb_id = require_notebook(notebook_id)
 
@@ -583,16 +587,11 @@ def artifact_wait(ctx, artifact_id, notebook_id, timeout, interval, json_output,
                 # elapsed-seconds counter. No-op under --json so stdout stays
                 # pure JSON.
                 #
-                # ``resume_hint`` plumbs the canonical M2 cancellation message
-                # (``Cancelled. Resume with: notebooklm artifact poll <id>``)
-                # so Ctrl-C during the wait surfaces a resume command instead
-                # of a Python KeyboardInterrupt traceback. Same hint shape as
-                # ``generate <kind> --wait`` because both polling loops resume
-                # via ``artifact poll``.
+                # Ctrl-C emits a resume command scoped to the resolved notebook.
                 async with status_with_elapsed(
                     f"Waiting for artifact {resolved_id} to complete...",
                     json_output=json_output,
-                    resume_hint=f"notebooklm artifact poll {resolved_id}",
+                    resume_hint=artifact_poll_command(resolved_id, nb_id_resolved),
                 ):
                     status = await wait_for_artifact(
                         client,
@@ -605,6 +604,7 @@ def artifact_wait(ctx, artifact_id, notebook_id, timeout, interval, json_output,
                 if json_output:
                     data = {
                         "artifact_id": resolved_id,
+                        "notebook_id": nb_id_resolved,
                         "status": status.status,
                         "url": status.url,
                         "error": status.error,
@@ -633,12 +633,15 @@ def artifact_wait(ctx, artifact_id, notebook_id, timeout, interval, json_output,
                     json_output_response(
                         {
                             "artifact_id": resolved_id,
+                            "notebook_id": nb_id_resolved,
                             "status": "timeout",
                             "error": f"Timed out after {timeout} seconds",
                         }
                     )
                 else:
-                    console.print(f"[red]✗ Timeout after {timeout}s[/red]")
+                    console.print(
+                        f"[red]✗ Timeout after {timeout}s[/red] (notebook {nb_id_resolved})"
+                    )
                 exit_with_code(1)
 
     return _run()
@@ -691,6 +694,7 @@ def artifact_retry(
                     json_output_response(
                         {
                             "task_id": status.task_id,
+                            "notebook_id": nb_id_resolved,
                             "status": status.status,
                             "url": status.url,
                             "error": status.error,
@@ -698,7 +702,10 @@ def artifact_retry(
                         }
                     )
                 else:
-                    console.print(f"[green]Retry started:[/green] {status.task_id}")
+                    console.print(
+                        f"[green]Retry started:[/green] {status.task_id} "
+                        f"(notebook {nb_id_resolved})"
+                    )
                     console.print(f"[bold]Status:[/bold] {status.status}")
                 return
 
@@ -709,7 +716,7 @@ def artifact_retry(
                 async with status_with_elapsed(
                     f"Waiting for retried artifact {status.task_id} to complete...",
                     json_output=json_output,
-                    resume_hint=f"notebooklm artifact poll {status.task_id}",
+                    resume_hint=artifact_poll_command(status.task_id, nb_id_resolved),
                 ):
                     final = await wait_for_artifact(
                         client,
@@ -728,6 +735,7 @@ def artifact_retry(
                     json_output_response(
                         {
                             "artifact_id": final.task_id,
+                            "notebook_id": nb_id_resolved,
                             "status": final.status,
                             "url": final.url,
                             "error": final.error,
@@ -759,12 +767,15 @@ def artifact_retry(
                     json_output_response(
                         {
                             "artifact_id": status.task_id,
+                            "notebook_id": nb_id_resolved,
                             "status": "timeout",
                             "error": f"Timed out after {timeout} seconds",
                         }
                     )
                 else:
-                    console.print(f"[red]✗ Timeout after {timeout}s[/red]")
+                    console.print(
+                        f"[red]✗ Timeout after {timeout}s[/red] (notebook {nb_id_resolved})"
+                    )
                 exit_with_code(1)
 
     return _run()

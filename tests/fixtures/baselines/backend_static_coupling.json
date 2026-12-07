@@ -10562,7 +10562,7 @@
     },
     {
       "kind": "from",
-      "lineno": 29,
+      "lineno": 30,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10571,7 +10571,7 @@
     },
     {
       "kind": "from",
-      "lineno": 30,
+      "lineno": 31,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10580,7 +10580,7 @@
     },
     {
       "kind": "from",
-      "lineno": 31,
+      "lineno": 32,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10589,7 +10589,7 @@
     },
     {
       "kind": "from",
-      "lineno": 32,
+      "lineno": 33,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10598,7 +10598,7 @@
     },
     {
       "kind": "from",
-      "lineno": 33,
+      "lineno": 34,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -11953,7 +11953,7 @@
       "modules": 56
     },
     "app": {
-      "lines": 14636,
+      "lines": 14642,
       "modules": 47
     },
     "auth": {
@@ -11961,11 +11961,11 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23209,
+      "lines": 23230,
       "modules": 76
     },
     "mcp": {
-      "lines": 12375,
+      "lines": 12382,
       "modules": 43
     },
     "root": {
@@ -11994,7 +11994,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157439,
+    "authored_lines": 157473,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

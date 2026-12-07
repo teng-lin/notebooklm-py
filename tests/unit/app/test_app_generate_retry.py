@@ -394,7 +394,7 @@ class TestHandleGenerationResult:
         assert outcome.url == "https://example.com/a.mp3"
         client.artifacts.wait_for_completion.assert_awaited_once()
         wait_start_sink.assert_called_once_with(
-            GenerationWaitStarted(kind="audio", task_id="t1", elapsed=0.0)
+            GenerationWaitStarted(kind="audio", task_id="t1", notebook_id="nb_1", elapsed=0.0)
         )
 
     @pytest.mark.asyncio
