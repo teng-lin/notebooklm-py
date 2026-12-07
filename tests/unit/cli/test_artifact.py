@@ -1435,7 +1435,7 @@ class TestArtifactWait:
         assert "Cancelled. Resume with: notebooklm artifact poll art_sigint -n nb_123" in combined
 
     @pytest.mark.parametrize("command", [("wait",), ("retry", "--wait")])
-    def test_artifact_wait_sigint_json_emits_scoped_resume_hint(self, runner, mock_auth, command):
+    def test_artifact_wait_sigint_json_emits_cancelled_envelope(self, runner, mock_auth, command):
         """Ctrl-C emits a CANCELLED envelope with the resolved notebook.
 
         Keeps stdout-as-JSON automation from breaking on a Python traceback.
