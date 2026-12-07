@@ -143,15 +143,14 @@ def test_generate_happy_path_json_snapshot(
     task_id: str,
     authed_invoke: Callable[..., Result],
 ) -> None:
-    """JSON output for the 10 generate commands is exactly
-    ``{"task_id": <id>, "status": "pending"}`` on a no-wait happy path."""
+    """No-wait generation JSON includes the task ID, notebook ID, and status."""
     result = authed_invoke(
         ["generate", cmd, "--json", "-n", "nb_123", *extra_args],
         configure=_attach_async_return(method, {"task_id": task_id, "status": "processing"}),
     )
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
-    assert payload == {"task_id": task_id, "status": "pending"}
+    assert payload == {"task_id": task_id, "notebook_id": "nb_123", "status": "pending"}
 
 
 @pytest.mark.parametrize("cmd,method,extra_args,task_id", HAPPY_PATH_CASES)
@@ -162,14 +161,13 @@ def test_generate_happy_path_text_snapshot(
     task_id: str,
     authed_invoke: Callable[..., Result],
 ) -> None:
-    """Text output for the 10 generate commands is exactly ``Started: <task_id>\\n``
-    on a no-wait happy path."""
+    """No-wait generation text identifies the task and its notebook."""
     result = authed_invoke(
         ["generate", cmd, "-n", "nb_123", *extra_args],
         configure=_attach_async_return(method, {"task_id": task_id, "status": "processing"}),
     )
     assert result.exit_code == 0, result.output
-    assert result.output == f"Started: {task_id}\n"
+    assert result.output == f"Started: {task_id} (notebook nb_123)\n"
 
 
 # ---------------------------------------------------------------------------

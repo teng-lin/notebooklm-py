@@ -493,7 +493,9 @@ def test_cli_formatter_renders_duration_for_each_axis_kind() -> None:
     """The CLI consumes semantic events and owns all duration wording."""
 
     for kind in sorted(KINDS):
-        event = GenerationWaitStarted(kind=cast(GenerationKind, kind), task_id="task-1", elapsed=0)
+        event = GenerationWaitStarted(
+            kind=cast(GenerationKind, kind), task_id="task-1", notebook_id="nb-1", elapsed=0
+        )
         rendered = format_generation_wait(event)
         hint = _TYPICAL_DURATIONS.get(cast(GenerationKind, kind))
         if kind == "revise-slide":

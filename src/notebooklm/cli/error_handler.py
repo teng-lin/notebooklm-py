@@ -229,7 +229,7 @@ def emit_cancelled_and_exit(
     surfaces a friendly resume hint instead of a Python traceback. The hint
     follows the canonical phrasing from the audit:
 
-        Cancelled. Resume with: notebooklm artifact poll <task_id>
+        Cancelled. Resume with: notebooklm artifact poll <task_id> -n <notebook_id>
 
     For ``source wait`` the parallel hint is ``notebooklm source wait <id>``
     (no separate poll command exists for sources).

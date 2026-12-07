@@ -22,6 +22,7 @@ import pytest
 pytest.importorskip("fastmcp")
 
 from fastmcp import Client  # noqa: E402 - after importorskip guard
+from fastmcp.exceptions import ToolError  # noqa: E402 - after importorskip guard
 
 from notebooklm._version_info import version_string  # noqa: E402 - after importorskip guard
 from notebooklm.exceptions import RPCError  # noqa: E402 - after importorskip guard
@@ -232,16 +233,40 @@ async def test_server_info_locks_resolved_profile_for_lifespan(
     assert paths.get_active_profile() is None
 
 
-async def test_server_info_default_omits_account(
-    mcp_call, mock_client, tmp_path, monkeypatch
+@pytest.mark.parametrize("arguments", [{}, {"include_account": False}])
+async def test_server_info_omits_account_without_opt_in(
+    arguments, mcp_call, mock_client, tmp_path, monkeypatch
 ) -> None:
-    """Default call (include_account unset) has NO ``account`` key and hits no RPC."""
+    """Omitting the flag or passing false keeps the probe local."""
     monkeypatch.setenv("NOTEBOOKLM_HOME", str(tmp_path))
     _write_authed_storage()
     mock_client.settings.get_user_settings = AsyncMock()
-    result = await mcp_call("server_info")
+    result = await mcp_call("server_info", arguments)
     assert "account" not in result.structured_content
     mock_client.settings.get_user_settings.assert_not_called()
+
+
+@pytest.mark.parametrize("include_account", ["yes", "false", 1, 0, None])
+async def test_server_info_rejects_non_boolean_include_account(
+    include_account, mcp_call, mock_client, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setenv("NOTEBOOKLM_HOME", str(tmp_path))
+    _write_authed_storage()
+    mock_client.settings.get_user_settings = AsyncMock(return_value=UserSettings())
+    with pytest.raises(ToolError, match=r"^VALIDATION: include_account must be a boolean"):
+        await mcp_call("server_info", {"include_account": include_account})
+
+    mock_client.get_account_email.assert_not_called()
+    mock_client.settings.get_user_settings.assert_not_called()
+
+
+async def test_server_info_advertises_boolean_include_account(mcp_list_tools) -> None:
+    tools = await mcp_list_tools()
+    server_info = next(tool for tool in tools if tool.name == "server_info")
+    assert server_info.input_schema["properties"]["include_account"] == {
+        "type": "boolean",
+        "default": False,
+    }
 
 
 async def test_server_info_include_account_authenticated(

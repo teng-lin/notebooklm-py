@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import shlex
 import time
 from collections.abc import AsyncIterator, Iterator
 
 from .error_handler import emit_cancelled_and_exit
 from .rendering import console
+
+
+def artifact_poll_command(task_id: str, notebook_id: str) -> str:
+    """Build a resume command scoped to the notebook being polled."""
+    return shlex.join(["notebooklm", "artifact", "poll", task_id, "-n", notebook_id])
 
 
 @contextlib.asynccontextmanager
@@ -58,4 +64,4 @@ async def status_with_elapsed(
                 await ticker_task
 
 
-__all__ = ["status_with_elapsed"]
+__all__ = ["artifact_poll_command", "status_with_elapsed"]

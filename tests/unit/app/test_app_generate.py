@@ -53,6 +53,7 @@ async def test_omitted_sources_and_language_are_not_forwarded() -> None:
         source_resolver=_sources,
     )
     assert result.kind == "audio"
+    assert result.notebook_id == "resolved-nb"
     client.artifacts.generate_audio.assert_awaited_once_with(
         "resolved-nb",
         source_ids=None,
@@ -113,7 +114,9 @@ async def test_wait_emits_one_frozen_semantic_event() -> None:
         wait_context=wait_context,
         wait_start_sink=events.append,
     )
-    assert events == [GenerationWaitStarted(kind="audio", task_id="task", elapsed=0.0)]
+    assert events == [
+        GenerationWaitStarted(kind="audio", task_id="task", notebook_id="resolved-nb", elapsed=0.0)
+    ]
     assert result.generation is not None and result.generation.status == "completed"
 
 

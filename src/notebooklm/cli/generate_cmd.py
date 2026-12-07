@@ -75,7 +75,7 @@ from .options import (
     wait_option,
     wait_polling_options,
 )
-from .polling_ui import status_with_elapsed
+from .polling_ui import artifact_poll_command, status_with_elapsed
 from .rendering import (
     console,
     json_error_response,
@@ -300,6 +300,8 @@ def _output_mind_map_result(result: Any, json_output: bool) -> None:
 def _output_generation_outcome(
     outcome: GenerationOutcome,
     json_output: bool,
+    *,
+    notebook_id: str,
     display_name: str | None = None,
 ) -> None:
     """Render a generation outcome and apply command-layer exit policy."""
@@ -323,12 +325,10 @@ def _output_generation_outcome(
         raise AssertionError("unreachable")  # pragma: no cover
 
     if json_output:
+        data = {"task_id": outcome.task_id, "notebook_id": notebook_id, "status": outcome.status}
         if outcome.status == "completed":
-            json_output_response(
-                {"task_id": outcome.task_id, "status": "completed", "url": outcome.url}
-            )
-        else:
-            json_output_response({"task_id": outcome.task_id, "status": outcome.status})
+            data["url"] = outcome.url
+        json_output_response(data)
         return
 
     if outcome.status == "completed":
@@ -337,10 +337,13 @@ def _output_generation_outcome(
         else:
             console.print(f"[green]{display_name.title()} ready[/green]")
     elif outcome.status == "scheduled":
-        console.print(f"[yellow]Scheduled:[/yellow] {outcome.task_id}")
+        console.print(f"[yellow]Scheduled:[/yellow] {outcome.task_id} (notebook {notebook_id})")
         console.print("Generation will run later at a time chosen by the server.")
     else:
-        console.print(f"[yellow]Started:[/yellow] {outcome.task_id or outcome.raw_status}")
+        console.print(
+            f"[yellow]Started:[/yellow] {outcome.task_id or outcome.raw_status} "
+            f"(notebook {notebook_id})"
+        )
 
 
 def _render_generation_result(
@@ -363,6 +366,7 @@ def _render_generation_result(
     _output_generation_outcome(
         result.generation,
         json_output,
+        notebook_id=result.notebook_id,
         display_name=generation_display_name(request),
     )
 
@@ -427,7 +431,7 @@ def _run_generate(
                 wait_context=lambda event: status_with_elapsed(
                     format_generation_wait(event),
                     json_output=json_output,
-                    resume_hint=f"notebooklm artifact poll {event.task_id}",
+                    resume_hint=artifact_poll_command(event.task_id, event.notebook_id),
                 ),
                 wait_start_sink=(
                     None

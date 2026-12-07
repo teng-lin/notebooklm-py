@@ -80,6 +80,7 @@ class GenerationExecutionResult:
     """Typed generation executor result for command-layer rendering."""
 
     kind: GenerationKind
+    notebook_id: str
     generation: GenerationOutcome | None = None
     mind_map: MindMap | MindMapResult | None = None
 
@@ -249,6 +250,7 @@ async def execute_generation(
                 result = await _generate_mind_map()
             return GenerationExecutionResult(
                 kind=request.kind,
+                notebook_id=nb_id_resolved,
                 mind_map=result,
             )
 
@@ -270,6 +272,7 @@ async def execute_generation(
         )
         return GenerationExecutionResult(
             kind=request.kind,
+            notebook_id=nb_id_resolved,
             generation=outcome,
         )
 

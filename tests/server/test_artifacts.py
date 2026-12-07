@@ -89,6 +89,7 @@ def test_generate_builds_typed_requests_with_preserved_rest_defaults(
         captured.append(request)
         return GenerationExecutionResult(
             kind=request.kind,
+            notebook_id=request.notebook_id,
             generation=GenerationOutcome(status="pending", kind=request.kind, task_id="task-1"),
         )
 
@@ -413,7 +414,7 @@ def test_cleanup_missing_path_is_noop(tmp_path: object) -> None:
 
 def test_generation_payload_mind_map_returns_inline() -> None:
     # A mind-map renders synchronously: no task_id, the map is inlined.
-    result = GenerationExecutionResult(kind="mind-map", mind_map={"root": 1})
+    result = GenerationExecutionResult(kind="mind-map", notebook_id="nb-1", mind_map={"root": 1})
     payload = artifacts_route._generation_payload("nb-1", result, PendingRegistry())
     assert payload["mind_map"] == {"root": 1}
     assert "task_id" not in payload
@@ -421,7 +422,7 @@ def test_generation_payload_mind_map_returns_inline() -> None:
 
 def test_generation_payload_without_outcome() -> None:
     # No generation outcome and no mind map → bare {notebook_id, kind}.
-    result = GenerationExecutionResult(kind="audio", generation=None)
+    result = GenerationExecutionResult(kind="audio", notebook_id="nb-1", generation=None)
     payload = artifacts_route._generation_payload("nb-1", result, PendingRegistry())
     assert payload == {"notebook_id": "nb-1", "kind": "audio"}
 
@@ -430,7 +431,7 @@ def test_generation_payload_outcome_without_task_id_is_not_recorded() -> None:
     # A falsy task_id is projected but never recorded in the pending registry.
     pending = PendingRegistry()
     outcome = GenerationOutcome(status="completed", kind="audio", task_id="")
-    result = GenerationExecutionResult(kind="audio", generation=outcome)
+    result = GenerationExecutionResult(kind="audio", notebook_id="nb-1", generation=outcome)
     payload = artifacts_route._generation_payload("nb-1", result, pending)
     assert payload["task_id"] == ""
     assert not pending.knows("nb-1", "")

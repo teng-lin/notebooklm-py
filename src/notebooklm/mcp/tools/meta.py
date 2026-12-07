@@ -25,11 +25,12 @@ import contextlib
 from typing import Any
 
 from fastmcp import Context
+from pydantic import SkipValidation
 
 from ..._app.auth_check import AuthCheckPlan, run_auth_check
 from ..._app.master_token import inspect_master_token_status
 from ..._version_info import version_string
-from ...exceptions import NotebookLMError
+from ...exceptions import NotebookLMError, ValidationError
 from ...paths import get_storage_path, resolve_profile
 from .._confirm import READ_ONLY
 from .._context import get_chat_tasks, get_client, get_profile_state
@@ -201,7 +202,9 @@ def register(mcp: Any) -> None:
     """Register the meta tool on ``mcp``."""
 
     @mcp.tool(annotations=READ_ONLY)
-    async def server_info(ctx: Context, include_account: bool = False) -> dict[str, Any]:
+    async def server_info(
+        ctx: Context, include_account: SkipValidation[bool] = False
+    ) -> dict[str, Any]:
         """Report the server version and local authentication health.
 
         Returns the package ``version``, live ``chat_tasks`` gauges
@@ -232,6 +235,10 @@ def register(mcp: Any) -> None:
         remote) caller, while telling the agent nothing it can act on.
         """
         with mcp_errors():
+            # Keep the boolean schema and check the raw value here so FastMCP
+            # cannot coerce it before we can return our VALIDATION error.
+            if not isinstance(include_account, bool):
+                raise ValidationError("include_account must be a boolean")
             state = get_profile_state(ctx)
             if state.web_profiles is not None:
                 if include_account:

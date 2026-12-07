@@ -60,6 +60,7 @@ class GenerationWaitStarted:
 
     kind: GenerationKind
     task_id: str
+    notebook_id: str
     elapsed: float
 
 
@@ -222,7 +223,9 @@ async def handle_generation_result(
 
     # Wait for completion if requested
     if wait and task_id:
-        event = GenerationWaitStarted(kind=kind, task_id=task_id, elapsed=0.0)
+        event = GenerationWaitStarted(
+            kind=kind, task_id=task_id, notebook_id=notebook_id, elapsed=0.0
+        )
         if wait_start_sink is not None:
             wait_start_sink(event)
         wait_kwargs: dict[str, Any] = {"timeout": timeout}
