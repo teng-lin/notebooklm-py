@@ -516,7 +516,7 @@ jobs:
       if: |
         steps.bundle.outputs.outcome == 'drift'
         && steps.dup_bundle.outputs.open == '0'
-      uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710  # @ v6.0.0
+      uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa  # @ v6.1.0
       with:
         title: "Studio enum / RPC drift detected"
         content-filepath: bundle-drift-report.txt
@@ -554,7 +554,7 @@ jobs:
       if: |
         steps.health.outputs.exit_code == '1'
         && steps.dup_mismatch.outputs.open == '0'
-      uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710  # @ v6.0.0
+      uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa  # @ v6.1.0
       with:
         title: "RPC ID Mismatch Detected"
         content-filepath: health-report.txt
@@ -601,7 +601,7 @@ jobs:
       if: |
         (steps.health.outputs.exit_code == '2' || steps.bundle.outputs.exit_code == '2')
         && steps.dup_auth.outputs.open == '0'
-      uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710  # @ v6.0.0
+      uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa  # @ v6.1.0
       with:
         title: "RPC Health Check: Authentication Failure"
         content-filepath: auth-failure-report.txt
@@ -657,7 +657,7 @@ jobs:
       if: |
         steps.health.outputs.exit_code == '3'
         && steps.dup_error.outputs.open == '0'
-      uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710  # @ v6.0.0
+      uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa  # @ v6.1.0
       with:
         title: "RPC Health Check: Non-transient ERROR detected"
         content-filepath: error-issue-body.md
@@ -687,7 +687,7 @@ jobs:
       if: |
         steps.health.outputs.exit_code == '4'
         && steps.dup_customization.outputs.open == '0'
-      uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710  # @ v6.0.0
+      uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa  # @ v6.1.0
       with:
         title: "Studio customization table drifted — re-capture format enums"
         content-filepath: health-report.txt
@@ -718,7 +718,7 @@ jobs:
       if: |
         steps.health.outputs.exit_code == '5'
         && steps.dup_build_label.outputs.open == '0'
-      uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710  # @ v6.0.0
+      uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa  # @ v6.1.0
       with:
         title: "Pinned frontend build label is stale — bump DEFAULT_BL"
         content-filepath: health-report.txt
