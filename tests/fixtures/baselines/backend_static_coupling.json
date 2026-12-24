@@ -8105,7 +8105,7 @@
     },
     {
       "kind": "from",
-      "lineno": 14,
+      "lineno": 15,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.transport.streaming_post",
@@ -8240,7 +8240,7 @@
     },
     {
       "kind": "from",
-      "lineno": 20,
+      "lineno": 21,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.wire.safe_index",
@@ -11989,12 +11989,12 @@
       "modules": 18
     },
     "web": {
-      "lines": 34301,
+      "lines": 34603,
       "modules": 97
     }
   },
   "summary": {
-    "authored_lines": 157473,
+    "authored_lines": 157775,
     "authored_modules": 499,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1316,

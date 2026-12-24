@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 from ...exceptions import RPCResponseTooLargeError
+from ..wire.safe_index import classify_chat_stream_frame
 from .request_types import PostBody
 
 # Upper bound on a single RPC response body. The streaming POST path enforces
@@ -136,85 +137,21 @@ def _compact_cumulative_chat_frames(buffer: bytearray) -> bytearray | None:
             keep_indices.add(idx)
             continue
 
-        frame_must_keep = False
-        frame_parseable = False
-        frame_is_final = False
-        frame_final_marked = False
-        frame_marked_len = -1
-        frame_unmarked_len = -1
-        frame_has_turn_key = False
-        frame_has_next_steps = False
-        frame_has_empty_reason = False
-        frame_has_drift = False
-
-        for item in data:
-            if not isinstance(item, list) or len(item) < 2:
-                frame_must_keep = True
-                continue
-            tag = item[0]
-            if tag != "wrb.fr":
-                # Keep non-wrb.fr frames (e.g., "er", "e", bookkeeping) verbatim.
-                frame_must_keep = True
-                continue
-            if len(item) < 3 or item[1] is not None:
-                # Regular batchexecute RPCs carry a string RPC id at item[1].
-                # Never compact those — abort and preserve strict size-cap error.
-                return None
-            inner_json = item[2]
-            if not isinstance(inner_json, str):
-                # Null inner_json carries rejection/error payload at item[5].
-                frame_must_keep = True
-                continue
-            try:
-                inner = json.loads(inner_json)
-            except ValueError:
-                frame_must_keep = True
-                continue
-
+        info = classify_chat_stream_frame(data)
+        if info is None:
+            return None
+        if info.saw_chat_wrb_fr:
             saw_chat_wrb_fr = True
-            frame_parseable = True
-            if not isinstance(inner, list):
-                continue
-
-            env_is_final = len(inner) > 4 and inner[4] is True
-            if env_is_final:
-                frame_is_final = True
-            if (
-                len(inner) > 5
-                and isinstance(inner[5], list)
-                and inner[5]
-                and isinstance(inner[5][0], list)
-                and inner[5][0]
-            ):
-                frame_has_next_steps = True
-
-            if not inner or not isinstance(inner[0], list):
-                continue
-            row = inner[0]
-            text = row[0] if row and isinstance(row[0], str) else ""
-            if (
-                len(row) > 2
-                and isinstance(row[2], list)
-                and row[2]
-                and isinstance(row[2][0], str)
-                and row[2][0]
-            ):
-                frame_has_turn_key = True
-            if len(row) > 3 and row[3] is not None:
-                frame_has_empty_reason = True
-
-            type_block = row[4] if len(row) > 4 and isinstance(row[4], list) else None
-            is_answer = type_block is not None and len(type_block) > 4 and type_block[4] == 1
-            if text:
-                if is_answer:
-                    if env_is_final:
-                        frame_final_marked = True
-                    if len(text) > frame_marked_len:
-                        frame_marked_len = len(text)
-                elif len(text) > frame_unmarked_len:
-                    frame_unmarked_len = len(text)
-            elif not is_answer and ((len(row) > 4 and row[4] is not None) or len(row) <= 3):
-                frame_has_drift = True
+        frame_must_keep = info.must_keep
+        frame_parseable = info.parseable
+        frame_is_final = info.is_final
+        frame_final_marked = info.final_marked
+        frame_marked_len = info.marked_len
+        frame_unmarked_len = info.unmarked_len
+        frame_has_turn_key = info.has_turn_key
+        frame_has_next_steps = info.has_next_steps
+        frame_has_empty_reason = info.has_empty_reason
+        frame_has_drift = info.has_drift
 
         if frame_must_keep:
             keep_indices.add(idx)

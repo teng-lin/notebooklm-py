@@ -15,6 +15,7 @@ hand-rolling ``try/except IndexError`` blocks.
 from __future__ import annotations
 
 import reprlib
+from dataclasses import dataclass
 from typing import Any
 
 from ...exceptions import UnknownRPCMethodError
@@ -114,3 +115,121 @@ def safe_index(
                 data_at_failure=data_repr,
             ) from exc
     return current
+
+
+@dataclass(frozen=True, slots=True)
+class ChatStreamFrameInfo:
+    """Compact summary of one parsed ``GenerateFreeFormStreamed`` JSON frame."""
+
+    must_keep: bool = False
+    parseable: bool = False
+    saw_chat_wrb_fr: bool = False
+    is_final: bool = False
+    final_marked: bool = False
+    marked_len: int = -1
+    unmarked_len: int = -1
+    has_turn_key: bool = False
+    has_next_steps: bool = False
+    has_empty_reason: bool = False
+    has_drift: bool = False
+
+
+def classify_chat_stream_frame(data: list[Any]) -> ChatStreamFrameInfo | None:
+    """Classify one parsed JSON frame list from a chat stream response (ADR-0011).
+
+    Returns ``None`` when the frame looks like a regular ``batchexecute`` RPC
+    (string RPC id at ``item[1]``) so the caller aborts compaction and preserves
+    the strict size-cap error.
+    """
+    import json
+
+    must_keep = False
+    parseable = False
+    saw_chat_wrb_fr = False
+    is_final = False
+    final_marked = False
+    marked_len = -1
+    unmarked_len = -1
+    has_turn_key = False
+    has_next_steps = False
+    has_empty_reason = False
+    has_drift = False
+
+    for item in data:
+        if not isinstance(item, list) or len(item) < 2:
+            must_keep = True
+            continue
+        tag = item[0]
+        if tag != "wrb.fr":
+            must_keep = True
+            continue
+        if len(item) < 3 or item[1] is not None:
+            return None
+        inner_json = item[2]
+        if not isinstance(inner_json, str):
+            must_keep = True
+            continue
+        try:
+            inner = json.loads(inner_json)
+        except ValueError:
+            must_keep = True
+            continue
+
+        saw_chat_wrb_fr = True
+        parseable = True
+        if not isinstance(inner, list):
+            continue
+
+        env_is_final = len(inner) > 4 and inner[4] is True
+        if env_is_final:
+            is_final = True
+        if (
+            len(inner) > 5
+            and isinstance(inner[5], list)
+            and inner[5]
+            and isinstance(inner[5][0], list)
+            and inner[5][0]
+        ):
+            has_next_steps = True
+
+        if not inner or not isinstance(inner[0], list):
+            continue
+        row = inner[0]
+        text = row[0] if row and isinstance(row[0], str) else ""
+        if (
+            len(row) > 2
+            and isinstance(row[2], list)
+            and row[2]
+            and isinstance(row[2][0], str)
+            and row[2][0]
+        ):
+            has_turn_key = True
+        if len(row) > 3 and row[3] is not None:
+            has_empty_reason = True
+
+        type_block = row[4] if len(row) > 4 and isinstance(row[4], list) else None
+        is_answer = type_block is not None and len(type_block) > 4 and type_block[4] == 1
+        if text:
+            if is_answer:
+                if env_is_final:
+                    final_marked = True
+                if len(text) > marked_len:
+                    marked_len = len(text)
+            elif len(text) > unmarked_len:
+                unmarked_len = len(text)
+        elif not is_answer and ((len(row) > 4 and row[4] is not None) or len(row) <= 3):
+            has_drift = True
+
+    return ChatStreamFrameInfo(
+        must_keep=must_keep,
+        parseable=parseable,
+        saw_chat_wrb_fr=saw_chat_wrb_fr,
+        is_final=is_final,
+        final_marked=final_marked,
+        marked_len=marked_len,
+        unmarked_len=unmarked_len,
+        has_turn_key=has_turn_key,
+        has_next_steps=has_next_steps,
+        has_empty_reason=has_empty_reason,
+        has_drift=has_drift,
+    )
