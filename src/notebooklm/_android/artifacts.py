@@ -525,7 +525,8 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
     ) -> GenerationStatus:
         family = "comic" if expected == ArtifactTypeCode.COMIC else "slide"
         if slide_index < 0:
-            raise ValidationError(f"slide_index must be >= 0, got {slide_index}")
+            label = "page_index" if family == "comic" else "slide_index"
+            raise ValidationError(f"{label} must be >= 0, got {slide_index}")
 
         # The official APK's TailwindRpcService.deriveSlidesArtifact constructs
         # this exact request closure and invokes the generated DeriveArtifact
@@ -761,24 +762,31 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
                 )
             if request.kind is ArtifactType.COMIC:
                 async with self._transport.operation_scope("artifacts.download_comic") as lease:
-                    comic = await self._select_completed_studio_at_epoch(
-                        request.notebook_id,
-                        artifact_id,
-                        type_code=ArtifactTypeCode.COMIC,
-                        artifact_type="comic",
-                        expected_epoch=lease.epoch,
-                        prefetched=artifacts_data,
-                    )
-                    url = comic_download_url(comic.url, comic.comic_pages, request.output_format)
-                    return await self._transfer_representation(
-                        url=url,
-                        output_path=output_path,
-                        artifact_id=comic.id,
-                        artifact_type="comic",
-                        representation="comic_pdf"
-                        if request.output_format in (None, "pdf")
-                        else "comic_png",
-                    )
+                    comic: Artifact | None
+                    url: str | None
+                    try:
+                        comic = await self._select_completed_studio_at_epoch(
+                            request.notebook_id,
+                            artifact_id,
+                            type_code=ArtifactTypeCode.COMIC,
+                            artifact_type="comic",
+                            expected_epoch=lease.epoch,
+                            prefetched=artifacts_data,
+                        )
+                        url = comic_download_url(
+                            comic.url, comic.comic_pages, request.output_format
+                        )
+                        return await self._transfer_representation(
+                            url=url,
+                            output_path=output_path,
+                            artifact_id=comic.id,
+                            artifact_type="comic",
+                            representation="comic_pdf"
+                            if request.output_format in (None, "pdf")
+                            else "comic_png",
+                        )
+                    finally:
+                        comic = url = None
             if request.kind is ArtifactType.SLIDE_DECK:
                 return await self._download_slide_deck_legacy(
                     request.notebook_id,

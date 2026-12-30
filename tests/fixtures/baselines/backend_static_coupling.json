@@ -4721,7 +4721,7 @@
     },
     {
       "kind": "from",
-      "lineno": 42,
+      "lineno": 43,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4730,7 +4730,7 @@
     },
     {
       "kind": "from",
-      "lineno": 43,
+      "lineno": 44,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4739,7 +4739,7 @@
     },
     {
       "kind": "from",
-      "lineno": 49,
+      "lineno": 50,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4748,7 +4748,7 @@
     },
     {
       "kind": "from",
-      "lineno": 50,
+      "lineno": 51,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4757,7 +4757,7 @@
     },
     {
       "kind": "from",
-      "lineno": 54,
+      "lineno": 55,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4766,7 +4766,7 @@
     },
     {
       "kind": "from",
-      "lineno": 72,
+      "lineno": 73,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -11976,11 +11976,11 @@
   ],
   "subsystems": {
     "android": {
-      "lines": 16967,
+      "lines": 16975,
       "modules": 56
     },
     "app": {
-      "lines": 14754,
+      "lines": 14760,
       "modules": 47
     },
     "auth": {
@@ -11988,7 +11988,7 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23332,
+      "lines": 23335,
       "modules": 76
     },
     "mcp": {
@@ -11996,7 +11996,7 @@
       "modules": 43
     },
     "root": {
-      "lines": 28805,
+      "lines": 28814,
       "modules": 95
     },
     "rpc": {
@@ -12016,12 +12016,12 @@
       "modules": 18
     },
     "web": {
-      "lines": 34384,
+      "lines": 34401,
       "modules": 97
     }
   },
   "summary": {
-    "authored_lines": 158068,
+    "authored_lines": 158111,
     "authored_modules": 500,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1319,

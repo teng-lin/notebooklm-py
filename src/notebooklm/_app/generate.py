@@ -206,6 +206,7 @@ async def execute_generation(
     *,
     notebook_resolver: NotebookResolver,
     source_resolver: SourceResolver,
+    artifact_resolver: Callable[[NotebookLMClient, str, str], Awaitable[str]] | None = None,
     retry_sink: Callable[[Any], None] | None = None,
     wait_context: (
         Callable[[GenerationWaitStarted], AbstractAsyncContextManager[None]] | None
@@ -240,6 +241,11 @@ async def execute_generation(
         method_name = _KIND_TO_METHOD[request.kind]
         api_method = getattr(client.artifacts, method_name)
         call_kwargs = _build_call_kwargs(request, sources=sources)
+
+        if isinstance(request, ReviseComicGenerationRequest) and artifact_resolver is not None:
+            call_kwargs["artifact_id"] = await artifact_resolver(
+                client, nb_id_resolved, request.artifact_id
+            )
 
         async def _generate() -> Any:
             return await api_method(nb_id_resolved, **call_kwargs)

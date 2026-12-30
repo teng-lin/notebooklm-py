@@ -25,6 +25,7 @@ from ..._idempotency import (
 from ..._request_policy import RequestPolicyOwner, request_scoped
 from ..._types.artifacts import _status_from_code
 from ..._types.enums import (
+    ArtifactTypeCode,
     AudioFormat,
     AudioLength,
     InfographicDetail,
@@ -371,7 +372,8 @@ class ArtifactGenerationService(RequestPolicyOwner):
     ) -> GenerationStatus:
         """Revise an individual slide in a completed slide deck using a prompt."""
         if slide_index < 0:
-            raise ValidationError(f"slide_index must be >= 0, got {slide_index}")
+            label = "page_index" if comic else "slide_index"
+            raise ValidationError(f"{label} must be >= 0, got {slide_index}")
 
         family = "comic" if comic else "slide"
         build = build_revise_comic_params if comic else build_revise_slide_params
@@ -397,7 +399,13 @@ class ArtifactGenerationService(RequestPolicyOwner):
                 f"{family} revision",
                 method_id=RPCMethod.REVISE_SLIDE.value,
             )
-        return self._parse_generation_result(result, method_id=RPCMethod.REVISE_SLIDE.value)
+        method_id = RPCMethod.REVISE_SLIDE.value
+        status = self._parse_generation_result(result, method_id=method_id)
+        if comic:
+            kind = safe_index(result, 0, 2, method_id=method_id, source="revise_comic")
+            if kind != ArtifactTypeCode.COMIC.value or status.task_id == artifact_id:
+                raise DecodingError("Expected a new comic from revision", method_id=method_id)
+        return status
 
     async def retry_failed(self, notebook_id: str, artifact_id: str) -> GenerationStatus:
         """Retry a failed Studio artifact in place (the UI "Retry" action).

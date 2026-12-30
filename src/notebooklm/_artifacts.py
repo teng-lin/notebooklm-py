@@ -480,10 +480,13 @@ class ArtifactsAPI(ABC):
             raise ValidationError("A nonnegative page_index and nonempty prompt are required")
         async with self._operation_scope("artifacts.revise_comic"):
             original = await self.get(notebook_id, artifact_id)
-            if original.kind != ArtifactType.COMIC or not original.is_completed:
-                raise ValidationError("Revision requires a completed comic")
-            if page_index >= len(original.comic_pages):
-                raise ValidationError("page_index is outside this comic")
+            try:
+                if original.kind != ArtifactType.COMIC or not original.is_completed:
+                    raise ValidationError("Revision requires a completed comic")
+                if page_index >= len(original.comic_pages):
+                    raise ValidationError("page_index is outside this comic")
+            finally:
+                del original
             return await self._revise_comic(notebook_id, artifact_id, page_index, prompt)
 
     async def _revise_comic(

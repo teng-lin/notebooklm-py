@@ -17,6 +17,7 @@ from notebooklm._app.generation_requests import (
     GenerationValidationCode,
     MindMapGenerationRequest,
     ReportGenerationRequest,
+    ReviseComicGenerationRequest,
     ReviseSlideGenerationRequest,
     VideoGenerationRequest,
     build_generation_request,
@@ -87,7 +88,11 @@ def test_requests_are_immutable() -> None:
 
 @pytest.mark.parametrize(
     "kind",
-    [kind for kind in _GENERATION_KINDS if kind not in ("data-table", "revise-slide")],
+    [
+        kind
+        for kind in _GENERATION_KINDS
+        if kind not in ("data-table", "revise-slide", "revise-comic")
+    ],
 )
 def test_factory_builds_each_default_variant(kind: str) -> None:
     request = build_generation_request(kind, notebook_id="nb")  # type: ignore[arg-type]
@@ -103,6 +108,11 @@ def test_factory_builds_required_variants() -> None:
         slide_index=2,
         instructions="move title",
     )
+    comic = build_generation_request(
+        "revise-comic", notebook_id="nb", artifact_id="art", page_index=0, instructions="redraw"
+    )
+    assert isinstance(comic, ReviseComicGenerationRequest)
+    assert comic.page_index == 0 and comic.prompt == "redraw"
     assert isinstance(table, DataTableGenerationRequest)
     assert isinstance(revise, ReviseSlideGenerationRequest)
 

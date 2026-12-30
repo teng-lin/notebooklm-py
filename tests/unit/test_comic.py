@@ -75,3 +75,36 @@ def test_android_comic_round_trip():
     art = decode_android(row, method_id="GetArtifact")
     assert art.kind == ArtifactType.COMIC and art.url == projection.comic.pdf_url
     assert art.comic_pages[0].width == 756 and art.generation_prompt == "seed"
+
+
+@pytest.mark.parametrize("representation", ["png:-1", "png:", "png:2.5", "jpeg"])
+def test_invalid_comic_representation(representation):
+    with pytest.raises(ValidationError):
+        comic_download_url("https://example.org/pdf", (), representation)
+
+
+def test_sparse_pages_preserve_indices():
+    row = (
+        ["art", "title", 12, None, 3]
+        + [None] * 33
+        + [[None, None, [None, [["https://example.org/second", 1, 1]]]]]
+    )
+    pages = decode_artifact(Artifact, row).comic_pages
+    with pytest.raises(ArtifactDownloadError):
+        comic_download_url("https://example.org/pdf", pages, "png:0")
+    assert comic_download_url(None, pages, "png:1") == "https://example.org/second"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("identity,kind", [("original", 12), ("new", 1)])
+async def test_revision_requires_new_comic(identity, kind):
+    from unittest.mock import AsyncMock
+
+    from notebooklm._web.artifact.generation import ArtifactGenerationService
+    from notebooklm.exceptions import DecodingError
+
+    rpc = AsyncMock()
+    rpc.rpc_call.return_value = [[identity, "title", kind, None, 1]]
+    service = ArtifactGenerationService(rpc=rpc, notebooks=AsyncMock(), note_service=AsyncMock())
+    with pytest.raises(DecodingError):
+        await service.revise_slide("nb", "original", 0, "redraw", comic=True)

@@ -419,20 +419,26 @@ class WebArtifactsAPI(RequestPolicyOwner, ArtifactsAPI):
                     request.notebook_id, output_path, artifact_id, artifacts_data=artifacts_data
                 )
             if request.kind is ArtifactType.COMIC:
-                rows = (
-                    artifacts_data
-                    if artifacts_data is not None
-                    else await self._list_raw(request.notebook_id)
-                )
-                row = self._downloads._select_artifact(
-                    rows, artifact_id, "Comic", "comic", type_code=ArtifactTypeCode.COMIC
-                )
-                url = comic_download_url(
-                    row.artifact_url(row.type_code, suppress_drift=True),
-                    row.slides,
-                    request.output_format,
-                )
-                return await self._downloads.download_url(url, output_path)
+                rows: builtins.list[Any] | None
+                row: _artifact_rows.ArtifactRow | None
+                url: str | None
+                try:
+                    rows = (
+                        artifacts_data
+                        if artifacts_data is not None
+                        else await self._list_raw(request.notebook_id)
+                    )
+                    row = self._downloads._select_artifact(
+                        rows, artifact_id, "Comic", "comic", type_code=ArtifactTypeCode.COMIC
+                    )
+                    url = comic_download_url(
+                        row.artifact_url(row.type_code, suppress_drift=True),
+                        row.slides,
+                        request.output_format,
+                    )
+                    return await self._downloads.download_url(url, output_path)
+                finally:
+                    rows = row = url = None
             if request.kind is ArtifactType.SLIDE_DECK:
                 return await self._download_slide_deck_legacy(
                     request.notebook_id,

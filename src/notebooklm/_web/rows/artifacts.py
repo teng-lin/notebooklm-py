@@ -988,7 +988,10 @@ class ArtifactRow:
         result: list[ArtifactSlide] = []
         for item in items:
             if not isinstance(item, list):
-                continue
+                if self.type_code != ArtifactTypeCode.COMIC.value:
+                    continue
+                # Keep the service's page indexes even when a slot is malformed.
+                item = []
             image = item[self._SLIDE_IMAGE_POS] if item else None
             image_url, width, height = self._image_fields(image)
             alt_text = item[self._SLIDE_ALT_TEXT_POS] if len(item) > 1 else None
