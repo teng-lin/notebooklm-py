@@ -1175,6 +1175,8 @@ JSON_SUCCESS_WAIVED: dict[tuple[str, ...], str] = {
     ("generate", "quiz"): _GENERATE_RATIONALE,
     ("generate", "report"): _GENERATE_RATIONALE,
     ("generate", "revise-slide"): _GENERATE_RATIONALE,
+    ("generate", "audio-preview"): _GENERATE_RATIONALE,
+    ("generate", "audio-shows"): _GENERATE_RATIONALE,
     ("generate", "slide-deck"): _GENERATE_RATIONALE,
     ("generate", "video"): _GENERATE_RATIONALE,
     # language group — read-only introspection of the current notebook's
@@ -1258,6 +1260,8 @@ JSON_ERROR_WAIVED: dict[tuple[str, ...], str] = {
     ("generate", "quiz"): _GENERATE_RATIONALE,
     ("generate", "report"): _GENERATE_RATIONALE,
     ("generate", "revise-slide"): _GENERATE_RATIONALE,
+    ("generate", "audio-preview"): _GENERATE_RATIONALE,
+    ("generate", "audio-shows"): _GENERATE_RATIONALE,
     ("generate", "slide-deck"): _GENERATE_RATIONALE,
     # history / metadata / research-status / status: success-only sweep is the
     # primary contract; error envelope can grow with the suite.

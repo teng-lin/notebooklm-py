@@ -220,6 +220,40 @@ def register(mcp: Any) -> None:
             return {"notebook_id": nb_id, "items": page, **meta}
 
     @mcp.tool
+    async def studio_immersive_audio(
+        ctx: Context,
+        notebook: str,
+        source_ids: list[str] | str | None = None,
+        language: str = "en",
+        preview_premise: str | None = None,
+        archetype: str | None = None,
+    ) -> dict[str, Any]:
+        """List suggested shows. Supply preview_premise to spend quota on a base64 audio preview."""
+        import base64
+        from dataclasses import asdict
+
+        from ...types import ImmersiveShow
+
+        with mcp_errors():
+            client = await get_client(ctx)
+            nb = await resolve_notebook(client, notebook, strict=True)
+            sources = (
+                await resolve_sources(client, nb, source_ids, strict=True) if source_ids else None
+            )
+            if preview_premise is None:
+                shows = await client.artifacts.suggest_immersive_shows(nb, sources, language)
+                return {"notebook_id": nb, "shows": [asdict(show) for show in shows]}
+            clip = await client.artifacts.generate_immersive_preview(
+                nb, ImmersiveShow("", preview_premise, archetype), sources, language
+            )
+            return {
+                "notebook_id": nb,
+                "mime_type": clip.mime_type,
+                "duration_seconds": clip.duration_seconds,
+                "audio_base64": base64.b64encode(clip.audio).decode("ascii"),
+            }
+
+    @mcp.tool
     async def studio_generate(
         ctx: Context,
         notebook: str,
@@ -244,7 +278,10 @@ def register(mcp: Any) -> None:
         # members mirror the neutral option contract; schema parity tests pin every
         # ``enum`` to that authority. ``style_prompt``/``language`` stay free text.
         report_format: Literal["briefing-doc", "study-guide", "blog-post", "custom"] | None = None,
-        audio_format: Literal["deep-dive", "brief", "critique", "debate"] | None = None,
+        audio_format: Literal["deep-dive", "brief", "critique", "debate", "immersive"]
+        | None = None,
+        duration_minutes: Literal[5, 10, 20, 30, 40] | None = None,
+        archetype: str | None = None,
         audio_length: Literal["short", "default", "long"] | None = None,
         quantity: Literal["fewer", "standard", "more"] | None = None,
         difficulty: Literal["easy", "medium", "hard"] | None = None,
@@ -300,6 +337,7 @@ def register(mcp: Any) -> None:
           kawaii|anime|watercolor|retro-print|heritage|paper-craft, ``style_prompt``:
           free-text custom-style prompt — requires ``style=custom``).
         * ``cinematic-video`` — AI-generated documentary video.
+        * ``immersive`` audio uses duration_minutes and optional archetype. Omit audio_length.
         * ``slide-deck``   — slide deck (``deck_format``: detailed|presenter,
           ``deck_length``: default|short).
         * ``quiz`` / ``flashcards`` — study aids (``quantity``:
@@ -351,6 +389,8 @@ def register(mcp: Any) -> None:
                 # quiz/flashcards omit the language slot unless one is given.
                 language=language or (UNSET if artifact_type in ("quiz", "flashcards") else "en"),
                 instructions=normalized_instructions,
+                duration_minutes=duration_minutes,
+                archetype=archetype,
                 option_values={
                     "report_format": report_format,
                     "audio_format": audio_format,

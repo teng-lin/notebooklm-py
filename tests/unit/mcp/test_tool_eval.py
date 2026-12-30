@@ -31,7 +31,7 @@ pytest.importorskip("fastmcp")
 #: to ~36.0k). Move these DOWN as the surface gets leaner; a rise means
 #: description/param bloat that must be justified, not rubber-stamped.
 SCHEMA_CHAR_BUDGET = (
-    45_380  # total serialized inputSchema + description chars (current 45_362; ~20 slack)
+    46_161  # Immersive options and show suggestions with optional preview (+779), 20 slack.
 )
 # Added discrete read-only `source_search` (4 params, +781 chars: 44_581 -> 45_362)
 # over `client.sources.search` (ADR-0025 discrete-verb rationale: ranked passage

@@ -1,0 +1,75 @@
+{
+  "method_name": "GENERATE_IMMERSIVE_PREVIEW",
+  "method_id": "lC8lld",
+  "description": "Generate a synthetic immersive show preview.",
+  "request": {
+    "params": [
+      [
+        2,
+        null,
+        [
+          1
+        ],
+        [
+          1,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          [
+            1,
+            3
+          ]
+        ]
+      ],
+      "SCRUBBED_NB_001",
+      [
+        [
+          "SCRUBBED_SRC_001"
+        ]
+      ],
+      "Seeds",
+      null,
+      "en"
+    ],
+    "expected_f_req": [
+      [
+        [
+          "lC8lld",
+          "[[2,null,[1],[1,null,null,null,null,null,null,null,null,null,[1,3]]],\"SCRUBBED_NB_001\",[[\"SCRUBBED_SRC_001\"]],\"Seeds\",null,\"en\"]",
+          null,
+          "generic"
+        ]
+      ]
+    ]
+  },
+  "response": {
+    "chunks": [
+      [
+        [
+          "wrb.fr",
+          "lC8lld",
+          "[\"SUQz\",\"audio/mpeg\",[2]]",
+          null,
+          null,
+          null,
+          "generic"
+        ]
+      ]
+    ],
+    "allow_null": false,
+    "expected_decoded": [
+      "SUQz",
+      "audio/mpeg",
+      [
+        2
+      ]
+    ]
+  },
+  "drift_cases": []
+}

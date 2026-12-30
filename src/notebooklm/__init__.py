@@ -49,6 +49,9 @@ except PackageNotFoundError:
 # Public API: Android Live Voice
 from ._live import LiveSession
 
+# Public API: Types and dataclasses
+from ._types.immersive import ImmersivePreview, ImmersiveShow
+
 # Public API: Authentication
 from .auth import AuthTokens
 
@@ -135,8 +138,6 @@ from .live import (
     LiveTranscript,
     LiveTurnComplete,
 )
-
-# Public API: Types and dataclasses
 from .types import (
     AccountLimits,
     Artifact,
@@ -433,6 +434,8 @@ __all__ = [
     "UsageActionCostTier",
     # Configuration enums
     "AudioFormat",
+    "ImmersiveShow",
+    "ImmersivePreview",
     "AudioLength",
     "VideoFormat",
     "VideoStyle",

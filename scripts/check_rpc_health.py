@@ -220,7 +220,7 @@ RECORDED_REBRAND_STATUSES: frozenset[RebrandProbeStatus] = frozenset(
 # VideoStyle family, so the ``VideoStyle`` codes (#1597) are still not watched by
 # any lane.
 _CUSTOMIZATION_FAMILIES: tuple[tuple[str, type[Enum], frozenset[int]], ...] = (
-    ("audio", AudioFormat, frozenset()),
+    ("audio", AudioFormat, frozenset({AudioFormat.IMMERSIVE.value})),
     ("video", VideoFormat, frozenset({VideoFormat.CINEMATIC.value})),
     ("slide_deck", SlideDeckFormat, frozenset()),
 )

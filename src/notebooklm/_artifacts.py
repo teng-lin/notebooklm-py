@@ -56,6 +56,7 @@ from ._types.enums import (
     VideoFormat,
     VideoStyle,
 )
+from ._types.immersive import ImmersivePreview, ImmersiveShow
 from ._types.research import MindMapResult
 from .exceptions import ArtifactNotFoundError, RPCError, ValidationError
 from .types import (
@@ -177,7 +178,16 @@ class ArtifactsAPI(ABC):
         """
         return (
             ArtifactCreationCapability(
-                "audio", ("language", "instructions", "audio_format", "audio_length", "later")
+                "audio",
+                (
+                    "language",
+                    "instructions",
+                    "audio_format",
+                    "audio_length",
+                    "duration_minutes",
+                    "archetype",
+                    "later",
+                ),
             ),
             ArtifactCreationCapability(
                 "video",
@@ -410,9 +420,16 @@ class ArtifactsAPI(ABC):
         audio_format: AudioFormat | None = None,
         audio_length: AudioLength | None = None,
         *,
+        duration_minutes: int | None = None,
+        archetype: str | None = None,
         later: bool = False,
     ) -> GenerationStatus:
         """Generate an Audio Overview (podcast).
+
+        With AudioFormat.IMMERSIVE, omit audio_length and choose a target of
+        5 (default), 10, 20, 30 or 40 minutes. Optionally pass a suggested
+        show's archetype and its premise as instructions.
+
 
         Set ``later=True`` to queue generation for later, as in the web app's
         Generate later action. The server chooses the execution time, usually
@@ -433,8 +450,51 @@ class ArtifactsAPI(ABC):
                     audio_format,
                     audio_length,
                     later,
+                    duration_minutes,
+                    archetype,
                 )
             )
+
+    async def suggest_immersive_shows(
+        self,
+        notebook_id: str,
+        source_ids: builtins.list[str] | None = None,
+        language: str | None = "en",
+    ) -> builtins.list[ImmersiveShow]:
+        """Suggest source-grounded shows without generating audio."""
+        async with self._operation_scope("artifacts.suggest_immersive_shows"):
+            sources = await self._resolve_source_ids(notebook_id, source_ids)
+            if not sources:
+                raise ValidationError("Show suggestions require at least one source")
+            return await self._suggest_shows(notebook_id, sources, self._resolve_language(language))
+
+    async def _suggest_shows(
+        self, notebook_id: str, sources: builtins.list[str], language: str
+    ) -> builtins.list[ImmersiveShow]:
+        raise NotImplementedError
+
+    async def generate_immersive_preview(
+        self,
+        notebook_id: str,
+        show: ImmersiveShow,
+        source_ids: builtins.list[str] | None = None,
+        language: str | None = "en",
+    ) -> ImmersivePreview:
+        """Generate a short clip for a suggested show or a custom premise."""
+        if not show.premise.strip() or len(show.premise) > 5000:
+            raise ValidationError("Preview premise must contain 1 to 5000 characters")
+        async with self._operation_scope("artifacts.generate_immersive_preview"):
+            sources = await self._resolve_source_ids(notebook_id, source_ids)
+            if not sources:
+                raise ValidationError("Audio previews require at least one source")
+            return await self._preview_show(
+                notebook_id, sources, self._resolve_language(language), show
+            )
+
+    async def _preview_show(
+        self, notebook_id: str, sources: builtins.list[str], language: str, show: ImmersiveShow
+    ) -> ImmersivePreview:
+        raise NotImplementedError
 
     async def generate_video(
         self,

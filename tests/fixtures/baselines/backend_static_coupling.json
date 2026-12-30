@@ -104,6 +104,15 @@
   "edges": [
     {
       "kind": "from",
+      "lineno": 53,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm",
+      "target": "notebooklm._types.immersive",
+      "type_only": false
+    },
+    {
+      "kind": "from",
       "lineno": 15,
       "scope": null,
       "scope_kind": "module",
@@ -432,7 +441,7 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.artifacts",
-      "target": "notebooklm._types.research",
+      "target": "notebooklm._types.immersive",
       "type_only": false
     },
     {
@@ -441,12 +450,21 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.artifacts",
+      "target": "notebooklm._types.research",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 52,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._android.artifacts",
       "target": "notebooklm.exceptions",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 61,
+      "lineno": 62,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.artifacts",
@@ -455,7 +473,7 @@
     },
     {
       "kind": "from",
-      "lineno": 62,
+      "lineno": 63,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.artifacts",
@@ -3330,12 +3348,21 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
+      "target": "notebooklm._types.immersive",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 60,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._artifacts",
       "target": "notebooklm._types.research",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 79,
+      "lineno": 80,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3344,7 +3371,7 @@
     },
     {
       "kind": "from",
-      "lineno": 115,
+      "lineno": 116,
       "scope": "__getattr__",
       "scope_kind": "function",
       "source": "notebooklm._artifacts",
@@ -4914,7 +4941,7 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifacts",
-      "target": "notebooklm._types.research",
+      "target": "notebooklm._types.immersive",
       "type_only": false
     },
     {
@@ -4923,16 +4950,16 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifacts",
-      "target": "notebooklm.exceptions",
+      "target": "notebooklm._types.research",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 41,
+      "lineno": 35,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifacts",
-      "target": "notebooklm.rpc",
+      "target": "notebooklm.exceptions",
       "type_only": false
     },
     {
@@ -4941,12 +4968,21 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifacts",
+      "target": "notebooklm.rpc",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 43,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._web.artifacts",
       "target": "notebooklm.types",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 71,
+      "lineno": 74,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifacts",
@@ -5679,12 +5715,21 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.params.artifacts",
-      "target": "notebooklm.exceptions",
+      "target": "notebooklm._types.immersive",
       "type_only": false
     },
     {
       "kind": "from",
       "lineno": 32,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._web.params.artifacts",
+      "target": "notebooklm.exceptions",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 33,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.params.artifacts",
@@ -6121,6 +6166,24 @@
       "scope_kind": "module",
       "source": "notebooklm._web.rows.documents",
       "target": "notebooklm._types.documents",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 8,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._web.rows.immersive",
+      "target": "notebooklm._types.immersive",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 9,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm._web.rows.immersive",
+      "target": "notebooklm.exceptions",
       "type_only": false
     },
     {
@@ -8762,7 +8825,7 @@
     },
     {
       "kind": "from",
-      "lineno": 20,
+      "lineno": 22,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.generate_cmd",
@@ -8771,7 +8834,7 @@
     },
     {
       "kind": "from",
-      "lineno": 21,
+      "lineno": 23,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.generate_cmd",
@@ -8780,7 +8843,7 @@
     },
     {
       "kind": "from",
-      "lineno": 22,
+      "lineno": 24,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.generate_cmd",
@@ -8789,7 +8852,7 @@
     },
     {
       "kind": "from",
-      "lineno": 39,
+      "lineno": 41,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.cli.generate_cmd",
@@ -11048,6 +11111,15 @@
     },
     {
       "kind": "from",
+      "lineno": 235,
+      "scope": "register.studio_immersive_audio",
+      "scope_kind": "function",
+      "source": "notebooklm.mcp.tools.studio",
+      "target": "notebooklm.types",
+      "type_only": false
+    },
+    {
+      "kind": "from",
       "lineno": 231,
       "scope": "_migrate_to_profiles_locked",
       "scope_kind": "function",
@@ -11871,7 +11943,7 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
-      "target": "notebooklm._types.labels",
+      "target": "notebooklm._types.immersive",
       "type_only": false
     },
     {
@@ -11880,7 +11952,7 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
-      "target": "notebooklm._types.mind_maps",
+      "target": "notebooklm._types.labels",
       "type_only": false
     },
     {
@@ -11889,16 +11961,16 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
-      "target": "notebooklm._types.notebooks",
+      "target": "notebooklm._types.mind_maps",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 140,
+      "lineno": 130,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
-      "target": "notebooklm._types.notes",
+      "target": "notebooklm._types.notebooks",
       "type_only": false
     },
     {
@@ -11907,16 +11979,16 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
-      "target": "notebooklm._types.research",
+      "target": "notebooklm._types.notes",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 151,
+      "lineno": 142,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
-      "target": "notebooklm._types.sharing",
+      "target": "notebooklm._types.research",
       "type_only": false
     },
     {
@@ -11925,12 +11997,21 @@
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
+      "target": "notebooklm._types.sharing",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 153,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm.types",
       "target": "notebooklm._types.source_delete",
       "type_only": false
     },
     {
       "kind": "from",
-      "lineno": 163,
+      "lineno": 164,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
@@ -11949,11 +12030,11 @@
   ],
   "subsystems": {
     "android": {
-      "lines": 16873,
+      "lines": 16950,
       "modules": 56
     },
     "app": {
-      "lines": 14642,
+      "lines": 14679,
       "modules": 47
     },
     "auth": {
@@ -11961,19 +12042,19 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23230,
+      "lines": 23314,
       "modules": 76
     },
     "mcp": {
-      "lines": 12382,
+      "lines": 12422,
       "modules": 43
     },
     "root": {
-      "lines": 28650,
+      "lines": 28739,
       "modules": 94
     },
     "rpc": {
-      "lines": 390,
+      "lines": 391,
       "modules": 3
     },
     "runtime": {
@@ -11981,26 +12062,26 @@
       "modules": 11
     },
     "server": {
-      "lines": 4282,
+      "lines": 4286,
       "modules": 21
     },
     "types": {
-      "lines": 5877,
-      "modules": 18
+      "lines": 5904,
+      "modules": 19
     },
     "web": {
-      "lines": 34301,
-      "modules": 97
+      "lines": 34410,
+      "modules": 98
     }
   },
   "summary": {
-    "authored_lines": 157473,
-    "authored_modules": 499,
+    "authored_lines": 157941,
+    "authored_modules": 501,
     "class_local_edges": 0,
-    "cross_subsystem_edges": 1316,
+    "cross_subsystem_edges": 1325,
     "dynamic_import_calls": 10,
-    "function_local_edges": 98,
-    "module_level_edges": 1218,
+    "function_local_edges": 99,
+    "module_level_edges": 1226,
     "type_only_edges": 140
   },
   "version": 1

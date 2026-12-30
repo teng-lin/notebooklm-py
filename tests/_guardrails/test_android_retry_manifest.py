@@ -60,6 +60,7 @@ _WEB_CLASS_BY_ANDROID_NAME: dict[str, _WebRetryClass] = {
     "ExportToDrive": _WebRetryClass(RPCMethod.EXPORT_ARTIFACT, True),
     "FinishDiscoverSourcesRun": _WebRetryClass(RPCMethod.IMPORT_RESEARCH, True),
     "GenerateArtifact": _WebRetryClass(RPCMethod.RETRY_ARTIFACT, True),
+    "GenerateImmersiveAudioPreview": _WebRetryClass(RPCMethod.GENERATE_IMMERSIVE_PREVIEW, True),
     "GenerateDocumentGuides": _WebRetryClass(RPCMethod.GET_SOURCE_GUIDE),
     "GenerateFreeFormStreamed": _WebRetryClass(RPCMethod.SUMMARIZE, True),
     "GenerateNotebookGuide": _WebRetryClass(RPCMethod.SUMMARIZE, True),

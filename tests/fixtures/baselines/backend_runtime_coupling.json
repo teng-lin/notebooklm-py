@@ -48,7 +48,7 @@
             "auth": 33,
             "root": 73,
             "runtime": 10,
-            "types": 18
+            "types": 19
           },
           "module_delta": [
             "notebooklm",
@@ -210,6 +210,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -290,7 +291,7 @@
             "auth": 33,
             "root": 73,
             "runtime": 10,
-            "types": 18
+            "types": 19
           },
           "module_delta": [
             "notebooklm",
@@ -452,6 +453,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -549,8 +551,8 @@
             "root": 73,
             "rpc": 3,
             "runtime": 11,
-            "types": 18,
-            "web": 94
+            "types": 19,
+            "web": 95
           },
           "module_delta": [
             "notebooklm",
@@ -738,6 +740,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -788,6 +791,7 @@
             "notebooklm._web.rows.collections",
             "notebooklm._web.rows.customization",
             "notebooklm._web.rows.documents",
+            "notebooklm._web.rows.immersive",
             "notebooklm._web.rows.labels",
             "notebooklm._web.rows.notebooks",
             "notebooklm._web.rows.notes",
@@ -941,7 +945,7 @@
             "auth": 33,
             "root": 69,
             "runtime": 9,
-            "types": 18
+            "types": 19
           },
           "module_delta": [
             "notebooklm",
@@ -1050,6 +1054,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -1124,7 +1129,7 @@
             "auth": 33,
             "root": 73,
             "runtime": 10,
-            "types": 18
+            "types": 19
           },
           "module_delta": [
             "notebooklm",
@@ -1311,6 +1316,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -1447,7 +1453,7 @@
             "auth": 33,
             "root": 73,
             "runtime": 10,
-            "types": 18
+            "types": 19
           },
           "module_delta": [
             "notebooklm",
@@ -1634,6 +1640,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -1800,8 +1807,8 @@
             "root": 72,
             "rpc": 3,
             "runtime": 11,
-            "types": 18,
-            "web": 94
+            "types": 19,
+            "web": 95
           },
           "module_delta": [
             "notebooklm",
@@ -1914,6 +1921,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -1964,6 +1972,7 @@
             "notebooklm._web.rows.collections",
             "notebooklm._web.rows.customization",
             "notebooklm._web.rows.documents",
+            "notebooklm._web.rows.immersive",
             "notebooklm._web.rows.labels",
             "notebooklm._web.rows.notebooks",
             "notebooklm._web.rows.notes",
@@ -2116,8 +2125,8 @@
             "root": 72,
             "rpc": 3,
             "runtime": 11,
-            "types": 18,
-            "web": 94
+            "types": 19,
+            "web": 95
           },
           "module_delta": [
             "notebooklm",
@@ -2230,6 +2239,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -2280,6 +2290,7 @@
             "notebooklm._web.rows.collections",
             "notebooklm._web.rows.customization",
             "notebooklm._web.rows.documents",
+            "notebooklm._web.rows.immersive",
             "notebooklm._web.rows.labels",
             "notebooklm._web.rows.notebooks",
             "notebooklm._web.rows.notes",
@@ -2367,7 +2378,7 @@
             "auth": 33,
             "root": 69,
             "runtime": 9,
-            "types": 18
+            "types": 19
           },
           "module_delta": [
             "notebooklm",
@@ -2476,6 +2487,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -2574,8 +2586,8 @@
             "root": 72,
             "rpc": 3,
             "runtime": 11,
-            "types": 18,
-            "web": 94
+            "types": 19,
+            "web": 95
           },
           "module_delta": [
             "notebooklm",
@@ -2688,6 +2700,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -2738,6 +2751,7 @@
             "notebooklm._web.rows.collections",
             "notebooklm._web.rows.customization",
             "notebooklm._web.rows.documents",
+            "notebooklm._web.rows.immersive",
             "notebooklm._web.rows.labels",
             "notebooklm._web.rows.notebooks",
             "notebooklm._web.rows.notes",
@@ -2892,8 +2906,8 @@
             "root": 72,
             "rpc": 3,
             "runtime": 11,
-            "types": 18,
-            "web": 94
+            "types": 19,
+            "web": 95
           },
           "module_delta": [
             "notebooklm",
@@ -3006,6 +3020,7 @@
             "notebooklm._types.common",
             "notebooklm._types.documents",
             "notebooklm._types.enums",
+            "notebooklm._types.immersive",
             "notebooklm._types.labels",
             "notebooklm._types.mind_maps",
             "notebooklm._types.notebooks",
@@ -3056,6 +3071,7 @@
             "notebooklm._web.rows.collections",
             "notebooklm._web.rows.customization",
             "notebooklm._web.rows.documents",
+            "notebooklm._web.rows.immersive",
             "notebooklm._web.rows.labels",
             "notebooklm._web.rows.notebooks",
             "notebooklm._web.rows.notes",
@@ -3152,7 +3168,7 @@
         "auth": 33,
         "root": 69,
         "runtime": 9,
-        "types": 18
+        "types": 19
       },
       "module_delta": [
         "notebooklm",
@@ -3265,6 +3281,7 @@
         "notebooklm._types.common",
         "notebooklm._types.documents",
         "notebooklm._types.enums",
+        "notebooklm._types.immersive",
         "notebooklm._types.labels",
         "notebooklm._types.mind_maps",
         "notebooklm._types.notebooks",
@@ -3296,7 +3313,7 @@
         "auth": 33,
         "root": 69,
         "runtime": 9,
-        "types": 18
+        "types": 19
       },
       "module_delta": [
         "notebooklm",
@@ -3405,6 +3422,7 @@
         "notebooklm._types.common",
         "notebooklm._types.documents",
         "notebooklm._types.enums",
+        "notebooklm._types.immersive",
         "notebooklm._types.labels",
         "notebooklm._types.mind_maps",
         "notebooklm._types.notebooks",
@@ -3436,7 +3454,7 @@
         "auth": 33,
         "root": 69,
         "runtime": 9,
-        "types": 18,
+        "types": 19,
         "web": 3
       },
       "module_delta": [
@@ -3546,6 +3564,7 @@
         "notebooklm._types.common",
         "notebooklm._types.documents",
         "notebooklm._types.enums",
+        "notebooklm._types.immersive",
         "notebooklm._types.labels",
         "notebooklm._types.mind_maps",
         "notebooklm._types.notebooks",
@@ -3580,7 +3599,7 @@
         "auth": 33,
         "root": 69,
         "runtime": 9,
-        "types": 18
+        "types": 19
       },
       "module_delta": [
         "notebooklm",
@@ -3689,6 +3708,7 @@
         "notebooklm._types.common",
         "notebooklm._types.documents",
         "notebooklm._types.enums",
+        "notebooklm._types.immersive",
         "notebooklm._types.labels",
         "notebooklm._types.mind_maps",
         "notebooklm._types.notebooks",
@@ -3720,7 +3740,7 @@
         "auth": 33,
         "root": 69,
         "runtime": 9,
-        "types": 18
+        "types": 19
       },
       "module_delta": [
         "notebooklm",
@@ -3829,6 +3849,7 @@
         "notebooklm._types.common",
         "notebooklm._types.documents",
         "notebooklm._types.enums",
+        "notebooklm._types.immersive",
         "notebooklm._types.labels",
         "notebooklm._types.mind_maps",
         "notebooklm._types.notebooks",
@@ -3861,7 +3882,7 @@
         "root": 69,
         "rpc": 3,
         "runtime": 9,
-        "types": 18,
+        "types": 19,
         "web": 2
       },
       "module_delta": [
@@ -3971,6 +3992,7 @@
         "notebooklm._types.common",
         "notebooklm._types.documents",
         "notebooklm._types.enums",
+        "notebooklm._types.immersive",
         "notebooklm._types.labels",
         "notebooklm._types.mind_maps",
         "notebooklm._types.notebooks",

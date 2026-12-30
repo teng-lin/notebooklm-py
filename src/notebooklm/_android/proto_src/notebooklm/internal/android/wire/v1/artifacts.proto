@@ -33,9 +33,49 @@ message WireCreateArtifactDeferredProjection {
 }
 
 message WireAudioOverviewGenerationOptionsProjection {
+  string archetype = 8;
+  int32 duration_minutes = 9;
   int32 format = 7; // web registry plus live Android echoes for codes 2, 3, and 4, 2026-08-29
 }
 
 message WireInfographicGenerationOptionsProjection {
   int32 detail_level = 5; // web registry plus live Android echo for code 3, 2026-08-29
+}
+
+// Live Android GeneratePromptSuggestions and GenerateImmersiveAudioPreview, 2026-12-30.
+message WireAudioSourceId { string id = 1; }
+message WireShowSuggestionsRequest {
+  string project_id = 2;
+  repeated WireAudioSourceId source_ids = 3;
+  int32 config_id = 4;
+  string language = 7;
+}
+message WirePreviewSpec {
+  string description = 1;
+  string speakers = 2;
+  string sound = 3;
+}
+message WireShowMetadata {
+  string archetype = 1;
+  WirePreviewSpec spec = 2;
+}
+message WireShow {
+  string title = 1;
+  string premise = 2;
+  WireShowMetadata metadata = 4;
+}
+message WireShowSuggestionsResponse { repeated WireShow shows = 1; }
+message WireAudioPreviewRequest {
+  string project_id = 2;
+  repeated WireAudioSourceId source_ids = 3;
+  string premise = 4;
+  string archetype = 5;
+  string language = 6;
+  WirePreviewSpec spec = 7;
+}
+message WirePreviewDuration { int64 seconds = 1; int32 nanos = 2; }
+message WireAudioPreviewResponse {
+  bytes audio = 1;
+  string mime_type = 2;
+  WirePreviewDuration duration = 3;
 }

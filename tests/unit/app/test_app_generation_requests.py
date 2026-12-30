@@ -320,7 +320,7 @@ def test_factory_schema_wrong_kind_matches_direct_typed_error_shape() -> None:
         "allowed_options": ("audio_format", "audio_length"),
     }
     assert generation_option_choices("audio") == {
-        "audio_format": ("deep-dive", "brief", "critique", "debate"),
+        "audio_format": ("deep-dive", "brief", "critique", "debate", "immersive"),
         "audio_length": ("short", "default", "long"),
     }
 
