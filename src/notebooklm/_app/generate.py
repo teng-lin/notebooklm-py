@@ -55,6 +55,7 @@ from .generation_requests import (
     UNSET,
     AudioGenerationRequest,
     CinematicVideoGenerationRequest,
+    ComicGenerationRequest,
     DataTableGenerationRequest,
     FlashcardsGenerationRequest,
     GenerationKind,
@@ -63,6 +64,7 @@ from .generation_requests import (
     MindMapGenerationRequest,
     QuizGenerationRequest,
     ReportGenerationRequest,
+    ReviseComicGenerationRequest,
     ReviseSlideGenerationRequest,
     SlideDeckGenerationRequest,
     VideoGenerationRequest,
@@ -94,6 +96,8 @@ _KIND_TO_METHOD: Mapping[str, str] = {
     "audio": "generate_audio",
     "video": "generate_video",
     "cinematic-video": "generate_cinematic_video",
+    "comic": "generate_comic",
+    "revise-comic": "revise_comic",
     "slide-deck": "generate_slide_deck",
     "revise-slide": "revise_slide",
     "quiz": "generate_quiz",
@@ -113,6 +117,12 @@ def _set_optional(kwargs: dict[str, Any], name: str, value: object) -> None:
 def _build_call_kwargs(request: GenerationRequest, *, sources: list[str] | None) -> dict[str, Any]:
     """Build call kwargs by narrowing the frozen discriminated union."""
 
+    if isinstance(request, ReviseComicGenerationRequest):
+        return {
+            "artifact_id": request.artifact_id,
+            "page_index": request.page_index,
+            "prompt": request.prompt,
+        }
     if isinstance(request, ReviseSlideGenerationRequest):
         return {
             "artifact_id": request.artifact_id,
@@ -134,6 +144,10 @@ def _build_call_kwargs(request: GenerationRequest, *, sources: list[str] | None)
     elif isinstance(request, CinematicVideoGenerationRequest):
         _set_optional(base, "language", request.language)
         _set_optional(base, "instructions", request.instructions)
+    elif isinstance(request, ComicGenerationRequest):
+        _set_optional(base, "language", request.language)
+        _set_optional(base, "instructions", request.instructions)
+        base.update(style=request.style, length=request.length, portrait=request.portrait)
     elif isinstance(request, SlideDeckGenerationRequest):
         _set_optional(base, "language", request.language)
         _set_optional(base, "instructions", request.instructions)
@@ -212,7 +226,7 @@ async def execute_generation(
     async with client.operation(timeout=USE_DEFAULT):
         nb_id_resolved = await notebook_resolver(client, request.notebook_id)
 
-        if isinstance(request, ReviseSlideGenerationRequest):
+        if isinstance(request, (ReviseSlideGenerationRequest, ReviseComicGenerationRequest)):
             sources: list[str] | None = None
         else:
             source_ids = request.source_ids

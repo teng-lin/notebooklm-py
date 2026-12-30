@@ -286,7 +286,7 @@ async def test_studio_list_kind_enum_matches_studio_kinds(mcp_list_tools) -> Non
     schema = next(t for t in tools if t.name == "studio_list").inputSchema
     enum = _schema_enum(schema["properties"]["kind"])
     assert enum == STUDIO_KINDS
-    assert enum is not None and len(enum) == 12
+    assert enum is not None and len(enum) == 13
     assert "cinematic-video" not in enum
 
 
@@ -2494,3 +2494,29 @@ async def test_strict_studio_download_prefix_artifact_id_rejected(
         )
     assert "NOTEBOOKLM_MCP_STRICT_IDS" in str(excinfo.value)
     mock_client.artifacts.list.assert_not_called()
+
+
+async def test_comic_generation_and_revision(mcp_call, mock_client):
+    from notebooklm import ComicLength, ComicStyle
+
+    api = mock_client.artifacts
+    api.generate_comic = AsyncMock(return_value=FakeStatus(task_id=TASK_ID))
+    await mcp_call(
+        "studio_generate",
+        {
+            "notebook": NB_ID,
+            "artifact_type": "comic",
+            "comic_style": "watercolor",
+            "comic_length": "one-page",
+            "comic_orientation": "portrait",
+        },
+    )
+    options = api.generate_comic.await_args.kwargs
+    assert options["style"] is ComicStyle.WATERCOLOR
+    assert options["length"] is ComicLength.ONE_PAGE and options["portrait"] is True
+    api.revise_comic = AsyncMock(return_value=FakeStatus(task_id=TASK_ID))
+    await mcp_call(
+        "studio_revise_comic",
+        {"notebook": NB_ID, "artifact": _ART_FULL, "page_index": 0, "prompt": "add a tree"},
+    )
+    api.revise_comic.assert_awaited_once_with(NB_ID, _ART_FULL, 0, "add a tree")

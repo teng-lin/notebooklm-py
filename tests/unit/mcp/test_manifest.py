@@ -65,6 +65,7 @@ EXPECTED_TOOLS: frozenset[str] = frozenset(
         "studio_download",
         "studio_rename",
         "studio_retry",
+        "studio_revise_comic",
         "studio_delete",
         # Research (4)
         "research_start",

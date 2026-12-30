@@ -9,7 +9,7 @@
     "ENUM_BINDINGS": 158,
     "ENUM_GAPS": 34,
     "MAPPINGS": 821,
-    "PINNED": 227,
+    "PINNED": 233,
     "UNMAPPED": 359
   },
   "tests/_guardrails/test_android_retry_manifest.py": {
@@ -98,7 +98,7 @@
     "EXCLUDED_FROM_REQUIRED": 28
   },
   "tests/_guardrails/test_generation_kind_exhaustiveness.py": {
-    "KIND_TO_PAYLOAD_BUILDERS": 23,
+    "KIND_TO_PAYLOAD_BUILDERS": 27,
     "LOC": 42
   },
   "tests/_guardrails/test_golden_decode_coverage.py": {
@@ -119,16 +119,16 @@
   },
   "tests/_guardrails/test_public_surface_manifest.py": {
     "_AUTH_FIRST_PARTY_COMPATIBILITY_NAMES": 32,
-    "_REEXPORTED_RPC_ENUMS": 25,
+    "_REEXPORTED_RPC_ENUMS": 27,
     "_RPC_LEGACY_REEXPORTS": 48,
     "_TOP_LEVEL_EXCEPTION_EXPORTS": 55,
-    "_TOP_LEVEL_TYPE_EXPORTS": 67
+    "_TOP_LEVEL_TYPE_EXPORTS": 69
   },
   "tests/_guardrails/test_server_classify_consistency.py": {
     "_EXEMPLARS": 22
   },
   "tests/_guardrails/test_studio_enum_manifest.py": {
-    "_RPC_ENUM_SNAPSHOT": 301
+    "_RPC_ENUM_SNAPSHOT": 319
   },
   "tests/_guardrails/test_unconfirmed_contract.py": {
     "UNCONFIRMED_METHOD_MANIFEST": 63

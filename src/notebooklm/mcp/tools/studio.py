@@ -133,6 +133,7 @@ def register(mcp: Any) -> None:
             "note",
             "quiz",
             "report",
+            "comic",
             "slide-deck",
             "video",
         ]
@@ -227,6 +228,7 @@ def register(mcp: Any) -> None:
             "audio",
             "video",
             "cinematic-video",
+            "comic",
             "slide-deck",
             "quiz",
             "flashcards",
@@ -244,6 +246,9 @@ def register(mcp: Any) -> None:
         # members mirror the neutral option contract; schema parity tests pin every
         # ``enum`` to that authority. ``style_prompt``/``language`` stay free text.
         report_format: Literal["briefing-doc", "study-guide", "blog-post", "custom"] | None = None,
+        comic_style: Literal["default", "watercolor", "kawaii", "fantasy"] | None = None,
+        comic_length: Literal["one-page", "medium", "long"] | None = None,
+        comic_orientation: Literal["landscape", "portrait"] | None = None,
         audio_format: Literal["deep-dive", "brief", "critique", "debate"] | None = None,
         audio_length: Literal["short", "default", "long"] | None = None,
         quantity: Literal["fewer", "standard", "more"] | None = None,
@@ -300,6 +305,7 @@ def register(mcp: Any) -> None:
           kawaii|anime|watercolor|retro-print|heritage|paper-craft, ``style_prompt``:
           free-text custom-style prompt — requires ``style=custom``).
         * ``cinematic-video`` — AI-generated documentary video.
+        * ``comic`` — illustrated PDF with comic_style, comic_length and comic_orientation.
         * ``slide-deck``   — slide deck (``deck_format``: detailed|presenter,
           ``deck_length``: default|short).
         * ``quiz`` / ``flashcards`` — study aids (``quantity``:
@@ -353,6 +359,9 @@ def register(mcp: Any) -> None:
                 instructions=normalized_instructions,
                 option_values={
                     "report_format": report_format,
+                    "comic_style": comic_style,
+                    "comic_length": comic_length,
+                    "comic_orientation": comic_orientation,
                     "audio_format": audio_format,
                     "audio_length": audio_length,
                     "quantity": quantity,
@@ -708,6 +717,18 @@ def register(mcp: Any) -> None:
                 }
             art = await artifact_core.rename_artifact(client, nb_id, resolved.item_id, new_title)
             return _artifact_rename_payload(nb_id, art, resolved.type)
+
+    @mcp.tool
+    async def studio_revise_comic(
+        ctx: Context, notebook: str, artifact: str, page_index: int, prompt: str
+    ) -> dict[str, Any]:
+        """Create a new comic by editing one page (zero-based). Poll studio_status with task_id."""
+        with mcp_errors():
+            client = await get_client(ctx)
+            nb_id = await resolve_notebook(client, notebook, strict=True)
+            art_id = await resolve_artifact(client, nb_id, artifact, strict=True)
+            result = await client.artifacts.revise_comic(nb_id, art_id, page_index, prompt)
+            return {"notebook_id": nb_id, "task_id": result.task_id, "status": result.status}
 
     @mcp.tool
     async def studio_retry(ctx: Context, notebook: str, artifact: str) -> dict[str, Any]:

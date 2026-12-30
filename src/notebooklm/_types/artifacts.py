@@ -47,6 +47,7 @@ class ArtifactType(str, Enum):
     MIND_MAP = "mind_map"
     INFOGRAPHIC = "infographic"
     SLIDE_DECK = "slide_deck"
+    COMIC = "comic"
     DATA_TABLE = "data_table"
     FANTASY_MAP = "fantasy_map"
     FILE = "file"
@@ -71,6 +72,7 @@ _ARTIFACT_TYPE_CODE_MAP: dict[int, ArtifactType] = {
     6: ArtifactType.FANTASY_MAP,
     7: ArtifactType.INFOGRAPHIC,
     8: ArtifactType.SLIDE_DECK,
+    12: ArtifactType.COMIC,
     9: ArtifactType.DATA_TABLE,
     10: ArtifactType.FILE,
 }
@@ -235,6 +237,9 @@ class Artifact:
     etag: str | None = None
     #: Per-user audio resume or flashcard study state.
     user_state: ArtifactUserState | None = None
+
+    #: Ordered comic pages with image dimensions, description and text.
+    comic_pages: tuple[ArtifactSlide, ...] = ()
 
     @property
     def kind(self) -> ArtifactType:

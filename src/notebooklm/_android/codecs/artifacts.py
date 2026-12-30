@@ -19,7 +19,7 @@ from ..._types.artifact_content import (
 from ..._types.artifacts import Artifact, ReportSuggestion
 from ..._types.enums import FLASHCARDS_VARIANT
 from ...exceptions import DecodingError
-from ..artifact_proto import table_artifact_projection
+from ..artifact_proto import ARTIFACT_WIRE_PROTO, table_artifact_projection
 from ..errors import sanitize_escaping_exception
 
 _MEDIA_KINDS = {
@@ -204,6 +204,23 @@ def _decode_artifact(message: Any, *, method_id: str) -> Artifact:
         )
         if type_code == 7:
             url = next((item.image_url for item in infographics if item.image_url), None)
+    comic_prompt = None
+    if type_code == 12:
+        comic = ARTIFACT_WIRE_PROTO.WireComicProjection.FromString(
+            message.SerializeToString()
+        ).comic
+        comic_prompt = comic.options.prompt or None
+        url = comic.pdf_url or None
+        slides = tuple(
+            ArtifactSlide(
+                image_url=page.image.url or None,
+                width=page.image.width or None,
+                height=page.image.height or None,
+                alt_text=page.description or None,
+                text=page.text or None,
+            )
+            for page in comic.pages
+        )
     if message.HasField("slides"):
         slides = tuple(
             ArtifactSlide(
@@ -243,10 +260,11 @@ def _decode_artifact(message: Any, *, method_id: str) -> Artifact:
         created_at=None,
         url=url,
         _variant=variant,
-        generation_prompt=_prompt(message, type_code),
+        generation_prompt=comic_prompt or _prompt(message, type_code),
         media_urls=media_urls,
         duration_seconds=duration_seconds,
-        slides=slides,
+        slides=slides if type_code != 12 else (),
+        comic_pages=slides if type_code == 12 else (),
         infographics=infographics,
         report_kind=report_kind,
         source_ids=source_ids,

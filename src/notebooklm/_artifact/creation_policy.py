@@ -17,6 +17,8 @@ from typing_extensions import assert_never
 from .._types.enums import (
     AudioFormat,
     AudioLength,
+    ComicLength,
+    ComicStyle,
     InfographicDetail,
     InfographicOrientation,
     InfographicStyle,
@@ -162,6 +164,18 @@ def normalize_creation(
         raise ValidationError(f"{label} generation requires at least one source id")
     nb, sources = request.notebook_id, request.source_ids
     strict = policy.strict_inputs
+    if isinstance(request, raw.ComicCreationRequest):
+        if type(request.portrait) is not bool:
+            raise ValidationError("portrait must be a bool")
+        return normalized.NormalizedComic(
+            nb,
+            sources,
+            _language(request.language, policy),
+            _text(request.instructions, "instructions", policy),
+            _code(request.style, ComicStyle.DEFAULT, "style", strict=True),
+            _code(request.length, ComicLength.MEDIUM, "length", strict=True),
+            request.portrait,
+        )
     if isinstance(request, raw.AudioCreationRequest):
         return normalized.NormalizedAudio(
             nb,

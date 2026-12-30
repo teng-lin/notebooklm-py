@@ -36,6 +36,8 @@ _GENERATION_KINDS = [
     "audio",
     "video",
     "cinematic-video",
+    "comic",
+    "revise-comic",
     "slide-deck",
     "revise-slide",
     "quiz",
@@ -47,13 +49,15 @@ _GENERATION_KINDS = [
 ]
 
 
-def test_union_has_exactly_eleven_frozen_variants() -> None:
+def test_union_has_exactly_thirteen_frozen_variants() -> None:
     variants = get_args(GenerationRequest)
-    assert len(variants) == 11
+    assert len(variants) == 13
     assert {variant.__dataclass_fields__["kind"].default for variant in variants} == {
         "audio",
         "video",
         "cinematic-video",
+        "comic",
+        "revise-comic",
         "slide-deck",
         "revise-slide",
         "quiz",

@@ -235,6 +235,7 @@ TOOL_COVERAGE: dict[str, str] = {
     "studio_rename": "tests/unit/mcp/test_studio.py (cross-type note/artifact rename; no live mutation)",
     "studio_delete": "TestMcpNotes.test_note_crud (note path) + tests/unit/mcp/test_studio.py (artifact path)",
     "studio_retry": "tests/unit/mcp/test_studio.py (retry wiring)",
+    "studio_revise_comic": "tests/unit/test_comic.py (page revision)",
     # chat / suggestions
     "suggest_prompts": "tests/unit/mcp/ (suggest_prompts wiring; readonly)",
     # sharing (live widening is confirm-gated; covered by unit tests, not live e2e)

@@ -13,6 +13,7 @@ from typing import Any, cast
 
 import httpx
 
+from .._artifact.comics import comic_download_url
 from .._artifact.creation import InteractiveMindMapCreationRequest
 from .._artifact.creation_normalized import (
     NormalizedArtifactCreationRequest,
@@ -496,6 +497,13 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
             url=artifact.url,
         )
 
+    async def _revise_comic(
+        self, notebook_id: str, artifact_id: str, page_index: int, prompt: str
+    ) -> GenerationStatus:
+        return await self._derive_page(
+            notebook_id, artifact_id, page_index, prompt, ArtifactTypeCode.COMIC
+        )
+
     async def revise_slide(
         self,
         notebook_id: str,
@@ -503,13 +511,26 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
         slide_index: int,
         prompt: str,
     ) -> GenerationStatus:
+        return await self._derive_page(
+            notebook_id, artifact_id, slide_index, prompt, ArtifactTypeCode.SLIDE_DECK
+        )
+
+    async def _derive_page(
+        self,
+        notebook_id: str,
+        artifact_id: str,
+        slide_index: int,
+        prompt: str,
+        expected: ArtifactTypeCode,
+    ) -> GenerationStatus:
+        family = "comic" if expected == ArtifactTypeCode.COMIC else "slide"
         if slide_index < 0:
             raise ValidationError(f"slide_index must be >= 0, got {slide_index}")
 
         # The official APK's TailwindRpcService.deriveSlidesArtifact constructs
         # this exact request closure and invokes the generated DeriveArtifact
         # client method. A derivation is a mutation and must never be replayed.
-        async with self._transport.operation_scope("artifacts.revise_slide") as lease:
+        async with self._transport.operation_scope(f"artifacts.revise_{family}") as lease:
             await self._require_studio_artifact_owned(
                 notebook_id,
                 artifact_id,
@@ -546,14 +567,14 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
                     method_id=DERIVE_ARTIFACT_METHOD,
                 )
             artifact = decode_artifact(response.artifact, method_id=DERIVE_ARTIFACT_METHOD)
-            if artifact._artifact_type != ArtifactTypeCode.SLIDE_DECK.value:
+            if artifact._artifact_type != expected.value:
                 raise DecodingError(
-                    "Android slide revision returned a different artifact family.",
+                    f"Android {family} revision returned a different artifact family.",
                     method_id=DERIVE_ARTIFACT_METHOD,
                 )
             if artifact.id == artifact_id:
                 raise DecodingError(
-                    "Android slide revision reused the original artifact id.",
+                    f"Android {family} revision reused the original artifact id.",
                     method_id=DERIVE_ARTIFACT_METHOD,
                 )
         except DecodingError as error:
@@ -738,6 +759,26 @@ class AndroidArtifactsAPI(AndroidArtifactTransferMixin, AndroidArtifactReadMixin
                 return await self._download_infographic_legacy(
                     request.notebook_id, output_path, artifact_id, artifacts_data=artifacts_data
                 )
+            if request.kind is ArtifactType.COMIC:
+                async with self._transport.operation_scope("artifacts.download_comic") as lease:
+                    comic = await self._select_completed_studio_at_epoch(
+                        request.notebook_id,
+                        artifact_id,
+                        type_code=ArtifactTypeCode.COMIC,
+                        artifact_type="comic",
+                        expected_epoch=lease.epoch,
+                        prefetched=artifacts_data,
+                    )
+                    url = comic_download_url(comic.url, comic.comic_pages, request.output_format)
+                    return await self._transfer_representation(
+                        url=url,
+                        output_path=output_path,
+                        artifact_id=comic.id,
+                        artifact_type="comic",
+                        representation="comic_pdf"
+                        if request.output_format in (None, "pdf")
+                        else "comic_png",
+                    )
             if request.kind is ArtifactType.SLIDE_DECK:
                 return await self._download_slide_deck_legacy(
                     request.notebook_id,

@@ -467,6 +467,11 @@ JSON_ERROR_CASES: list[tuple[str, list[str], object]] = [
         _download_no_artifacts,
     ),
     (
+        "download_comic_no_artifacts",
+        ["download", "comic", "-n", "abc123def456ghi789jkl", "--json"],
+        _download_no_artifacts,
+    ),
+    (
         "download_slide_deck_no_artifacts",
         ["download", "slide-deck", "-n", "abc123def456ghi789jkl", "--json"],
         _download_no_artifacts,

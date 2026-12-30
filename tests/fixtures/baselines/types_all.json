@@ -108,6 +108,8 @@
   "ArtifactType",
   "ArtifactStatus",
   "AudioFormat",
+  "ComicLength",
+  "ComicStyle",
   "AudioLength",
   "VideoFormat",
   "VideoStyle",

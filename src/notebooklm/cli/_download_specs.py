@@ -74,6 +74,7 @@ def _stock_examples(name: str, ext: str, default_dir: str, extra: str = "") -> s
 _HELP_SUMMARY_OVERRIDES: dict[str, str] = {
     "audio": "Download audio overview(s) to file.",
     "video": "Download video overview(s) to file.",
+    "comic": "Download comic(s) as PDF.",
     "slide-deck": "Download slide deck(s) as PDF or PPTX.",
     "infographic": "Download infographic(s) to file.",
     "report": "Download report(s) as markdown files.",

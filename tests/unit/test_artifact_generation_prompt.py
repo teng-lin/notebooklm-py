@@ -41,6 +41,7 @@ _PROMPT_POSITIONS = [
     (ArtifactTypeCode.VIDEO.value, 8, (2, 2)),
     (ArtifactTypeCode.QUIZ.value, 9, (1, 2)),  # quiz / flashcards / interactive mind map
     (ArtifactTypeCode.INFOGRAPHIC.value, 14, (0, 0)),
+    (ArtifactTypeCode.COMIC.value, 38, (0, 0)),
     (ArtifactTypeCode.SLIDE_DECK.value, 16, (0, 0)),
     (ArtifactTypeCode.DATA_TABLE.value, 18, (1, 0)),
 ]

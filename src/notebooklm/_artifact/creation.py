@@ -12,6 +12,8 @@ from typing import TypeAlias
 from .._types.enums import (
     AudioFormat,
     AudioLength,
+    ComicLength,
+    ComicStyle,
     InfographicDetail,
     InfographicOrientation,
     InfographicStyle,
@@ -39,6 +41,15 @@ class AudioCreationRequest(_CreationRequest):
     audio_format: AudioFormat | None
     audio_length: AudioLength | None
     later: bool = False
+
+
+@dataclass(frozen=True)
+class ComicCreationRequest(_CreationRequest):
+    language: str
+    instructions: str | None
+    style: ComicStyle | None
+    length: ComicLength | None
+    portrait: bool
 
 
 @dataclass(frozen=True)
@@ -115,6 +126,7 @@ class InteractiveMindMapCreationRequest(_CreationRequest):
 
 ArtifactCreationRequest: TypeAlias = (
     AudioCreationRequest
+    | ComicCreationRequest
     | VideoCreationRequest
     | CinematicVideoCreationRequest
     | ReportCreationRequest

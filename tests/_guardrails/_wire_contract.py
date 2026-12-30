@@ -1405,6 +1405,14 @@ UNREAD_SHARE_STATUS_SLOTS: dict[int, str] = {
 
 PINNED: tuple[Pinned, ...] = (
     Pinned(
+        "artifacts",
+        "ArtifactRow",
+        "_COMIC_METADATA_POS",
+        38,
+        "Artifact tag 39 carries comic options, pages and PDF",
+        "docs/comics.md#wire-evidence: Web and Android live creation and download",
+    ),
+    Pinned(
         "chunks",
         "RelevantChunkSourceRow",
         "_SOURCE_ID_POS",

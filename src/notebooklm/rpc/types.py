@@ -22,6 +22,8 @@ from .._types.enums import (  # noqa: F401 - compatibility re-exports
     AudioLength,
     ChatGoal,
     ChatResponseLength,
+    ComicLength,
+    ComicStyle,
     DiscoveryMode,
     DriveMimeType,
     DriveSourceStatus,

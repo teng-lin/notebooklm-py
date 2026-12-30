@@ -102,6 +102,7 @@ def build_normalized_create_artifact_plan(
     | n.NormalizedInteractiveMindMap
     | n.NormalizedInfographic
     | n.NormalizedSlideDeck
+    | n.NormalizedComic
     | n.NormalizedDataTable,
 ) -> CreateArtifactPlan:
     """Encode a closed normalized domain request into protobuf fields."""
@@ -251,6 +252,23 @@ def build_normalized_create_artifact_plan(
         expected_type = ArtifactTypeCode.SLIDE_DECK.value
         expected_variant = None
         family_label = "slide deck"
+    elif isinstance(normalized, n.NormalizedComic):
+        expected_type = ArtifactTypeCode.COMIC.value
+        expected_variant = None
+        family_label = "comic"
+        artifact = _PROTO.Artifact(type=expected_type, sources=artifact_sources)
+        options = _WIRE_PROTO.WireComicOptions(
+            prompt=normalized.instructions or "",
+            language=normalized.language,
+            style=normalized.style_code,
+            portrait=normalized.portrait,
+            length=normalized.length_code,
+        )
+        artifact.MergeFromString(
+            _WIRE_PROTO.WireComicProjection(
+                comic=_WIRE_PROTO.WireComic(options=options)
+            ).SerializeToString()
+        )
     elif isinstance(normalized, n.NormalizedDataTable):
         artifact = _PROTO.Artifact(
             type=_PROTO.ARTIFACT_TYPE_TABLE,

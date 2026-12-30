@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from notebooklm._android.proto.google.internal.labs.tailwind.orchestration.v1 import chat_pb2 as google_dot_internal_dot_labs_dot_tailwind_dot_orchestration_dot_v1_dot_chat__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n3notebooklm/internal/android/wire/v1/artifacts.proto\x12#notebooklm.internal.android.wire.v1\x1a\x39google/internal/labs/tailwind/orchestration/v1/chat.proto\"Y\n\"WireTableArtifactGenerationOptions\x12\x1c\n\x14user_steering_prompt\x18\x01 \x01(\t\x12\x15\n\rlanguage_code\x18\x02 \x01(\t\"\xc7\x01\n\x11WireTableArtifact\x12M\n\x08\x64ocument\x18\x01 \x01(\x0b\x32;.google.internal.labs.tailwind.orchestration.v1.TailwindDoc\x12\x63\n\x12generation_options\x18\x02 \x01(\x0b\x32G.notebooklm.internal.android.wire.v1.WireTableArtifactGenerationOptions\"d\n\x1bWireArtifactTableProjection\x12\x45\n\x05table\x18\x13 \x01(\x0b\x32\x36.notebooklm.internal.android.wire.v1.WireTableArtifact\"0\n\x1dWireDeferredGenerationOptions\x12\x0f\n\x07\x65nabled\x18\x01 \x01(\x08\"\x87\x01\n$WireCreateArtifactDeferredProjection\x12_\n\x13\x64\x65\x66\x65rred_generation\x18\x07 \x01(\x0b\x32\x42.notebooklm.internal.android.wire.v1.WireDeferredGenerationOptions\">\n,WireAudioOverviewGenerationOptionsProjection\x12\x0e\n\x06\x66ormat\x18\x07 \x01(\x05\"B\n*WireInfographicGenerationOptionsProjection\x12\x14\n\x0c\x64\x65tail_level\x18\x05 \x01(\x05\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n3notebooklm/internal/android/wire/v1/artifacts.proto\x12#notebooklm.internal.android.wire.v1\x1a\x39google/internal/labs/tailwind/orchestration/v1/chat.proto\"Y\n\"WireTableArtifactGenerationOptions\x12\x1c\n\x14user_steering_prompt\x18\x01 \x01(\t\x12\x15\n\rlanguage_code\x18\x02 \x01(\t\"\xc7\x01\n\x11WireTableArtifact\x12M\n\x08\x64ocument\x18\x01 \x01(\x0b\x32;.google.internal.labs.tailwind.orchestration.v1.TailwindDoc\x12\x63\n\x12generation_options\x18\x02 \x01(\x0b\x32G.notebooklm.internal.android.wire.v1.WireTableArtifactGenerationOptions\"d\n\x1bWireArtifactTableProjection\x12\x45\n\x05table\x18\x13 \x01(\x0b\x32\x36.notebooklm.internal.android.wire.v1.WireTableArtifact\"0\n\x1dWireDeferredGenerationOptions\x12\x0f\n\x07\x65nabled\x18\x01 \x01(\x08\"\x87\x01\n$WireCreateArtifactDeferredProjection\x12_\n\x13\x64\x65\x66\x65rred_generation\x18\x07 \x01(\x0b\x32\x42.notebooklm.internal.android.wire.v1.WireDeferredGenerationOptions\">\n,WireAudioOverviewGenerationOptionsProjection\x12\x0e\n\x06\x66ormat\x18\x07 \x01(\x05\"B\n*WireInfographicGenerationOptionsProjection\x12\x14\n\x0c\x64\x65tail_level\x18\x05 \x01(\x05\"w\n\x10WireComicOptions\x12\x0e\n\x06prompt\x18\x01 \x01(\t\x12\x10\n\x08language\x18\x02 \x01(\t\x12\r\n\x05style\x18\x03 \x01(\x05\x12\x15\n\x08portrait\x18\x07 \x01(\x08H\x00\x88\x01\x01\x12\x0e\n\x06length\x18\x08 \x01(\x05\x42\x0b\n\t_portrait\"<\n\x0eWireComicImage\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\r\n\x05width\x18\x02 \x01(\x05\x12\x0e\n\x06height\x18\x03 \x01(\x05\"v\n\rWireComicPage\x12\x42\n\x05image\x18\x01 \x01(\x0b\x32\x33.notebooklm.internal.android.wire.v1.WireComicImage\x12\x13\n\x0b\x64\x65scription\x18\x02 \x01(\t\x12\x0c\n\x04text\x18\x03 \x01(\t\"\xb6\x01\n\tWireComic\x12\x46\n\x07options\x18\x01 \x01(\x0b\x32\x35.notebooklm.internal.android.wire.v1.WireComicOptions\x12\r\n\x05title\x18\x02 \x01(\t\x12\x41\n\x05pages\x18\x03 \x03(\x0b\x32\x32.notebooklm.internal.android.wire.v1.WireComicPage\x12\x0f\n\x07pdf_url\x18\x04 \x01(\t\"T\n\x13WireComicProjection\x12=\n\x05\x63omic\x18\' \x01(\x0b\x32..notebooklm.internal.android.wire.v1.WireComicb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -46,4 +46,14 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_WIREAUDIOOVERVIEWGENERATIONOPTIONSPROJECTION']._serialized_end=796
   _globals['_WIREINFOGRAPHICGENERATIONOPTIONSPROJECTION']._serialized_start=798
   _globals['_WIREINFOGRAPHICGENERATIONOPTIONSPROJECTION']._serialized_end=864
+  _globals['_WIRECOMICOPTIONS']._serialized_start=866
+  _globals['_WIRECOMICOPTIONS']._serialized_end=985
+  _globals['_WIRECOMICIMAGE']._serialized_start=987
+  _globals['_WIRECOMICIMAGE']._serialized_end=1047
+  _globals['_WIRECOMICPAGE']._serialized_start=1049
+  _globals['_WIRECOMICPAGE']._serialized_end=1167
+  _globals['_WIRECOMIC']._serialized_start=1170
+  _globals['_WIRECOMIC']._serialized_end=1352
+  _globals['_WIRECOMICPROJECTION']._serialized_start=1354
+  _globals['_WIRECOMICPROJECTION']._serialized_end=1438
 # @@protoc_insertion_point(module_scope)

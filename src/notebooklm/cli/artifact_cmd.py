@@ -99,6 +99,7 @@ def artifact():
             "all",
             "audio",
             "video",
+            "comic",
             "slide-deck",
             "quiz",
             "flashcard",

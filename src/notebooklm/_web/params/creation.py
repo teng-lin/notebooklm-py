@@ -55,6 +55,22 @@ def encode_creation(request: n.NormalizedArtifactCreationRequest) -> tuple[list[
                 request.format_code,
             ],
         ]
+    elif isinstance(request, n.NormalizedComic):
+        kind, slot, label = ArtifactTypeCode.COMIC.value, 38, "comic"
+        config = [
+            [
+                request.instructions or None,
+                request.language,
+                request.style_code,
+                None,
+                None,
+                None,
+                request.portrait,
+                request.length_code,
+                None,
+            ],
+            "",
+        ]
     elif isinstance(request, n.NormalizedVideo):
         kind, slot, label = ArtifactTypeCode.VIDEO.value, 8, "video"
         video = [

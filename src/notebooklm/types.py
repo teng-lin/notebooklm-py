@@ -86,6 +86,8 @@ from ._types.enums import (
     AudioLength,
     ChatGoal,
     ChatResponseLength,
+    ComicLength,
+    ComicStyle,
     DiscoveryMode,
     DriveMimeType,
     DriveSourceStatus,
@@ -352,6 +354,8 @@ __all__ = [
     "ArtifactStatus",
     # Note: ArtifactTypeCode is internal - not exported here
     "AudioFormat",
+    "ComicLength",
+    "ComicStyle",
     "AudioLength",
     "VideoFormat",
     "VideoStyle",

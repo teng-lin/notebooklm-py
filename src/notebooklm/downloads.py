@@ -171,6 +171,13 @@ DOWNLOAD_REGISTRY: tuple[DownloadRegistryEntry, ...] = (
         download_attr="download_video",
     ),
     DownloadRegistryEntry(
+        name="comic",
+        kind=ArtifactType.COMIC,
+        default_output=DownloadFormatSpec(".pdf", "application/pdf"),
+        default_dir="./comics",
+        download_attr="download_comic",
+    ),
+    DownloadRegistryEntry(
         name="slide-deck",
         kind=ArtifactType.SLIDE_DECK,
         default_output=DownloadFormatSpec(".pdf", "application/pdf"),

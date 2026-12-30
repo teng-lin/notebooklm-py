@@ -246,6 +246,8 @@ _REEXPORTED_RPC_ENUMS = [
     "ArtifactStatus",
     "AudioFormat",
     "AudioLength",
+    "ComicLength",
+    "ComicStyle",
     "ChatGoal",
     "ChatResponseLength",
     "DiscoveryMode",
@@ -295,6 +297,8 @@ _TOP_LEVEL_TYPE_EXPORTS = [
     "AskResult",
     "AudioFormat",
     "AudioLength",
+    "ComicLength",
+    "ComicStyle",
     "ChatGoal",
     "ChatMode",
     "ChatReference",
@@ -497,7 +501,7 @@ def test_rpc_enum_reexports_are_identical(enum_name: str) -> None:
 
 @pytest.mark.parametrize("enum_name", _NEUTRAL_DOMAIN_ENUMS)
 def test_domain_enum_compatibility_paths_are_identical(enum_name: str) -> None:
-    """All 26 domain enums resolve to their canonical neutral definitions."""
+    """All 29 domain enums resolve to their canonical neutral definitions."""
     import notebooklm._types.enums as canonical_enums
     import notebooklm.rpc.types as rpc_types
     import notebooklm.types as public_types
@@ -508,7 +512,7 @@ def test_domain_enum_compatibility_paths_are_identical(enum_name: str) -> None:
 
 
 def test_neutral_domain_enum_manifest_is_complete() -> None:
-    """The A1 manifest covers exactly the 26 enums defined in the neutral module."""
+    """The A1 manifest covers exactly the 29 enums defined in the neutral module."""
     import notebooklm._types.enums as canonical_enums
 
     defined = {
@@ -518,8 +522,8 @@ def test_neutral_domain_enum_manifest_is_complete() -> None:
         and value.__module__ == canonical_enums.__name__
         and issubclass(value, enum.Enum)
     }
-    assert len(_NEUTRAL_DOMAIN_ENUMS) == 27
-    assert len(set(_NEUTRAL_DOMAIN_ENUMS)) == 27
+    assert len(_NEUTRAL_DOMAIN_ENUMS) == 29
+    assert len(set(_NEUTRAL_DOMAIN_ENUMS)) == 29
     assert set(_NEUTRAL_DOMAIN_ENUMS) == defined
 
 

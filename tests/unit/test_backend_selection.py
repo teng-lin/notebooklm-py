@@ -280,6 +280,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
             "delete",
             "download_audio",
             "download_data_table",
+            "download_comic",
             "download_flashcards",
             "download_infographic",
             "download_mind_map",
@@ -292,6 +293,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
             "export_report",
             "generate_audio",
             "generate_cinematic_video",
+            "generate_comic",
             "generate_data_table",
             "generate_flashcards",
             "generate_infographic",
@@ -306,6 +308,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
             "get_prompt",
             "list",
             "list_audio",
+            "list_comics",
             "list_data_tables",
             "list_flashcards",
             "list_infographics",
@@ -316,6 +319,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
             "poll_status",
             "rename",
             "retry_failed",
+            "revise_comic",
             "revise_slide",
             "suggest_reports",
             "copy",
@@ -425,7 +429,7 @@ def test_android_selected_public_callable_inventory_is_exact() -> None:
     }
 
     assert observed_names == expected_names
-    assert sum(map(len, observed_names.values())) == 167
+    assert sum(map(len, observed_names.values())) == 171
 
 
 @pytest.mark.parametrize("backend", [None, "web"])

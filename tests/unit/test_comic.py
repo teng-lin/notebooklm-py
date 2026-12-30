@@ -1,0 +1,77 @@
+"""Web and Android comic wire contracts from the December 2026 live runs."""
+
+import pytest
+
+from notebooklm import ComicLength, ComicStyle
+from notebooklm._artifact.comics import comic_download_url
+from notebooklm._artifact.creation_normalized import NormalizedComic
+from notebooklm._web.params.artifacts import build_comic_artifact_params, build_revise_comic_params
+from notebooklm._web.rows.artifacts import decode_artifact
+from notebooklm.exceptions import ArtifactDownloadError, ValidationError
+from notebooklm.types import Artifact, ArtifactType
+
+
+def test_web_comic_create_and_decode():
+    params = build_comic_artifact_params(
+        "nb",
+        ["src"],
+        language="en",
+        instructions="Pip",
+        style=ComicStyle.WATERCOLOR,
+        length=ComicLength.ONE_PAGE,
+        portrait=True,
+    )
+    row = params[2]
+    assert row[:4] == [None, None, 12, [[["src"]]]]
+    assert row[4:38] == [None] * 34
+    assert row[38] == [["Pip", "en", 1, None, None, None, True, 1, None], ""]
+    row[0] = "art"
+    row[4] = 3
+    row[38].extend(
+        [[[["https://example.org/image", 1512, 2688], "desc", "text"]], "https://example.org/pdf"]
+    )
+    item = decode_artifact(Artifact, row)
+    assert item.kind == ArtifactType.COMIC and item.generation_prompt == "Pip"
+    assert item.comic_pages[0].height == 2688
+    assert comic_download_url(item.url, item.comic_pages, "pdf") == "https://example.org/pdf"
+    assert comic_download_url(item.url, item.comic_pages, "png:0") == "https://example.org/image"
+    with pytest.raises(ValidationError):
+        comic_download_url(item.url, item.comic_pages, "png:1")
+    with pytest.raises(ArtifactDownloadError):
+        comic_download_url(None, (), "pdf")
+
+
+def test_comic_defaults_and_revision():
+    row = build_comic_artifact_params(
+        "nb", ["s"], language="fr", instructions=None, style=None, length=None, portrait=False
+    )[2]
+    assert row[38][0] == [None, "fr", 6, None, None, None, False, 2, None]
+    params = build_revise_comic_params("art", 0, "add leaves")
+    assert params[1:] == ["art", [[[0, "add leaves"]]]]
+    assert params[0][4] == [[1, 25, 4, 8, 10, 14, 2, 3, 6]]
+
+
+def test_android_comic_round_trip():
+    pytest.importorskip("google.protobuf")
+    from notebooklm._android.artifact_creation import build_normalized_create_artifact_plan
+    from notebooklm._android.artifact_proto import ARTIFACT_WIRE_PROTO as wire
+    from notebooklm._android.codecs.artifacts import decode_artifact as decode_android
+
+    plan = build_normalized_create_artifact_plan(
+        NormalizedComic("nb", ("src",), "en", "seed", 1, 1, True)
+    )
+    row = plan.request.artifact
+    assert row.type == 12
+    projection = wire.WireComicProjection.FromString(row.SerializeToString())
+    assert projection.DESCRIPTOR.fields_by_name["comic"].number == 39
+    assert projection.comic.options.portrait
+    projection.comic.pdf_url = "https://example.org/pdf"
+    page = projection.comic.pages.add()
+    page.image.url = "https://example.org/page"
+    page.image.width = 756
+    row.artifact_id = "id"
+    row.status = 3
+    row.MergeFromString(projection.SerializeToString())
+    art = decode_android(row, method_id="GetArtifact")
+    assert art.kind == ArtifactType.COMIC and art.url == projection.comic.pdf_url
+    assert art.comic_pages[0].width == 756 and art.generation_prompt == "seed"

@@ -2392,6 +2392,7 @@ src/notebooklm/
 │   ├── _publication.py          # Settled staged writers and epoch-fenced atomic publication
 │   ├── creation.py              # Closed per-family artifact creation inputs
 │   ├── creation_normalized.py   # Frozen per-family normalized creation union
+│   ├── comics.py                # Comic page selection and revision validation
 │   ├── creation_policy.py       # Shared creation defaults and explicit backend compatibility policy
 │   ├── creation_reports.py      # Shared report presets and prompt normalization
 │   ├── download_selection.py    # Weak per-backend prepared download ownership and generation validation
