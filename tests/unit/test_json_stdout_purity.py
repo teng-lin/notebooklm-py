@@ -1195,6 +1195,7 @@ JSON_SUCCESS_WAIVED: dict[tuple[str, ...], str] = {
     ("download", "mind-map"): _DOWNLOAD_RATIONALE_SUCCESS,
     ("download", "quiz"): _DOWNLOAD_RATIONALE_SUCCESS,
     ("download", "report"): _DOWNLOAD_RATIONALE_SUCCESS,
+    ("download", "comic"): _DOWNLOAD_RATIONALE_SUCCESS,
     ("download", "slide-deck"): _DOWNLOAD_RATIONALE_SUCCESS,
     ("download", "video"): _DOWNLOAD_RATIONALE_SUCCESS,
     # generate group — RPC-driven artifact creation, covered by integration tests.
@@ -1206,7 +1207,9 @@ JSON_SUCCESS_WAIVED: dict[tuple[str, ...], str] = {
     ("generate", "mind-map"): _GENERATE_RATIONALE,
     ("generate", "quiz"): _GENERATE_RATIONALE,
     ("generate", "report"): _GENERATE_RATIONALE,
+    ("generate", "revise-comic"): _GENERATE_RATIONALE,
     ("generate", "revise-slide"): _GENERATE_RATIONALE,
+    ("generate", "comic"): _GENERATE_RATIONALE,
     ("generate", "slide-deck"): _GENERATE_RATIONALE,
     ("generate", "video"): _GENERATE_RATIONALE,
     # language group — read-only introspection of the current notebook's
@@ -1289,7 +1292,9 @@ JSON_ERROR_WAIVED: dict[tuple[str, ...], str] = {
     ("generate", "mind-map"): _GENERATE_RATIONALE,
     ("generate", "quiz"): _GENERATE_RATIONALE,
     ("generate", "report"): _GENERATE_RATIONALE,
+    ("generate", "revise-comic"): _GENERATE_RATIONALE,
     ("generate", "revise-slide"): _GENERATE_RATIONALE,
+    ("generate", "comic"): _GENERATE_RATIONALE,
     ("generate", "slide-deck"): _GENERATE_RATIONALE,
     # history / metadata / research-status / status: success-only sweep is the
     # primary contract; error envelope can grow with the suite.

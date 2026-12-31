@@ -18,6 +18,7 @@ from ._artifact.creation import (
     ArtifactCreationRequest,
     AudioCreationRequest,
     CinematicVideoCreationRequest,
+    ComicCreationRequest,
     DataTableCreationRequest,
     FlashcardsCreationRequest,
     InfographicCreationRequest,
@@ -43,6 +44,8 @@ from ._runtime.call_supervisor import OperationLease
 from ._types.enums import (
     AudioFormat,
     AudioLength,
+    ComicLength,
+    ComicStyle,
     ExportType,
     InfographicDetail,
     InfographicOrientation,
@@ -201,6 +204,9 @@ class ArtifactsAPI(ABC):
                 ),
             ),
             ArtifactCreationCapability("cinematic_video", ("language", "instructions")),
+            ArtifactCreationCapability(
+                "comic", ("language", "instructions", "style", "length", "portrait")
+            ),
             ArtifactCreationCapability(
                 "report",
                 ("report_format", "language", "custom_prompt", "extra_instructions", "later"),
@@ -376,6 +382,10 @@ class ArtifactsAPI(ABC):
         """List infographic artifacts."""
         return await self.list(notebook_id, ArtifactType.INFOGRAPHIC)
 
+    async def list_comics(self, notebook_id: str) -> builtins.list[Artifact]:
+        """List comic artifacts in the notebook."""
+        return await self.list(notebook_id, ArtifactType.COMIC)
+
     async def list_slide_decks(self, notebook_id: str) -> builtins.list[Artifact]:
         """List slide deck artifacts."""
         return await self.list(notebook_id, ArtifactType.SLIDE_DECK)
@@ -454,6 +464,93 @@ class ArtifactsAPI(ABC):
                     archetype,
                 )
             )
+
+    async def generate_comic(
+        self,
+        notebook_id: str,
+        source_ids: builtins.list[str] | None = None,
+        language: str | None = "en",
+        instructions: str | None = None,
+        *,
+        style: ComicStyle | None = None,
+        length: ComicLength | None = None,
+        portrait: bool = False,
+    ) -> GenerationStatus:
+        """Create a comic from the selected sources, defaulting to medium landscape."""
+        async with self._operation_scope("artifacts.generate_comic"):
+            sources = await self._resolve_source_ids(notebook_id, source_ids)
+            return await self._create_artifact(
+                ComicCreationRequest(
+                    notebook_id,
+                    tuple(sources),
+                    self._resolve_language(language),
+                    instructions,
+                    style,
+                    length,
+                    portrait,
+                )
+            )
+
+    async def revise_comic(
+        self, notebook_id: str, artifact_id: str, page_index: int, prompt: str
+    ) -> GenerationStatus:
+        """Create a new comic with one zero-based page revised."""
+        if (
+            not isinstance(artifact_id, str)
+            or not artifact_id.strip()
+            or type(page_index) is not int
+            or page_index < 0
+            or not isinstance(prompt, str)
+            or not prompt.strip()
+        ):
+            raise ValidationError(
+                "An artifact ID, nonnegative page_index and nonempty prompt are required"
+            )
+        async with self._operation_scope("artifacts.revise_comic"):
+            original = next(
+                (item for item in await self.list_comics(notebook_id) if item.id == artifact_id),
+                None,
+            )
+            if original is None:
+                raise ArtifactNotFoundError(artifact_id)
+            try:
+                if original.kind != ArtifactType.COMIC or not original.is_completed:
+                    raise ValidationError("Revision requires a completed comic")
+                if page_index >= len(original.comic_pages):
+                    raise ValidationError("page_index is outside this comic")
+            finally:
+                del original
+            return await self._revise_comic(notebook_id, artifact_id, page_index, prompt)
+
+    @abstractmethod
+    async def _revise_comic(
+        self, notebook_id: str, artifact_id: str, page_index: int, prompt: str
+    ) -> GenerationStatus:
+        raise NotImplementedError
+
+    async def download_comic(
+        self,
+        notebook_id: str,
+        output_path: str,
+        artifact_id: str | None = None,
+        *,
+        page_index: int | None = None,
+    ) -> str:
+        """Download the PDF, or one PNG when a zero-based page_index is specified."""
+        try:
+            if page_index is not None and (type(page_index) is not int or page_index < 0):
+                raise ValidationError("page_index must be a nonnegative integer")
+            return await self._download_per_kind(
+                ArtifactDownloadRequest(
+                    notebook_id,
+                    ArtifactType.COMIC,
+                    "pdf" if page_index is None else f"png:{page_index}",
+                ),
+                output_path,
+                artifact_id,
+            )
+        finally:
+            del self
 
     async def suggest_immersive_shows(
         self,

@@ -53,6 +53,7 @@ _MEDIA_ARTIFACT_TYPE_CODES = frozenset(
         ArtifactTypeCode.VIDEO.value,
         ArtifactTypeCode.INFOGRAPHIC.value,
         ArtifactTypeCode.SLIDE_DECK.value,
+        ArtifactTypeCode.COMIC.value,
     }
 )
 
@@ -465,6 +466,7 @@ def _is_media_ready(artifact: Artifact, artifact_type: int) -> bool:
         ArtifactTypeCode.VIDEO,
         ArtifactTypeCode.INFOGRAPHIC,
         ArtifactTypeCode.SLIDE_DECK,
+        ArtifactTypeCode.COMIC,
     }:
         return True
     return artifact.url is not None

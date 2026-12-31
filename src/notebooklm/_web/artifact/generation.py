@@ -21,10 +21,12 @@ from ..._idempotency import (
     bind_operation_journal_entries,
     call_unconfirmed_on_transport_loss,
     claim_generation_entry,
+    mark_unconfirmed,
 )
 from ..._request_policy import RequestPolicyOwner, request_scoped
 from ..._types.artifacts import _status_from_code
 from ..._types.enums import (
+    ArtifactTypeCode,
     AudioFormat,
     AudioLength,
     InfographicDetail,
@@ -62,6 +64,7 @@ from ..params.artifacts import (
     build_quiz_artifact_params,
     build_report_artifact_params,
     build_retry_artifact_params,
+    build_revise_comic_params,
     build_revise_slide_params,
     build_slide_deck_artifact_params,
     build_video_artifact_params,
@@ -365,12 +368,17 @@ class ArtifactGenerationService(RequestPolicyOwner):
         artifact_id: str,
         slide_index: int,
         prompt: str,
+        *,
+        comic: bool = False,
     ) -> GenerationStatus:
         """Revise an individual slide in a completed slide deck using a prompt."""
         if slide_index < 0:
-            raise ValidationError(f"slide_index must be >= 0, got {slide_index}")
+            label = "page_index" if comic else "slide_index"
+            raise ValidationError(f"{label} must be >= 0, got {slide_index}")
 
-        params = build_revise_slide_params(artifact_id, slide_index, prompt)
+        family = "comic" if comic else "slide"
+        build = build_revise_comic_params if comic else build_revise_slide_params
+        params = build(artifact_id, slide_index, prompt)
         # v0.8.0 (#1342): a synchronous refusal (``RPCError``) propagates rather
         # than being swallowed into a soft ``status="failed"`` return.
         result = await call_unconfirmed_on_transport_loss(
@@ -384,15 +392,25 @@ class ArtifactGenerationService(RequestPolicyOwner):
                 raise_on_null_status=True,
             ),
             method=RPCMethod.REVISE_SLIDE,
-            what="the slide revision",
+            what=f"the {family} revision",
         )
         if result is None:
             logger.warning("REVISE_SLIDE returned null result for artifact %s", artifact_id)
             raise ArtifactFeatureUnavailableError(
-                "slide revision",
+                f"{family} revision",
                 method_id=RPCMethod.REVISE_SLIDE.value,
             )
-        return self._parse_generation_result(result, method_id=RPCMethod.REVISE_SLIDE.value)
+        method_id = RPCMethod.REVISE_SLIDE.value
+        if not comic:
+            return self._parse_generation_result(result, method_id=method_id)
+        try:
+            status = self._parse_generation_result(result, method_id=method_id)
+            kind = safe_index(result, 0, 2, method_id=method_id, source="revise_comic")
+            if kind != ArtifactTypeCode.COMIC.value or status.task_id == artifact_id:
+                raise DecodingError("Expected a new comic from revision", method_id=method_id)
+        except DecodingError as exc:
+            raise mark_unconfirmed(exc) from None
+        return status
 
     async def retry_failed(self, notebook_id: str, artifact_id: str) -> GenerationStatus:
         """Retry a failed Studio artifact in place (the UI "Retry" action).

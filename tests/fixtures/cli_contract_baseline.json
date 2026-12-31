@@ -41,6 +41,7 @@
     "download": [
       "audio",
       "cinematic-video",
+      "comic",
       "data-table",
       "flashcards",
       "infographic",
@@ -55,12 +56,14 @@
       "audio-preview",
       "audio-shows",
       "cinematic-video",
+      "comic",
       "data-table",
       "flashcards",
       "infographic",
       "mind-map",
       "quiz",
       "report",
+      "revise-comic",
       "revise-slide",
       "slide-deck",
       "video"
@@ -613,6 +616,7 @@
               "all",
               "audio",
               "video",
+              "comic",
               "slide-deck",
               "quiz",
               "flashcard",
@@ -2301,6 +2305,7 @@
       "commands": [
         "audio",
         "cinematic-video",
+        "comic",
         "data-table",
         "flashcards",
         "infographic",
@@ -2722,6 +2727,211 @@
         }
       ],
       "short_help": "Download cinematic video overview(s) to file."
+    },
+    "download comic": {
+      "class": "Command",
+      "params": [
+        {
+          "kind": "argument",
+          "name": "output_path",
+          "nargs": 1,
+          "required": false,
+          "type": {
+            "allow_dash": false,
+            "dir_okay": true,
+            "executable": false,
+            "exists": false,
+            "file_okay": true,
+            "name": "path",
+            "readable": true,
+            "resolve_path": false,
+            "writable": false
+          }
+        },
+        {
+          "default": null,
+          "envvar": "NOTEBOOKLM_NOTEBOOK",
+          "has_custom_shell_complete": true,
+          "help": "Notebook ID (uses current if not set). Supports partial IDs.",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "notebook_id",
+          "opts": [
+            "-n",
+            "--notebook"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Download latest (default behavior)",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "latest",
+          "opts": [
+            "--latest"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Download earliest",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "earliest",
+          "opts": [
+            "--earliest"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Download all artifacts",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "download_all",
+          "opts": [
+            "--all"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": "Sentinel.UNSET",
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Filter by artifact title (fuzzy match)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "name",
+          "opts": [
+            "--name"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": "Sentinel.UNSET",
+          "envvar": null,
+          "has_custom_shell_complete": true,
+          "help": "Select by artifact ID",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "artifact_id",
+          "opts": [
+            "-a",
+            "--artifact"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Output as JSON",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "json_output",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Preview without downloading",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "dry_run",
+          "opts": [
+            "--dry-run"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Overwrite existing files",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "force",
+          "opts": [
+            "--force"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Don't overwrite existing files (single download fails; --all skips them)",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "no_clobber",
+          "opts": [
+            "--no-clobber"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "short_help": "Download comic(s) as PDF."
     },
     "download data-table": {
       "class": "Command",
@@ -4441,12 +4651,14 @@
         "audio-preview",
         "audio-shows",
         "cinematic-video",
+        "comic",
         "data-table",
         "flashcards",
         "infographic",
         "mind-map",
         "quiz",
         "report",
+        "revise-comic",
         "revise-slide",
         "slide-deck",
         "video"
@@ -5237,6 +5449,265 @@
         }
       ],
       "short_help": "Generate cinematic video overview..."
+    },
+    "generate comic": {
+      "class": "Command",
+      "params": [
+        {
+          "kind": "argument",
+          "name": "description",
+          "nargs": 1,
+          "required": false,
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": null,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Read prompt/query text from a file (or '-' for stdin) instead of the positional argument",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "prompt_file",
+          "opts": [
+            "--prompt-file"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "prompt_file"
+          }
+        },
+        {
+          "default": null,
+          "envvar": "NOTEBOOKLM_NOTEBOOK",
+          "has_custom_shell_complete": true,
+          "help": "Notebook ID (uses current if not set). Supports partial IDs.",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "notebook_id",
+          "opts": [
+            "-n",
+            "--notebook"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": "default",
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": null,
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "style",
+          "opts": [
+            "--style"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "case_sensitive": true,
+            "choices": [
+              "default",
+              "watercolor",
+              "kawaii",
+              "fantasy"
+            ],
+            "name": "choice"
+          }
+        },
+        {
+          "default": "medium",
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": null,
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "length",
+          "opts": [
+            "--length"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "case_sensitive": true,
+            "choices": [
+              "one-page",
+              "medium",
+              "long"
+            ],
+            "name": "choice"
+          }
+        },
+        {
+          "default": "landscape",
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": null,
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "orientation",
+          "opts": [
+            "--orientation"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "case_sensitive": true,
+            "choices": [
+              "landscape",
+              "portrait"
+            ],
+            "name": "choice"
+          }
+        },
+        {
+          "default": null,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Output language (default: --language > NOTEBOOKLM_HL env > config > 'en')",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "language",
+          "opts": [
+            "--language"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": "Sentinel.UNSET",
+          "envvar": null,
+          "has_custom_shell_complete": true,
+          "help": "Limit to specific source IDs",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": true,
+          "name": "source_ids",
+          "opts": [
+            "--source",
+            "-s"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Wait for completion (default: no-wait)",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "wait",
+          "opts": [
+            "--wait"
+          ],
+          "required": false,
+          "secondary_opts": [
+            "--no-wait"
+          ],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": 600,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Maximum seconds to wait (default: 600)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "timeout",
+          "opts": [
+            "--timeout"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "default": 2,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Seconds between status checks (default: 2)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "interval",
+          "opts": [
+            "--interval"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "clamp": false,
+            "max": null,
+            "min": 1,
+            "name": "integer range"
+          }
+        },
+        {
+          "default": 0,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Retry N times with exponential backoff on rate limit",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "max_retries",
+          "opts": [
+            "--retry"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "clamp": false,
+            "max": null,
+            "min": 0,
+            "name": "integer range"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Output as JSON",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "json_output",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "short_help": "Generate an illustrated comic from..."
     },
     "generate data-table": {
       "class": "Command",
@@ -6642,6 +7113,196 @@
         }
       ],
       "short_help": "Generate a report (briefing doc, study..."
+    },
+    "generate revise-comic": {
+      "class": "Command",
+      "params": [
+        {
+          "kind": "argument",
+          "name": "description",
+          "nargs": 1,
+          "required": false,
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": null,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Read prompt/query text from a file (or '-' for stdin) instead of the positional argument",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "prompt_file",
+          "opts": [
+            "--prompt-file"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "prompt_file"
+          }
+        },
+        {
+          "default": null,
+          "envvar": "NOTEBOOKLM_NOTEBOOK",
+          "has_custom_shell_complete": true,
+          "help": "Notebook ID (uses current if not set). Supports partial IDs.",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "notebook_id",
+          "opts": [
+            "-n",
+            "--notebook"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": "Sentinel.UNSET",
+          "envvar": null,
+          "has_custom_shell_complete": true,
+          "help": null,
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "artifact_id",
+          "opts": [
+            "-a",
+            "--artifact"
+          ],
+          "required": true,
+          "secondary_opts": [],
+          "type": {
+            "name": "text"
+          }
+        },
+        {
+          "default": "Sentinel.UNSET",
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Zero-based page index.",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "page_index",
+          "opts": [
+            "--page"
+          ],
+          "required": true,
+          "secondary_opts": [],
+          "type": {
+            "clamp": false,
+            "max": null,
+            "min": 0,
+            "name": "integer range"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Wait for completion (default: no-wait)",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "wait",
+          "opts": [
+            "--wait"
+          ],
+          "required": false,
+          "secondary_opts": [
+            "--no-wait"
+          ],
+          "type": {
+            "name": "boolean"
+          }
+        },
+        {
+          "default": 600,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Maximum seconds to wait (default: 600)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "timeout",
+          "opts": [
+            "--timeout"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "default": 2,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Seconds between status checks (default: 2)",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "interval",
+          "opts": [
+            "--interval"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "clamp": false,
+            "max": null,
+            "min": 1,
+            "name": "integer range"
+          }
+        },
+        {
+          "default": 0,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Retry N times with exponential backoff on rate limit",
+          "is_flag": false,
+          "kind": "option",
+          "multiple": false,
+          "name": "max_retries",
+          "opts": [
+            "--retry"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "clamp": false,
+            "max": null,
+            "min": 0,
+            "name": "integer range"
+          }
+        },
+        {
+          "default": false,
+          "envvar": null,
+          "has_custom_shell_complete": false,
+          "help": "Output as JSON",
+          "is_flag": true,
+          "kind": "option",
+          "multiple": false,
+          "name": "json_output",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "secondary_opts": [],
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "short_help": "Create a new comic with one page revised."
     },
     "generate revise-slide": {
       "class": "Command",

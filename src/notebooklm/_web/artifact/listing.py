@@ -52,6 +52,7 @@ _ARTIFACT_TYPE_CODES_BY_KIND = {
     ArtifactType.MIND_MAP: ArtifactTypeCode.MIND_MAP.value,
     ArtifactType.INFOGRAPHIC: ArtifactTypeCode.INFOGRAPHIC.value,
     ArtifactType.SLIDE_DECK: ArtifactTypeCode.SLIDE_DECK.value,
+    ArtifactType.COMIC: ArtifactTypeCode.COMIC.value,
     ArtifactType.DATA_TABLE: ArtifactTypeCode.DATA_TABLE.value,
     ArtifactType.FANTASY_MAP: ArtifactTypeCode.FANTASY_MAP.value,
     ArtifactType.FILE: ArtifactTypeCode.FILE.value,

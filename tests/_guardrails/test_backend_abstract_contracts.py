@@ -51,6 +51,7 @@ BASE_ABSTRACT_CONTRACTS: tuple[_AbstractContract, ...] = (
         abstract_methods=frozenset(
             {
                 "_list_studio",
+                "_revise_comic",
                 "_read_customization_choices",
                 "_send_copy",
                 "_send_create_artifact",
@@ -288,6 +289,7 @@ _ANDROID_INHERITED_WORKFLOWS = {
         {
             "copy",
             "download_audio",
+            "download_comic",
             "download_video",
             "download_infographic",
             "download_slide_deck",
@@ -300,6 +302,8 @@ _ANDROID_INHERITED_WORKFLOWS = {
             "export_data_table",
             "export_report",
             "generate_audio",
+            "generate_comic",
+            "revise_comic",
             "generate_cinematic_video",
             "generate_data_table",
             "generate_flashcards",
@@ -314,6 +318,7 @@ _ANDROID_INHERITED_WORKFLOWS = {
             "get_or_none",
             "lookup",
             "list_audio",
+            "list_comics",
             "list_data_tables",
             "list_flashcards",
             "list_infographics",
@@ -532,6 +537,7 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
     inherited_workflows = {
         "copy",
         "download_audio",
+        "download_comic",
         "download_video",
         "download_infographic",
         "download_slide_deck",
@@ -544,6 +550,8 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
         "export_data_table",
         "export_report",
         "generate_audio",
+        "generate_comic",
+        "revise_comic",
         "generate_cinematic_video",
         "generate_data_table",
         "generate_flashcards",
@@ -558,6 +566,7 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
         "get_or_none",
         "lookup",
         "list_audio",
+        "list_comics",
         "list_data_tables",
         "list_flashcards",
         "list_infographics",
@@ -570,6 +579,7 @@ def test_artifact_workflow_ownership_and_docstrings_are_preserved() -> None:
     }
     web_overrides = ArtifactsAPI.__abstractmethods__ - {
         "_list_studio",
+        "_revise_comic",
         "_download_with_legacy_prefetch",
         "_send_copy",
         "_send_create_artifact",

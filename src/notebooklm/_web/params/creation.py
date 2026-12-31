@@ -55,6 +55,22 @@ def encode_creation(request: n.NormalizedArtifactCreationRequest) -> tuple[list[
         if request.duration_minutes is not None:
             audio.extend([request.archetype, request.duration_minutes])
         config: Any = [None, audio]
+    elif isinstance(request, n.NormalizedComic):
+        kind, slot, label = ArtifactTypeCode.COMIC.value, 38, "comic"
+        config = [
+            [
+                request.instructions or None,
+                request.language,
+                request.style_code,
+                None,
+                None,
+                None,
+                request.portrait,
+                request.length_code,
+                None,
+            ],
+            "",
+        ]
     elif isinstance(request, n.NormalizedVideo):
         kind, slot, label = ArtifactTypeCode.VIDEO.value, 8, "video"
         video = [

@@ -108,6 +108,8 @@
   "ArtifactType",
   "ArtifactStatus",
   "AudioFormat",
+  "ComicLength",
+  "ComicStyle",
   "ImmersiveShow",
   "ImmersivePreview",
   "AudioLength",

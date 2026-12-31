@@ -83,6 +83,7 @@ def creation_api(backend, monkeypatch):
                 n.NormalizedFlashcards: (4, 1),
                 n.NormalizedInfographic: (7, None),
                 n.NormalizedSlideDeck: (8, None),
+                n.NormalizedComic: (12, None),
                 n.NormalizedDataTable: (9, None),
                 n.NormalizedInteractiveMindMap: (4, 4),
             }[type(value)]
@@ -101,6 +102,7 @@ def creation_api(backend, monkeypatch):
 
 
 CASES = [
+    ("comic", {}, n.NormalizedComic, {"style_code": 6, "length_code": 2, "portrait": False}),
     (
         "audio",
         {"audio_format": AudioFormat.IMMERSIVE},
@@ -277,7 +279,7 @@ async def test_android_concept_report_support_is_not_fabricated_on_web(backend, 
 def test_backend_capabilities_describe_interactive_implementation(backend, creation_api):
     api, _, _, _ = creation_api
     capabilities = api.creation_capabilities
-    assert len({cap.family for cap in capabilities}) == len(capabilities) == 10
+    assert len({cap.family for cap in capabilities}) == len(capabilities) == 11
     interactive = next(cap for cap in capabilities if cap.family == "interactive_mind_map")
     assert interactive.supported_options == (
         ("instructions",) if backend == "web" else ("language", "instructions")

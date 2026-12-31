@@ -84,7 +84,7 @@ from .rendering import (
     json_error_response,
     json_output_response,
 )
-from .resolve import require_notebook, resolve_notebook_id, resolve_source_ids
+from .resolve import require_notebook, resolve_artifact_id, resolve_notebook_id, resolve_source_ids
 
 DEFAULT_LANGUAGE = "en"
 
@@ -423,6 +423,9 @@ def _run_generate(
                 client,
                 notebook_resolver=notebook_resolver,
                 source_resolver=source_resolver,
+                artifact_resolver=lambda current, nb, ref: resolve_artifact_id(
+                    current, nb, ref, json_output=json_output
+                ),
                 retry_sink=(
                     None
                     if json_output
@@ -830,6 +833,101 @@ alias_command(
         '  notebooklm generate cinematic-video "documentary about quantum physics"'
     ),
 )
+
+
+@generate.command("comic")
+@click.argument("description", default="", required=False)
+@prompt_file_option
+@notebook_option
+@click.option(
+    "--style", type=click.Choice(["default", "watercolor", "kawaii", "fantasy"]), default="default"
+)
+@click.option("--length", type=click.Choice(["one-page", "medium", "long"]), default="medium")
+@click.option("--orientation", type=click.Choice(["landscape", "portrait"]), default="landscape")
+@language_option
+@multi_source_option
+@wait_option
+@wait_polling_options(default_timeout=600, default_interval=2)
+@retry_option
+@json_option
+@with_client
+def generate_comic(
+    ctx,
+    description,
+    prompt_file,
+    notebook_id,
+    style,
+    length,
+    orientation,
+    language,
+    source_ids,
+    wait,
+    timeout,
+    interval,
+    max_retries,
+    json_output,
+    client_auth,
+):
+    """Generate an illustrated comic from selected sources."""
+    request = build_generation_request(
+        "comic",
+        notebook_id=require_notebook(notebook_id, json_output=json_output),
+        source_ids=_source_selection(ctx, source_ids),
+        instructions=resolve_prompt(description, prompt_file, "description") or None,
+        language=resolve_language(language),
+        option_values={
+            "comic_style": style,
+            "comic_length": length,
+            "comic_orientation": orientation,
+        },
+        wait=wait,
+        timeout=timeout,
+        interval=interval,
+        max_retries=max_retries,
+    )
+    return _run_generate(ctx=ctx, client_auth=client_auth, request=request, json_output=json_output)
+
+
+@generate.command("revise-comic")
+@click.argument("description", default="", required=False)
+@prompt_file_option
+@notebook_option
+@click.option("-a", "--artifact", "artifact_id", required=True, shell_complete=_complete_artifacts)
+@click.option(
+    "--page", "page_index", type=click.IntRange(min=0), required=True, help="Zero-based page index."
+)
+@wait_option
+@wait_polling_options(default_timeout=600, default_interval=2)
+@retry_option
+@json_option
+@with_client
+def generate_revise_comic(
+    ctx,
+    description,
+    prompt_file,
+    notebook_id,
+    artifact_id,
+    page_index,
+    wait,
+    timeout,
+    interval,
+    max_retries,
+    json_output,
+    client_auth,
+):
+    """Create a new comic with one page revised."""
+    request = build_generation_request(
+        "revise-comic",
+        notebook_id=require_notebook(notebook_id, json_output=json_output),
+        artifact_id=artifact_id,
+        page_index=page_index,
+        instructions=resolve_prompt(description, prompt_file, "description", required=True),
+        wait=wait,
+        timeout=timeout,
+        interval=interval,
+        max_retries=max_retries,
+    )
+    return _run_generate(ctx=ctx, client_auth=client_auth, request=request, json_output=json_output)
 
 
 @generate.command("slide-deck")

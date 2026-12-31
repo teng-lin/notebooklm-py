@@ -130,7 +130,8 @@ credential, use a dedicated account and protect the profile carefully. See the
 
 | Type | Options | Download Format |
 |------|---------|-----------------|
-| **Audio Overview** | 4 formats (deep-dive, brief, critique, debate), 3 lengths, 50+ languages | MP3 |
+| **Audio Overview** | Deep-dive, brief, critique and debate with 3 lengths, plus [Immersive Audio](docs/immersive-audio.md) with show suggestions and target duration | M4A, MP3 preview |
+| **[Comic](docs/comics.md)** | Style, length, orientation and single-page revision | PDF, individual PNG pages via SDK |
 | **Video Overview** | 4 formats (explainer, brief, cinematic, short), 8 visual styles (+ auto/custom), plus a dedicated `cinematic-video` CLI alias | MP4 |
 | **Slide Deck** | Detailed or presenter format, adjustable length; individual slide revision | PDF, PPTX |
 | **Infographic** | 3 orientations, 3 detail levels | PNG |

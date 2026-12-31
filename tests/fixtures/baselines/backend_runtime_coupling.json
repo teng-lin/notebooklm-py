@@ -46,7 +46,7 @@
           "module_counts": {
             "android": 49,
             "auth": 33,
-            "root": 73,
+            "root": 74,
             "runtime": 10,
             "types": 19
           },
@@ -106,6 +106,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -289,7 +290,7 @@
           "module_counts": {
             "android": 49,
             "auth": 33,
-            "root": 73,
+            "root": 74,
             "runtime": 10,
             "types": 19
           },
@@ -349,6 +350,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -548,7 +550,7 @@
           "module_counts": {
             "android": 74,
             "auth": 33,
-            "root": 73,
+            "root": 74,
             "rpc": 3,
             "runtime": 11,
             "types": 19,
@@ -635,6 +637,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -1127,7 +1130,7 @@
           "module_counts": {
             "android": 74,
             "auth": 33,
-            "root": 73,
+            "root": 74,
             "runtime": 10,
             "types": 19
           },
@@ -1212,6 +1215,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -1451,7 +1455,7 @@
           "module_counts": {
             "android": 74,
             "auth": 33,
-            "root": 73,
+            "root": 74,
             "runtime": 10,
             "types": 19
           },
@@ -1536,6 +1540,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -1804,7 +1809,7 @@
           },
           "module_counts": {
             "auth": 33,
-            "root": 72,
+            "root": 73,
             "rpc": 3,
             "runtime": 11,
             "types": 19,
@@ -1817,6 +1822,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -2122,7 +2128,7 @@
           },
           "module_counts": {
             "auth": 33,
-            "root": 72,
+            "root": 73,
             "rpc": 3,
             "runtime": 11,
             "types": 19,
@@ -2135,6 +2141,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -2583,7 +2590,7 @@
           },
           "module_counts": {
             "auth": 33,
-            "root": 72,
+            "root": 73,
             "rpc": 3,
             "runtime": 11,
             "types": 19,
@@ -2596,6 +2603,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",
@@ -2903,7 +2911,7 @@
           },
           "module_counts": {
             "auth": 33,
-            "root": 72,
+            "root": 73,
             "rpc": 3,
             "runtime": 11,
             "types": 19,
@@ -2916,6 +2924,7 @@
             "notebooklm._artifact._guarded_transfer",
             "notebooklm._artifact._publication",
             "notebooklm._artifact._redirect_guard",
+            "notebooklm._artifact.comics",
             "notebooklm._artifact.creation",
             "notebooklm._artifact.creation_normalized",
             "notebooklm._artifact.creation_policy",

@@ -94,7 +94,7 @@ KINDS: frozenset[str] = frozenset(typing.get_args(GenerationKind))
 #: Anti-vacuity floor: the axis has 11 kinds today. If the derivation above
 #: ever returns fewer, the discovery is broken (or a kind was deliberately
 #: retired — then lower this floor in the same commit, on purpose).
-KNOWN_KIND_FLOOR = 11
+KNOWN_KIND_FLOOR = 13
 
 
 # --- file:line locators --------------------------------------------------------
@@ -239,6 +239,7 @@ DOWNLOAD_SPEC_EXCEPTIONS: Mapping[str, str] = {
     "cinematic-video": "downloads as a video (shared VIDEO artifact type); the CLI "
     "'download cinematic-video' leaf is a pure Click alias registered in download_cmd.py, "
     "deliberately not a DOWNLOAD_SPECS row",
+    "revise-comic": "a page edit produces another COMIC artifact",
     "revise-slide": "an operation on an existing SLIDE_DECK artifact, not a "
     "downloadable artifact type",
 }
@@ -246,6 +247,7 @@ DOWNLOAD_SPEC_EXCEPTIONS: Mapping[str, str] = {
 KIND_TO_ARTIFACT_TYPE_EXCEPTIONS: Mapping[str, str] = {
     "cinematic-video": "a video *format*, not a wire artifact type — shares "
     "ArtifactType.VIDEO with the 'video' kind",
+    "revise-comic": "a page edit produces another COMIC artifact",
     "revise-slide": "an operation on an existing SLIDE_DECK artifact, not an "
     "artifact type of its own",
 }
@@ -298,6 +300,8 @@ KIND_TO_PAYLOAD_BUILDERS: Mapping[str, tuple[str, ...]] = {
     "video": ("build_video_artifact_params",),
     "cinematic-video": ("build_cinematic_video_artifact_params",),
     "slide-deck": ("build_slide_deck_artifact_params",),
+    "comic": ("build_comic_artifact_params",),
+    "revise-comic": ("build_revise_comic_params",),
     "revise-slide": ("build_revise_slide_params",),
     "quiz": ("build_quiz_artifact_params",),
     "flashcards": ("build_flashcards_artifact_params",),
@@ -362,7 +366,7 @@ def test_frozen_request_union_covers_every_kind_exactly() -> None:
     _assert_parity(
         _check_kind_table(variant_kinds, table=f"GenerationRequest ({LOC['GenerationRequest']})")
     )
-    assert len(variants) == len(KINDS) == len(set(variant_kinds)) == 11
+    assert len(variants) == len(KINDS) == len(set(variant_kinds)) == 13
     assert all(variant.__dataclass_params__.frozen for variant in variants)
 
 
@@ -453,7 +457,7 @@ def _executor_request(kind: str) -> GenerationRequest:
         wait=True,
         artifact_id="artifact-1",
         slide_index=1,
-        instructions="prompt" if kind in {"data-table", "revise-slide"} else None,
+        instructions="prompt" if kind in {"data-table", "revise-slide", "revise-comic"} else None,
     )
 
 

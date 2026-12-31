@@ -66,6 +66,7 @@ class _ConcreteArtifacts(ArtifactsAPI):
     async def _unsupported(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError
 
+    _revise_comic = _unsupported
     _list_studio = _unsupported
     _send_create_artifact = _unsupported
     _download_with_legacy_prefetch = _unsupported

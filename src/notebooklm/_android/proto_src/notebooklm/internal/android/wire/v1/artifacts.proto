@@ -42,6 +42,34 @@ message WireInfographicGenerationOptionsProjection {
   int32 detail_level = 5; // web registry plus live Android echo for code 3, 2026-08-29
 }
 
+// Live Android creation, list, revision and download, 2026-12-30.
+message WireComicOptions {
+  string prompt = 1;
+  string language = 2;
+  int32 style = 3;
+  optional bool portrait = 7;
+  int32 length = 8;
+}
+message WireComicImage {
+  string url = 1;
+  int32 width = 2;
+  int32 height = 3;
+}
+message WireComicPage {
+  WireComicImage image = 1;
+  string description = 2;
+  string text = 3;
+}
+message WireComic {
+  WireComicOptions options = 1;
+  string title = 2;
+  repeated WireComicPage pages = 3;
+  string pdf_url = 4;
+}
+message WireComicProjection {
+  WireComic comic = 39;
+}
+
 // Live Android GeneratePromptSuggestions and GenerateImmersiveAudioPreview, 2026-12-30.
 message WireAudioSourceId { string id = 1; }
 message WireShowSuggestionsRequest {

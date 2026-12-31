@@ -183,3 +183,13 @@ of the MCP-owned stream, which Google deliberately leaves open on Web.
 Net **37 → 38 tools** and **43,386 → 44,590 schema chars**. This uses one of the ceiling's
 remaining slots for a backend operation that cannot be expressed truthfully through an existing
 mutating tool.
+
+## Update (2026-12, #2612 and #2613) – Studio revision and audio previews
+
+Comic revision takes an existing artifact, a page index and an edit instruction.
+Immersive show discovery and preview return suggestions or a short clip directly.
+Neither operation fits the generation task lifecycle. A separate revision tool
+and one combined show and preview tool take the inventory from 39 to 41.
+The latter can consume quota, so it carries no read-only or idempotency hint.
+The manifest pins all 41 names. Sharing orientation across comic and infographic
+generation keeps the per-tool limit at 22 parameters.

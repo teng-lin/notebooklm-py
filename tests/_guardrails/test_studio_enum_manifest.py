@@ -90,9 +90,12 @@ _RPC_ENUM_SNAPSHOT: dict[str, dict[str, int]] = {
         "SLIDE_DECK": 8,
         "DATA_TABLE": 9,
         "FILE": 10,
+        "COMIC": 12,
     },
     "AudioFormat": {"DEEP_DIVE": 1, "BRIEF": 2, "CRITIQUE": 3, "DEBATE": 4, "IMMERSIVE": 6},
     "AudioLength": {"SHORT": 1, "DEFAULT": 2, "LONG": 3},
+    "ComicStyle": {"WATERCOLOR": 1, "KAWAII": 2, "FANTASY": 3, "DEFAULT": 6},
+    "ComicLength": {"ONE_PAGE": 1, "MEDIUM": 2, "LONG": 3},
     "ChatGoal": {"DEFAULT": 1, "CUSTOM": 2, "LEARNING_GUIDE": 3},
     "ChatResponseLength": {"DEFAULT": 1, "LONGER": 4, "SHORTER": 5},
     "MagicArtifactType": {

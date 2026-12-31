@@ -69,7 +69,8 @@ def decode_artifact(cls: type[Artifact], data: list[Any]) -> Artifact:
         generation_prompt=generation_prompt,
         media_urls=row.media_urls,
         duration_seconds=row.duration_seconds,
-        slides=row.slides,
+        slides=row.slides if artifact_type != ArtifactTypeCode.COMIC.value else (),
+        comic_pages=row.slides if artifact_type == ArtifactTypeCode.COMIC.value else (),
         infographics=row.infographics,
         report_kind=row.report_kind,
         source_ids=row.source_ids,
@@ -373,6 +374,7 @@ class ArtifactRow:
     _LAST_MODIFIED_TIMESTAMP_POS: ClassVar[int] = 10
     _INFOGRAPHIC_METADATA_POS: ClassVar[int] = 14
     _TIMESTAMP_POS: ClassVar[int] = 15
+    _COMIC_METADATA_POS: ClassVar[int] = 38
     _SLIDE_DECK_METADATA_POS: ClassVar[int] = 16
     _ARTIFACT_USER_STATE_POS: ClassVar[int] = 17
     _DATA_TABLE_PAYLOAD_POS: ClassVar[int] = 18
@@ -403,6 +405,7 @@ class ArtifactRow:
         ArtifactTypeCode.VIDEO.value: (_VIDEO_METADATA_POS, 2, 2),
         ArtifactTypeCode.QUIZ.value: (_OPTIONS_POS, _GENERATION_OPTIONS_POS, 2),
         ArtifactTypeCode.INFOGRAPHIC.value: (_INFOGRAPHIC_METADATA_POS, 0, 0),
+        ArtifactTypeCode.COMIC.value: (_COMIC_METADATA_POS, 0, 0),
         ArtifactTypeCode.SLIDE_DECK.value: (_SLIDE_DECK_METADATA_POS, 0, 0),
         ArtifactTypeCode.DATA_TABLE.value: (_DATA_TABLE_PAYLOAD_POS, 1, 0),
     }
@@ -454,6 +457,7 @@ class ArtifactRow:
             ArtifactTypeCode.VIDEO.value,
             ArtifactTypeCode.INFOGRAPHIC.value,
             ArtifactTypeCode.SLIDE_DECK.value,
+            ArtifactTypeCode.COMIC.value,
         }
     )
 
@@ -970,8 +974,12 @@ class ArtifactRow:
 
     @property
     def slides(self) -> tuple[ArtifactSlide, ...]:
-        """Rendered slide images plus their alt and full text."""
-        block = self._list_at_top_level(self._SLIDE_DECK_METADATA_POS)
+        """Slides and comic pages share the same image, description and text layout."""
+        block = self._list_at_top_level(
+            self._COMIC_METADATA_POS
+            if self.type_code == ArtifactTypeCode.COMIC.value
+            else self._SLIDE_DECK_METADATA_POS
+        )
         if block is None or len(block) <= self._SLIDE_ITEMS_POS:
             return ()
         items = block[self._SLIDE_ITEMS_POS]
@@ -980,7 +988,10 @@ class ArtifactRow:
         result: list[ArtifactSlide] = []
         for item in items:
             if not isinstance(item, list):
-                continue
+                if self.type_code != ArtifactTypeCode.COMIC.value:
+                    continue
+                # Keep the service's page indexes even when a slot is malformed.
+                item = []
             image = item[self._SLIDE_IMAGE_POS] if item else None
             image_url, width, height = self._image_fields(image)
             alt_text = item[self._SLIDE_ALT_TEXT_POS] if len(item) > 1 else None
@@ -999,7 +1010,11 @@ class ArtifactRow:
     @property
     def slide_deck_pdf_url(self) -> str | None:
         """Slide deck PDF URL."""
-        metadata = self._list_at_top_level(self._SLIDE_DECK_METADATA_POS)
+        metadata = self._list_at_top_level(
+            self._COMIC_METADATA_POS
+            if self.type_code == ArtifactTypeCode.COMIC.value
+            else self._SLIDE_DECK_METADATA_POS
+        )
         if metadata is None:
             return None
         url = safe_index(
@@ -1189,7 +1204,7 @@ class ArtifactRow:
                 return self.video_url
             if type_code == ArtifactTypeCode.INFOGRAPHIC.value:
                 return self.infographic_url
-            if type_code == ArtifactTypeCode.SLIDE_DECK.value:
+            if type_code in (ArtifactTypeCode.SLIDE_DECK.value, ArtifactTypeCode.COMIC.value):
                 return self.slide_deck_pdf_url
             return None
         except UnknownRPCMethodError:

@@ -16,6 +16,8 @@ from ..._artifact.creation_policy import (
 from ..._types.enums import (
     AudioFormat,
     AudioLength,
+    ComicLength,
+    ComicStyle,
     InfographicDetail,
     InfographicOrientation,
     InfographicStyle,
@@ -263,6 +265,30 @@ def build_revise_slide_params(artifact_id: str, slide_index: int, prompt: str) -
         artifact_id,
         [[[slide_index, prompt]]],
     ]
+
+
+def build_comic_artifact_params(
+    notebook_id: str,
+    source_ids: list[str],
+    *,
+    language: str,
+    instructions: str | None,
+    style: ComicStyle | None,
+    length: ComicLength | None,
+    portrait: bool,
+) -> list[Any]:
+    """Encode a comic using the shared normalization policy."""
+    return _encode_public_creation(
+        raw.ComicCreationRequest(
+            notebook_id, tuple(source_ids), language, instructions, style, length, portrait
+        )
+    )
+
+
+def build_revise_comic_params(artifact_id: str, page_index: int, prompt: str) -> list[Any]:
+    """Derive a new comic from a single zero-based page edit."""
+    context = [2, None, None, [1] + [None] * 9 + [[1]], [[1, 25, 4, 8, 10, 14, 2, 3, 6]]]
+    return [context, artifact_id, [[[page_index, prompt]]]]
 
 
 def build_retry_artifact_params(artifact_id: str) -> list[Any]:

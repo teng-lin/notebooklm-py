@@ -273,6 +273,7 @@ def get_artifact_type_display(artifact: Artifact) -> str:
         ArtifactType.FLASHCARDS: "🃏 Flashcards",
         ArtifactType.MIND_MAP: "🧠 Mind Map",
         ArtifactType.INFOGRAPHIC: "🖼️ Infographic",
+        ArtifactType.COMIC: "📖 Comic",
         ArtifactType.SLIDE_DECK: "📊 Slide Deck",
         ArtifactType.DATA_TABLE: "📈 Data Table",
         ArtifactType.FANTASY_MAP: "🗺️ Fantasy Map",

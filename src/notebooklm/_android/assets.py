@@ -51,6 +51,8 @@ RepresentationKind = Literal[
     "audio",
     "video",
     "slide_pdf",
+    "comic_pdf",
+    "comic_png",
     "slide_pptx",
 ]
 
@@ -77,6 +79,21 @@ _REPRESENTATION_POLICIES: dict[RepresentationKind, _RepresentationPolicy] = {
         artifact_type="video",
         formats=(_FormatPolicy(frozenset({"video/mp4"}), ((b"ftyp", 4),)),),
         max_bytes=2 * 1024 * _MIB,
+    ),
+    "comic_png": _RepresentationPolicy(
+        artifact_type="comic",
+        formats=(_FormatPolicy(frozenset({"image/png"}), ((_PNG_SIGNATURE, 0),)),),
+        max_bytes=100 * _MIB,
+    ),
+    "comic_pdf": _RepresentationPolicy(
+        artifact_type="comic",
+        formats=(
+            _FormatPolicy(
+                frozenset({"application/octet-stream", "application/pdf"}), ((b"%PDF-", 0),)
+            ),
+        ),
+        max_bytes=512 * _MIB,
+        capability_initial_hosts=_SLIDE_CAPABILITY_INITIAL_HOSTS,
     ),
     "slide_pdf": _RepresentationPolicy(
         artifact_type="slide_deck",

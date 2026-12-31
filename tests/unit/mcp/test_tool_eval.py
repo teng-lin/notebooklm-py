@@ -30,9 +30,7 @@ pytest.importorskip("fastmcp")
 #: Ratchet ceilings — calibrated to the current surface (Tier-1 read-merge took it
 #: to ~36.0k). Move these DOWN as the surface gets leaner; a rise means
 #: description/param bloat that must be justified, not rubber-stamped.
-SCHEMA_CHAR_BUDGET = (
-    46_161  # Immersive options and show suggestions with optional preview (+779), 20 slack.
-)
+SCHEMA_CHAR_BUDGET = 46_924  # Comic options and revision plus immersive show and preview support.
 # Added discrete read-only `source_search` (4 params, +781 chars: 44_581 -> 45_362)
 # over `client.sources.search` (ADR-0025 discrete-verb rationale: ranked passage
 # retrieval across notebook sources is distinct from `source_read`'s single-source

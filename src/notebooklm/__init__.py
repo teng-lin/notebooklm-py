@@ -171,6 +171,8 @@ from .types import (
     CitedSourceSelection,
     ClientMetricsSnapshot,
     Collection,
+    ComicLength,
+    ComicStyle,
     ConnectionLimits,
     ConversationTurn,
     ConversationTurnKey,
@@ -434,6 +436,8 @@ __all__ = [
     "UsageActionCostTier",
     # Configuration enums
     "AudioFormat",
+    "ComicLength",
+    "ComicStyle",
     "ImmersiveShow",
     "ImmersivePreview",
     "AudioLength",

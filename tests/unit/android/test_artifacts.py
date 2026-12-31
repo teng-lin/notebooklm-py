@@ -3023,6 +3023,18 @@ async def test_an_interactive_app_download_rejects_an_unknown_output_format(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("identity,kind", [("original", 12), ("new", 1)])
+async def test_comic_revision_requires_new_comic(identity, kind):
+    session, _, _, _, api = _graph([_artifact("original", type_code=12)])
+    session.responses[DERIVE_ARTIFACT_METHOD] = _PROTO.DeriveArtifactResponse(
+        artifact=_artifact(identity, type_code=kind)
+    )
+    with pytest.raises(DecodingError) as raised:
+        await api._revise_comic("notebook-1", "original", 0, "redraw")
+    assert raised.value.unconfirmed
+
+
+@pytest.mark.asyncio
 async def test_immersive_format_omits_classic_length_and_encodes_target() -> None:
     session, _, _, _, api = _graph()
     session.responses[CREATE_ARTIFACT_METHOD] = _PROTO.CreateArtifactResponse(

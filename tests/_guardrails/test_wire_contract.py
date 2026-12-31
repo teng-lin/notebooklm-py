@@ -315,7 +315,13 @@ def test_binding_covers_the_live_client_enum(client_enum: str) -> None:
     )
 
     synthetic = _CLIENT_SYNTHETIC_VALUES.get(client_enum, {})
-    missing = sorted(set(live_by_value) - set(bindings) - set(synthetic))
+    # Live wire values added after the recovered APK. Move into ENUM_BINDINGS
+    # as soon as an updated dump supplies the canonical backend symbol.
+    observed = {"ArtifactTypeCode": {12: "COMIC"}}.get(client_enum, {})
+    for value, name in observed.items():
+        assert live_by_value[value] == name  # docs/comics.md#wire-evidence
+        assert value not in load_enums()[ENUM_BINDINGS[client_enum][0]]
+    missing = sorted(set(live_by_value) - set(bindings) - set(synthetic) - set(observed))
     assert not missing, (
         f"{client_enum} declares value(s) {missing} that the _wire_contract binding "
         "does not cover, so they are never checked against the backend enum. Add "

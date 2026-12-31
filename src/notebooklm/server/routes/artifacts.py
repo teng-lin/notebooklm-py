@@ -99,6 +99,7 @@ GENERATE_TYPES: tuple[str, ...] = (
     "audio",
     "video",
     "cinematic-video",
+    "comic",
     "slide-deck",
     "quiz",
     "flashcards",
@@ -143,6 +144,9 @@ class ArtifactGenerate(BaseModel):
     video_format: str | None = None
     style: str | None = None
     style_prompt: str | None = None
+    comic_style: str | None = None
+    comic_length: str | None = None
+    comic_orientation: str | None = None
     deck_format: str | None = None
     deck_length: str | None = None
     orientation: str | None = None
@@ -218,6 +222,9 @@ async def generate(
             "video_format": body.video_format,
             "style": body.style,
             "style_prompt": body.style_prompt,
+            "comic_style": body.comic_style,
+            "comic_length": body.comic_length,
+            "comic_orientation": body.comic_orientation,
             "deck_format": body.deck_format,
             "deck_length": body.deck_length,
             "orientation": body.orientation,
