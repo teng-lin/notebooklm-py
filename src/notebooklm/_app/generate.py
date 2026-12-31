@@ -135,6 +135,10 @@ def _build_call_kwargs(request: GenerationRequest, *, sources: list[str] | None)
         _set_optional(base, "instructions", request.instructions)
         base["audio_format"] = request.audio_format
         base["audio_length"] = request.audio_length
+        if request.duration_minutes is not None:
+            base["duration_minutes"] = request.duration_minutes
+        if request.archetype is not None:
+            base["archetype"] = request.archetype
     elif isinstance(request, VideoGenerationRequest):
         _set_optional(base, "language", request.language)
         _set_optional(base, "instructions", request.instructions)

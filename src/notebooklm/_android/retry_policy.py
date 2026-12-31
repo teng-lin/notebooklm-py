@@ -48,6 +48,7 @@ ANDROID_RETRY_MANIFEST: dict[str, bool] = {
     _orchestration("ExportToDrive"): False,
     _orchestration("FinishDiscoverSourcesRun"): False,
     _orchestration("GenerateArtifact"): False,
+    _orchestration("GenerateImmersiveAudioPreview"): False,
     _orchestration("GenerateDocumentGuides"): True,
     _orchestration("GenerateFreeFormStreamed"): False,
     _orchestration("GenerateNotebookGuide"): False,

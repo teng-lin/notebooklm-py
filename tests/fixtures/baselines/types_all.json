@@ -110,6 +110,8 @@
   "AudioFormat",
   "ComicLength",
   "ComicStyle",
+  "ImmersiveShow",
+  "ImmersivePreview",
   "AudioLength",
   "VideoFormat",
   "VideoStyle",

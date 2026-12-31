@@ -1,0 +1,26 @@
+# Synthetic replay of the verified envelope. The audio is a three-byte placeholder.
+interactions:
+- request:
+    body: f.req=%5B%5B%5B%22lC8lld%22%2C%22%5B%5B2%2Cnull%2C%5B1%5D%2C%5B1%2Cnull%2Cnull%2Cnull%2Cnull%2Cnull%2Cnull%2Cnull%2Cnull%2Cnull%2C%5B1%2C3%5D%5D%5D%2C%5C%22SCRUBBED_NB_001%5C%22%2C%5B%5B%5C%22SCRUBBED_SRC_001%5C%22%5D%5D%2C%5C%22Seeds%5C%22%2Cnull%2C%5C%22en%5C%22%5D%22%2Cnull%2C%22generic%22%5D%5D%5D
+    headers:
+      content-type:
+      - application/x-www-form-urlencoded;charset=UTF-8
+    method: POST
+    uri: https://notebook.google.com/_/LabsTailwindUi/data/batchexecute?rpcids=lC8lld&source-path=%2Fnotebook%2FSCRUBBED_NB_001&hl=en&rt=c
+  response:
+    body:
+      string: ')]}''
+
+
+        78
+
+        [["wrb.fr","lC8lld","[\"SUQz\",\"audio/mpeg\",[2]]",null,null,null,"generic"]]
+
+        '
+    headers:
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+version: 1

@@ -3032,3 +3032,43 @@ async def test_comic_revision_requires_new_comic(identity, kind):
     with pytest.raises(DecodingError) as raised:
         await api._revise_comic("notebook-1", "original", 0, "redraw")
     assert raised.value.unconfirmed
+
+
+@pytest.mark.asyncio
+async def test_immersive_format_omits_classic_length_and_encodes_target() -> None:
+    session, _, _, _, api = _graph()
+    session.responses[CREATE_ARTIFACT_METHOD] = _PROTO.CreateArtifactResponse(
+        artifact=_artifact("immersive", type_code=_PROTO.ARTIFACT_TYPE_AUDIO_OVERVIEW)
+    )
+    await api.generate_audio(
+        "nb", audio_format=AudioFormat.IMMERSIVE, duration_minutes=10, archetype="news"
+    )
+    options = session.calls[0][1].artifact.audio_overview.generation_options
+    assert options.episode_length == 0
+    projection = wire_pb2.WireAudioOverviewGenerationOptionsProjection.FromString(
+        options.SerializeToString()
+    )
+    assert (projection.format, projection.archetype, projection.duration_minutes) == (6, "news", 10)
+
+
+@pytest.mark.asyncio
+async def test_immersive_native_suggestions_and_unreplayed_preview() -> None:
+    from notebooklm._android.artifacts import GENERATE_IMMERSIVE_PREVIEW_METHOD
+    from notebooklm._android.notebooks import GENERATE_PROMPT_SUGGESTIONS_METHOD
+
+    session, _, _, _, api = _graph()
+    suggestions = wire_pb2.WireShowSuggestionsResponse()
+    row = suggestions.shows.add(title="News", premise="Today")
+    row.metadata.archetype = "news"
+    row.metadata.spec.sound = "Rain"
+    session.responses[GENERATE_PROMPT_SUGGESTIONS_METHOD] = suggestions
+    session.responses[GENERATE_IMMERSIVE_PREVIEW_METHOD] = wire_pb2.WireAudioPreviewResponse(
+        audio=b"ID3", mime_type="audio/mpeg"
+    )
+    (show,) = await api.suggest_immersive_shows("nb", ["source"])
+    assert session.calls[0][1].config_id == 12
+    clip = await api.generate_immersive_preview("nb", show, ["source"])
+    _, req, kwargs = session.calls[-1]
+    assert not kwargs["replay_safe"]
+    assert req.premise == "Today" and req.spec.sound == "Rain"
+    assert clip.audio == b"ID3" and clip.duration_seconds is None

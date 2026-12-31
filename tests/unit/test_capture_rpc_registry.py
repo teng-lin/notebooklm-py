@@ -563,7 +563,12 @@ def test_check_enums_uses_repository_definitions_by_default(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     bundle = tmp_path / "bundle.js"
-    bundle.write_text(_ENUM_BUNDLE, encoding="utf-8")
+    bundle.write_text(
+        _ENUM_BUNDLE.replace(
+            'case 5:return"Lecture"', 'case 5:return"Lecture";case 6:return"Immersive"'
+        ),
+        encoding="utf-8",
+    )
     args = ["--bundle-file", str(bundle), "--check-enums", "--json"]
 
     assert main(args) == 0

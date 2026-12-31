@@ -654,7 +654,37 @@ def _customize_usage(client: MagicMock) -> None:
     )
 
 
+def _customize_immersive(client):
+    from notebooklm import ImmersivePreview, ImmersiveShow
+
+    client.artifacts.suggest_immersive_shows = AsyncMock(
+        return_value=[ImmersiveShow("title", "premise")]
+    )
+    client.artifacts.generate_immersive_preview = AsyncMock(
+        return_value=ImmersivePreview(b"ID3", "audio/mpeg", 2)
+    )
+
+
 JSON_COMMANDS: list[tuple[str, list[str], object]] = [
+    (
+        "audio_shows",
+        ["generate", "audio-shows", "-n", "abc123def456ghi789jkl", "--json"],
+        _customize_immersive,
+    ),
+    (
+        "audio_preview",
+        [
+            "generate",
+            "audio-preview",
+            "story",
+            "-n",
+            "abc123def456ghi789jkl",
+            "-o",
+            "clip.mp3",
+            "--json",
+        ],
+        _customize_immersive,
+    ),
     ("usage", ["usage", "--json"], _customize_usage),
     # source group
     ("source_list", ["source", "list", "-n", "abc123def456ghi789jkl", "--json"], None),
@@ -988,6 +1018,8 @@ def test_json_mode_stdout_is_parseable(
             paths_module.set_active_profile(None)
             paths_module._reset_config_cache()
     else:
+        if case_id == "audio_preview":
+            monkeypatch.chdir(tmp_path)
         client = _make_client(customize)
         result = _run_with_mock_client(runner, argv, client)
 

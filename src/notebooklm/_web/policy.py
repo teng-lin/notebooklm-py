@@ -836,6 +836,11 @@ def register_default_policies(registry: IdempotencyRegistry) -> None:
         ),
     )
     registry.register(
+        RPCMethod.GENERATE_IMMERSIVE_PREVIEW,
+        IdempotencyPolicy.NON_IDEMPOTENT_NO_RETRY,
+        notes="Audio preview generation consumes limited quota.",
+    )
+    registry.register(
         RPCMethod.REVISE_SLIDE,
         IdempotencyPolicy.NON_IDEMPOTENT_NO_RETRY,
         notes=(

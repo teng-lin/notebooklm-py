@@ -5,8 +5,7 @@ in-memory FastMCP ``Client``, then pins:
 
 * the EXACT set of tool names — so a tool can't be silently added, removed, or
   renamed without updating this gate;
-* a tool-count ceiling (40): the current surface is 39 tools; the next tool
-  stays under the ceiling, but an accidental explosion still trips the gate;
+* a tool-count ceiling of 41, with no unallocated slots (ADR-0025);
 * the ``destructiveHint`` annotation + a ``confirm`` parameter on every
   destructive (delete) tool; and
 * the ``readOnlyHint`` annotation on every read-only tool.
@@ -27,7 +26,7 @@ from notebooklm._app.download_specs import DOWNLOAD_FORMAT_NAMES, DOWNLOAD_SPECS
 pytest.importorskip("fastmcp")
 
 
-#: The complete, pinned tool surface. 39 tools across 8 domains. Adding or
+#: The complete, pinned tool surface. 41 tools across 8 domains. Adding or
 #: removing a tool MUST update this set (and the ceiling below if it grows).
 EXPECTED_TOOLS: frozenset[str] = frozenset(
     {
@@ -58,8 +57,9 @@ EXPECTED_TOOLS: frozenset[str] = frozenset(
         "suggest_prompts",
         # Notes (1)
         "note_save",
-        # Studio (7)
+        # Studio (9)
         "studio_list",
+        "studio_immersive_audio",
         "studio_generate",
         "studio_status",
         "studio_download",
@@ -93,8 +93,8 @@ EXPECTED_TOOLS: frozenset[str] = frozenset(
 #: rides the summary listing / the item= fetch) for 33; the detached-ask pair
 #: (chat_start/chat_status — the watchdog-safe long-generation path) took it to 35,
 #: #2292's Play Books tools took it to 37, and #2303's generation-cancel verb to 38.
-#: The ceiling has headroom, but an accidental explosion still trips the gate.
-TOOL_CEILING = 40
+#: Source search, comic revision and immersive shows/previews bring the total to 41.
+TOOL_CEILING = 41
 
 #: The destructive tools — each carries ``destructiveHint`` AND a ``confirm``
 #: parameter (the both-mode confirmation contract).

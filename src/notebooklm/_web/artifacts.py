@@ -31,6 +31,7 @@ from .._types.enums import (
     ArtifactTypeCode,
     ExportType,
 )
+from .._types.immersive import ImmersivePreview, ImmersiveShow
 from .._types.research import MindMapResult
 from ..exceptions import (
     ArtifactNotFoundError,
@@ -62,10 +63,12 @@ from .params.artifacts import (
     build_copy_artifacts_params,
     build_customization_choices_params,
     build_suggest_reports_params,
+    immersive_params,
 )
 from .params.creation import encode_creation
 from .rows import artifacts as _artifact_rows
 from .rows.customization import unwrap_customization_choices
+from .rows.immersive import decode_preview, decode_shows
 from .rows.transfers import CopiedArtifactRow, unwrap_mapping_rows
 
 if TYPE_CHECKING:
@@ -264,6 +267,30 @@ class WebArtifactsAPI(RequestPolicyOwner, ArtifactsAPI):
         return await self._generation.revise_slide(
             notebook_id, artifact_id, page_index, prompt, comic=True
         )
+
+    async def _suggest_shows(
+        self, notebook_id: str, sources: builtins.list[str], language: str
+    ) -> builtins.list[ImmersiveShow]:
+        reply = await self._rpc.rpc_call(
+            RPCMethod.SUGGEST_PROMPTS,
+            immersive_params(notebook_id, sources, language),
+            allow_null=True,
+            raise_on_null_status=True,
+            source_path=f"/notebook/{notebook_id}",
+        )
+        return decode_shows(reply)
+
+    async def _preview_show(
+        self, notebook_id: str, sources: builtins.list[str], language: str, show: ImmersiveShow
+    ) -> ImmersivePreview:
+        reply = await self._rpc.rpc_call(
+            RPCMethod.GENERATE_IMMERSIVE_PREVIEW,
+            immersive_params(notebook_id, sources, language, show),
+            source_path=f"/notebook/{notebook_id}",
+            disable_internal_retries=True,
+            raise_on_null_status=True,
+        )
+        return decode_preview(reply)
 
     async def revise_slide(
         self,

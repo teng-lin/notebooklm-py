@@ -23,8 +23,10 @@ class NormalizedAudio(_NormalizedCreation):
     language: str
     instructions: str | None
     format_code: int
-    length_code: int
+    length_code: int | None
     later: bool = False
+    duration_minutes: int | None = None
+    archetype: str | None = None
 
 
 @dataclass(frozen=True)

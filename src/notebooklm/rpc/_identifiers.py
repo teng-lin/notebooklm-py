@@ -146,6 +146,7 @@ class RPCMethod(str, Enum):
     DELETE_CONVERSATION = "J7Gthc"
     # -> GeneratePromptSuggestions. AI-suggested questions/prompts to ask a notebook
     SUGGEST_PROMPTS = "otmP3b"
+    GENERATE_IMMERSIVE_PREVIEW = "lC8lld"
     # -> NextStepSuggestions. Grounded follow-up questions for a notebook — the
     # standalone form of the block chat answers carry at index 5 (#2283).
     SUGGEST_NEXT_STEPS = "OcvKNc"

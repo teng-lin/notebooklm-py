@@ -30,6 +30,7 @@ from ..._types.enums import (
     VideoFormat,
     VideoStyle,
 )
+from ..._types.immersive import ImmersiveShow
 from ...exceptions import ValidationError
 from ...rpc import nest_source_ids
 from .sources import build_template_block as _build_template_block
@@ -64,6 +65,24 @@ def _artifact_client_options() -> list[Any]:
         [1, None, None, None, None, None, None, None, None, None, [1]],
         [[1, 4, 8, 2, 3, 6]],
     ]
+
+
+def immersive_params(
+    notebook_id: str, sources: list[str], language: str, show: ImmersiveShow | None = None
+) -> list[Any]:
+    """Mode 12 and previews use a richer context than ordinary prompt suggestions."""
+    params: list[Any] = [
+        [2, None, [1], [1] + [None] * 9 + [[1, 3]]],
+        notebook_id,
+        nest_source_ids(sources, 1),
+    ]
+    if show is None:
+        return [*params, 12, None, None, language]
+    params.extend([show.premise, show.archetype, language])
+    spec = [show.description, show.speakers, show.sound]
+    if any(spec):
+        params.append(spec)
+    return params
 
 
 def build_audio_artifact_params(

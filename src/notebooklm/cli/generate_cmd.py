@@ -11,7 +11,9 @@ remain imported at module scope and ``_output_mind_map_result`` +
 
 import contextlib
 import os
+from dataclasses import asdict
 from functools import wraps
+from pathlib import Path
 from typing import Any
 
 import click
@@ -39,6 +41,7 @@ from .._app.generation_requests import (
 from ..types import (
     AudioFormat,
     AudioLength,
+    ImmersiveShow,
     InfographicDetail,
     InfographicOrientation,
     InfographicStyle,
@@ -90,6 +93,7 @@ _AUDIO_FORMAT_MAP = {
     "brief": AudioFormat.BRIEF,
     "critique": AudioFormat.CRITIQUE,
     "debate": AudioFormat.DEBATE,
+    "immersive": AudioFormat.IMMERSIVE,
 }
 _AUDIO_LENGTH_MAP = {
     "short": AudioLength.SHORT,
@@ -504,6 +508,102 @@ def _with_deferred_client(f):
     return wrapper
 
 
+@generate.command("audio-shows")
+@notebook_option
+@language_option
+@multi_source_option
+@json_option
+@with_client
+def audio_shows(ctx, notebook_id, language, source_ids, json_output, client_auth):
+    """List suggested immersive shows, including premises and archetypes."""
+
+    async def _list_audio_shows():
+        async with resolve_client_factory(ctx)(client_auth) as client:
+            nb = await resolve_notebook_id(
+                client,
+                require_notebook(notebook_id, json_output=json_output),
+                json_output=json_output,
+            )
+            sources = await resolve_source_ids(client, nb, source_ids, json_output=json_output)
+            shows = await client.artifacts.suggest_immersive_shows(
+                nb, sources, resolve_language(language)
+            )
+            if json_output:
+                json_output_response({"notebook_id": nb, "shows": [asdict(show) for show in shows]})
+            else:
+                for show in shows:
+                    click.echo(f"{show.title} ({show.archetype or 'custom'})\n{show.premise}")
+
+    return _list_audio_shows()
+
+
+@generate.command("audio-preview")
+@click.argument("premise")
+@click.option("--archetype")
+@click.option("-o", "--output", type=click.Path(path_type=Path, dir_okay=False), required=True)
+@notebook_option
+@language_option
+@multi_source_option
+@json_option
+@with_client
+def audio_preview(
+    ctx, premise, archetype, output, notebook_id, language, source_ids, json_output, client_auth
+):
+    """Generate a quota-consuming preview clip from a show premise."""
+
+    async def _write_audio_preview():
+        async with resolve_client_factory(ctx)(client_auth) as client:
+            nb = await resolve_notebook_id(
+                client,
+                require_notebook(notebook_id, json_output=json_output),
+                json_output=json_output,
+            )
+            sources = await resolve_source_ids(client, nb, source_ids, json_output=json_output)
+            try:
+                handle = output.open("xb")
+            except OSError as exc:
+                output_error(
+                    f"Cannot create preview file: {exc}", "VALIDATION_ERROR", json_output, 1
+                )
+            reserved = None
+            try:
+                with handle:
+                    reserved = os.fstat(handle.fileno())
+                    clip = await client.artifacts.generate_immersive_preview(
+                        nb,
+                        ImmersiveShow("", premise, archetype),
+                        sources,
+                        resolve_language(language),
+                    )
+                    handle.write(clip.audio)
+                try:
+                    unchanged = os.path.samestat(output.lstat(), reserved)
+                except OSError:
+                    unchanged = False
+                if not unchanged:
+                    output_error(
+                        "Preview destination was replaced", "VALIDATION_ERROR", json_output, 1
+                    )
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    if reserved is not None and os.path.samestat(output.lstat(), reserved):
+                        output.unlink()
+                raise
+            if json_output:
+                json_output_response(
+                    {
+                        "notebook_id": nb,
+                        "path": str(output),
+                        "duration_seconds": clip.duration_seconds,
+                        "mime_type": clip.mime_type,
+                    }
+                )
+            else:
+                click.echo(str(output))
+
+    return _write_audio_preview()
+
+
 @generate.command("audio")
 @click.option("--later", is_flag=True, help="Queue generation for later (usually a few hours).")
 @click.argument("description", default="", required=False)
@@ -512,10 +612,14 @@ def _with_deferred_client(f):
 @click.option(
     "--format",
     "audio_format",
-    type=click.Choice(["deep-dive", "brief", "critique", "debate"]),
+    type=click.Choice(["deep-dive", "brief", "critique", "debate", "immersive"]),
     default="deep-dive",
     help="Conversation style (default: deep-dive)",
 )
+@click.option(
+    "--duration-minutes", type=int, help="Immersive target in minutes (5, 10, 20, 30 or 40)."
+)
+@click.option("--archetype", help="Immersive show archetype returned by audio-shows.")
 @click.option(
     "--length",
     "audio_length",
@@ -537,6 +641,8 @@ def generate_audio(
     notebook_id,
     audio_format,
     audio_length,
+    duration_minutes,
+    archetype,
     later,
     language,
     source_ids,
@@ -565,7 +671,12 @@ def generate_audio(
         language=resolve_language(language),
         instructions=description or None,
         audio_format=_AUDIO_FORMAT_MAP[audio_format],
-        audio_length=_AUDIO_LENGTH_MAP[audio_length],
+        audio_length=None
+        if audio_format == "immersive"
+        and ctx.get_parameter_source("audio_length") == ParameterSource.DEFAULT
+        else _AUDIO_LENGTH_MAP[audio_length],
+        duration_minutes=duration_minutes,
+        archetype=archetype,
         later=later,
         wait=wait,
         timeout=timeout,

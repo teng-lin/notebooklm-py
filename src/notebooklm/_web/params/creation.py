@@ -43,18 +43,18 @@ def encode_creation(request: n.NormalizedArtifactCreationRequest) -> tuple[list[
     double = nest_source_ids(list(request.source_ids), 1)
     if isinstance(request, n.NormalizedAudio):
         kind, slot, label = ArtifactTypeCode.AUDIO.value, 6, "audio"
-        config: Any = [
+        audio: list[Any] = [
+            request.instructions,
+            request.length_code,
             None,
-            [
-                request.instructions,
-                request.length_code,
-                None,
-                double,
-                request.language,
-                None,
-                request.format_code,
-            ],
+            double,
+            request.language,
+            None,
+            request.format_code,
         ]
+        if request.duration_minutes is not None:
+            audio.extend([request.archetype, request.duration_minutes])
+        config: Any = [None, audio]
     elif isinstance(request, n.NormalizedComic):
         kind, slot, label = ArtifactTypeCode.COMIC.value, 38, "comic"
         config = [

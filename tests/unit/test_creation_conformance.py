@@ -105,6 +105,12 @@ CASES = [
     ("comic", {}, n.NormalizedComic, {"style_code": 6, "length_code": 2, "portrait": False}),
     (
         "audio",
+        {"audio_format": AudioFormat.IMMERSIVE},
+        n.NormalizedAudio,
+        {"format_code": 6, "duration_minutes": 5, "length_code": None},
+    ),
+    (
+        "audio",
         {},
         n.NormalizedAudio,
         {"format_code": AudioFormat.DEEP_DIVE.value, "length_code": AudioLength.DEFAULT.value},

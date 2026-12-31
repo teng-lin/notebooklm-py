@@ -92,7 +92,7 @@ _RPC_ENUM_SNAPSHOT: dict[str, dict[str, int]] = {
         "FILE": 10,
         "COMIC": 12,
     },
-    "AudioFormat": {"DEEP_DIVE": 1, "BRIEF": 2, "CRITIQUE": 3, "DEBATE": 4},
+    "AudioFormat": {"DEEP_DIVE": 1, "BRIEF": 2, "CRITIQUE": 3, "DEBATE": 4, "IMMERSIVE": 6},
     "AudioLength": {"SHORT": 1, "DEFAULT": 2, "LONG": 3},
     "ComicStyle": {"WATERCOLOR": 1, "KAWAII": 2, "FANTASY": 3, "DEFAULT": 6},
     "ComicLength": {"ONE_PAGE": 1, "MEDIUM": 2, "LONG": 3},
