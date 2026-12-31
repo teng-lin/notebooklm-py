@@ -408,7 +408,11 @@ embedded in the request, event, or outcome types.
 
 | Command | Arguments | Type-specific options | Example |
 |---------|-----------|-----------------------|---------|
-| `audio [description]` | Instructions | `--format [deep-dive\|brief\|critique\|debate]`, `--length [short\|default\|long]` | `generate audio "Focus on history"` |
+| `audio [description]` | Instructions | `--format [deep-dive\|brief\|critique\|debate\|immersive]`, `--length [short\|default\|long]`, `--duration-minutes [5\|10\|20\|30\|40]` and `--archetype TEXT` (immersive only; see [Immersive Audio](immersive-audio.md)) | `generate audio "Focus on history"` |
+| `audio-shows` | - | `--language`, `-s` | `generate audio-shows --json` |
+| `audio-preview <premise>` | Show premise | `-o FILE` (required, new path), `--archetype TEXT` | `generate audio-preview "A radio play" -o sample.mp3` |
+| `comic [description]` | Instructions | `--style [default\|watercolor\|kawaii\|fantasy]`, `--length [one-page\|medium\|long]`, `--orientation [landscape\|portrait]` (see [Comics](comics.md)) | `generate comic --style watercolor` |
+| `revise-comic <description>` | Revision prompt | `-a ARTIFACT_ID` and `--page N` (zero-based, both required) | `generate revise-comic "Add a butterfly" -a ID --page 0` |
 | `video [description]` | Instructions | `--format [explainer\|brief\|cinematic\|short]`, `--style [auto\|custom\|classic\|whiteboard\|kawaii\|anime\|watercolor\|retro-print\|heritage\|paper-craft]` (not for `--format cinematic`/`short`), `--style-prompt TEXT` (required with `--style custom`; rejected with `--format cinematic`/`short`) | `generate video "Explainer for kids"` |
 | `cinematic-video [description]` | Instructions | Alias for `video --format cinematic` | `generate cinematic-video "Documentary about quantum physics"` |
 | `slide-deck [description]` | Instructions | `--format [detailed\|presenter]`, `--length [default\|short]` | `generate slide-deck` |
@@ -465,6 +469,7 @@ Every `download` subcommand accepts the same selection / safety / output flag se
 | `cinematic-video [path]` | Output path | Alias for `download video`; cinematic and standard videos share the same artifact type | `download cinematic-video ./documentary.mp4` |
 | `slide-deck [path]` | Output path | `--format [pdf\|pptx]` (default: pdf) | `download slide-deck ./slides.pdf` |
 | `infographic [path]` | Output path | (none) | `download infographic ./info.png` |
+| `comic [path]` | Output path | (none; downloads the PDF) | `download comic ./comic.pdf` |
 | `report [path]` | Output path | (none) | `download report ./report.md` |
 | `mind-map [path]` | Output path | (none) | `download mind-map ./map.json` |
 | `data-table [path]` | Output path | (none) | `download data-table ./data.csv` |
@@ -1358,7 +1363,7 @@ notebooklm generate audio [description] [OPTIONS]
 
 **Options:**
 - `-n, --notebook ID` - Notebook ID (uses current if not set)
-- `--format [deep-dive|brief|critique|debate]` - Podcast format (default: deep-dive)
+- `--format [deep-dive|brief|critique|debate|immersive]` - Podcast format (default: deep-dive). See [Immersive Audio](immersive-audio.md) for `--duration-minutes` and `--archetype`
 - `--length [short|default|long]` - Duration (default: default)
 - `--later` - Queue audio for later on Web or Android; the server chooses the time (usually a few hours). Returns `scheduled` and cannot be combined with `--wait`.
 - `--language LANG` - Output language (precedence: `--language` > `NOTEBOOKLM_HL` env > config > `'en'`)
