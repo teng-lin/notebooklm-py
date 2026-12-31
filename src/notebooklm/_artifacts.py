@@ -476,10 +476,24 @@ class ArtifactsAPI(ABC):
         self, notebook_id: str, artifact_id: str, page_index: int, prompt: str
     ) -> GenerationStatus:
         """Create a new comic with one zero-based page revised."""
-        if type(page_index) is not int or page_index < 0 or not prompt.strip():
-            raise ValidationError("A nonnegative page_index and nonempty prompt are required")
+        if (
+            not isinstance(artifact_id, str)
+            or not artifact_id.strip()
+            or type(page_index) is not int
+            or page_index < 0
+            or not isinstance(prompt, str)
+            or not prompt.strip()
+        ):
+            raise ValidationError(
+                "An artifact ID, nonnegative page_index and nonempty prompt are required"
+            )
         async with self._operation_scope("artifacts.revise_comic"):
-            original = await self.get(notebook_id, artifact_id)
+            original = next(
+                (item for item in await self.list_comics(notebook_id) if item.id == artifact_id),
+                None,
+            )
+            if original is None:
+                raise ArtifactNotFoundError(artifact_id)
             try:
                 if original.kind != ArtifactType.COMIC or not original.is_completed:
                     raise ValidationError("Revision requires a completed comic")
@@ -489,6 +503,7 @@ class ArtifactsAPI(ABC):
                 del original
             return await self._revise_comic(notebook_id, artifact_id, page_index, prompt)
 
+    @abstractmethod
     async def _revise_comic(
         self, notebook_id: str, artifact_id: str, page_index: int, prompt: str
     ) -> GenerationStatus:
@@ -503,17 +518,20 @@ class ArtifactsAPI(ABC):
         page_index: int | None = None,
     ) -> str:
         """Download the PDF, or one PNG when a zero-based page_index is specified."""
-        if page_index is not None and (type(page_index) is not int or page_index < 0):
-            raise ValidationError("page_index must be a nonnegative integer")
-        return await self._download_per_kind(
-            ArtifactDownloadRequest(
-                notebook_id,
-                ArtifactType.COMIC,
-                "pdf" if page_index is None else f"png:{page_index}",
-            ),
-            output_path,
-            artifact_id,
-        )
+        try:
+            if page_index is not None and (type(page_index) is not int or page_index < 0):
+                raise ValidationError("page_index must be a nonnegative integer")
+            return await self._download_per_kind(
+                ArtifactDownloadRequest(
+                    notebook_id,
+                    ArtifactType.COMIC,
+                    "pdf" if page_index is None else f"png:{page_index}",
+                ),
+                output_path,
+                artifact_id,
+            )
+        finally:
+            del self
 
     async def generate_video(
         self,

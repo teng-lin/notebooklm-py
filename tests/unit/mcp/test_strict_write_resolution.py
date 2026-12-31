@@ -123,6 +123,7 @@ STRICT_NOTEBOOK_CALLS: list[tuple[str, dict[str, Any]]] = [
     ("studio_generate", {"artifact_type": "report"}),
     ("studio_rename", {"item": ITEM_ID, "new_title": "New"}),
     ("studio_retry", {"artifact": ITEM_ID}),
+    ("studio_revise_comic", {"artifact": ITEM_ID, "page_index": 0, "prompt": "redraw"}),
     ("studio_delete", {"item": ITEM_ID, "confirm": True}),
     ("research_start", {"query": "q"}),
     ("research_import", {"poll_task_id": "task"}),

@@ -11996,7 +11996,7 @@
       "modules": 43
     },
     "root": {
-      "lines": 28814,
+      "lines": 28832,
       "modules": 95
     },
     "rpc": {
@@ -12021,7 +12021,7 @@
     }
   },
   "summary": {
-    "authored_lines": 158110,
+    "authored_lines": 158128,
     "authored_modules": 500,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1319,

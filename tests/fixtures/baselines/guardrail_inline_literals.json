@@ -74,9 +74,9 @@
     "_NON_AUTHTOKENS_CANDIDATES": 30
   },
   "tests/_guardrails/test_backend_abstract_contracts.py": {
-    "BASE_ABSTRACT_CONTRACTS": 169,
+    "BASE_ABSTRACT_CONTRACTS": 170,
     "_ANDROID_IMPLEMENTATIONS": 33,
-    "_ANDROID_INHERITED_WORKFLOWS": 112
+    "_ANDROID_INHERITED_WORKFLOWS": 116
   },
   "tests/_guardrails/test_backend_boundaries.py": {
     "LAZY_WEB_IMPORT_ALLOWLIST": 34
@@ -131,7 +131,7 @@
     "_RPC_ENUM_SNAPSHOT": 319
   },
   "tests/_guardrails/test_unconfirmed_contract.py": {
-    "UNCONFIRMED_METHOD_MANIFEST": 63
+    "UNCONFIRMED_METHOD_MANIFEST": 67
   },
   "tests/_guardrails/test_web_android_public_behavior_inventory.py": {
     "REQUIRED_ROWS": 70

@@ -44,7 +44,7 @@ from notebooklm._web.research import WebResearchAPI
 from notebooklm._web.sharing import WebSharingAPI
 from notebooklm._web.sources import WebSourcesAPI
 from notebooklm.exceptions import NetworkError
-from notebooklm.types import SharePermission
+from notebooklm.types import ArtifactType, SharePermission
 from tests._fixtures.fake_core import make_fake_core
 from tests._helpers.android_supervisor import SupervisedAndroidTransport
 
@@ -72,6 +72,7 @@ class _ContractCase:
 
 _ARTIFACT_GENERATORS = (
     "generate_audio",
+    "generate_comic",
     "generate_video",
     "generate_cinematic_video",
     "generate_report",
@@ -156,6 +157,14 @@ UNCONFIRMED_METHOD_MANIFEST = (
         AndroidArtifactsAPI,
         DERIVE_ARTIFACT_METHOD,
         (_NOTEBOOK_ID, _ARTIFACT_ID, 0, "clarify this slide"),
+    ),
+    _ContractCase(
+        "artifacts",
+        "revise_comic",
+        WebArtifactsAPI,
+        AndroidArtifactsAPI,
+        DERIVE_ARTIFACT_METHOD,
+        (_NOTEBOOK_ID, _ARTIFACT_ID, 0, "clarify this page"),
     ),
     _ContractCase(
         "artifacts",
@@ -286,6 +295,19 @@ _WEB_SHARING_CASES = tuple(
 )
 
 
+def _comic_preflight() -> AsyncMock:
+    return AsyncMock(
+        return_value=[
+            MagicMock(
+                id=_ARTIFACT_ID,
+                kind=ArtifactType.COMIC,
+                is_completed=True,
+                comic_pages=(object(),),
+            )
+        ]
+    )
+
+
 def _method_owner(api_type: type[Any], method_name: str) -> type[Any]:
     """Resolve a public method through the same MRO used at runtime."""
 
@@ -404,6 +426,8 @@ async def test_cross_backend_mutations_mark_transport_loss_unconfirmed(
         [*case.web_results_before_error, web_error] if case.web_results_before_error else web_error
     )
     web_api = _build_web_api(case.namespace, web_side_effect)
+    if case.method_name == "revise_comic":
+        web_api.list_comics = _comic_preflight()
     web_exc = await _assert_unconfirmed(
         lambda: getattr(web_api, case.method_name)(*case.args, **dict(case.kwargs))
     )
@@ -411,6 +435,8 @@ async def test_cross_backend_mutations_mark_transport_loss_unconfirmed(
 
     android_error = NetworkError("response lost", method_id=case.android_rpc)
     android_api = _build_android_api(case.namespace, case.android_rpc, android_error)
+    if case.method_name == "revise_comic":
+        android_api.list_comics = _comic_preflight()
     android_exc = await _assert_unconfirmed(
         lambda: getattr(android_api, case.method_name)(*case.args, **dict(case.kwargs))
     )

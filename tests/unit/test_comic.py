@@ -108,3 +108,42 @@ async def test_revision_requires_new_comic(identity, kind):
     service = ArtifactGenerationService(rpc=rpc, notebooks=AsyncMock(), note_service=AsyncMock())
     with pytest.raises(DecodingError):
         await service.revise_slide("nb", "original", 0, "redraw", comic=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("page,fmt", [(None, "pdf"), (0, "png:0")])
+async def test_comic_download_releases_backend_on_failure(page, fmt):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from notebooklm._artifacts import ArtifactsAPI
+
+    api = MagicMock()
+    api._download_per_kind = AsyncMock(side_effect=ArtifactDownloadError("comic"))
+    with pytest.raises(ArtifactDownloadError) as exc:
+        await ArtifactsAPI.download_comic(api, "nb", "out", "art", page_index=page)
+    assert api._download_per_kind.await_args.args[0].output_format == fmt
+    frame = next(entry.frame for entry in exc.traceback if entry.name == "download_comic")
+    assert "self" not in frame.f_locals
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "kind,complete,index",
+    [(ArtifactType.AUDIO, True, 0), (ArtifactType.COMIC, False, 0), (ArtifactType.COMIC, True, 1)],
+)
+async def test_comic_revision_preflight(kind, complete, index):
+    from contextlib import nullcontext
+    from unittest.mock import AsyncMock, MagicMock
+
+    from notebooklm._artifacts import ArtifactsAPI
+
+    api = MagicMock()
+    api._operation_scope.return_value = nullcontext()
+    api.list_comics = AsyncMock(
+        return_value=[
+            MagicMock(id="art", kind=kind, is_completed=complete, comic_pages=(object(),))
+        ]
+    )
+    with pytest.raises(ValidationError):
+        await ArtifactsAPI.revise_comic(api, "nb", "art", index, "redraw")
+    api._revise_comic.assert_not_called()
