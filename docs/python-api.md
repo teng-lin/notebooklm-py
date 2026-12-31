@@ -1581,6 +1581,10 @@ remaining `FOUND`; only a no-hit needs complete reads to become `MISSING`.
 | `generate_flashcards(...)` | See below | `GenerationStatus` | Generate flashcards |
 | `generate_slide_deck(...)` | See below | `GenerationStatus` | Generate slide deck |
 | `generate_infographic(...)` | See below | `GenerationStatus` | Generate infographic |
+| `generate_comic(...)` | `notebook_id, source_ids, language, instructions, *, style, length, portrait` | `GenerationStatus` | Generate a comic ([Comics](comics.md)) |
+| `revise_comic(...)` | `notebook_id, artifact_id, page_index, prompt` | `GenerationStatus` | New comic with one page revised |
+| `suggest_immersive_shows(...)` | `notebook_id, source_ids, language` | `list[ImmersiveShow]` | Suggest shows ([Immersive Audio](immersive-audio.md)) |
+| `generate_immersive_preview(...)` | `notebook_id, show, source_ids, language` | `ImmersivePreview` | MP3 preview clip (consumes quota) |
 | `generate_data_table(...)` | See below | `GenerationStatus` | Warns that Studio no longer supports creating new Data Tables |
 | `generate_mind_map(...)` | See below | `MindMapResult` | Generate a note-backed mind map and persist it as a note; use attribute access (`result.mind_map`, `result.note_id`) |
 | `revise_slide(notebook_id, artifact_id, slide_index, prompt)` | `str, str, int, str` | `GenerationStatus` | Revise one slide in a completed slide deck |
@@ -1637,6 +1641,7 @@ status = await with_rate_limit_retry(
 | `download_audio(notebook_id, output_path, artifact_id=None)` | `str, str, str` | `str` | Download audio to file (MP4/MP3) |
 | `download_video(notebook_id, output_path, artifact_id=None)` | `str, str, str` | `str` | Download video to file (MP4) |
 | `download_infographic(notebook_id, output_path, artifact_id=None)` | `str, str, str` | `str` | Download infographic to file (PNG) |
+| `download_comic(notebook_id, output_path, artifact_id=None, *, page_index=None)` | `str, str, str, int` | `str` | Download comic PDF, or one page as PNG |
 | `download_slide_deck(notebook_id, output_path, artifact_id=None, output_format="pdf")` | `str, str, str, str` | `str` | Download slide deck as PDF or PPTX (`output_format`: `"pdf"` or `"pptx"`) |
 | `download_report(notebook_id, output_path, artifact_id=None)` | `str, str, str` | `str` | Download report as Markdown (.md) |
 | `download_mind_map(notebook_id, output_path, artifact_id=None)` | `str, str, str` | `str` | Download mind map as JSON (.json) |

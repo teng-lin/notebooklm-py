@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.8] - 2026-12-30
+
+### Added
+
+- **Comics (#2612).** Generate, revise a single page of, and download comics on
+  Web and Android, with style, length and orientation options. Use
+  `artifacts.generate_comic()` / `download_comic()`, `generate comic`,
+  `generate revise-comic` and `download comic`, or the MCP `studio_generate`
+  and `studio_revise_comic` tools. See [Comics](docs/comics.md).
+
+- **Immersive Audio (#2613).** Generate immersive audio overviews with a target
+  duration on Web and Android, with show suggestions and MP3 previews
+  (`generate audio-shows`, `generate audio-preview`,
+  `generate audio --format immersive`, and the MCP `studio_immersive_audio`
+  tool). Previews and full generation both consume quota. See
+  [Immersive Audio](docs/immersive-audio.md).
+
+### Changed
+
+- **Notebook ID in generation and polling JSON (#2604).** Studio generation
+  (except `generate mind-map`), `artifact poll` and `artifact wait` JSON output
+  report the resolved `notebook_id`, so you can check which notebook was used.
+
+### Fixed
+
+- **Unconfirmed Web uploads (#2596).** A Web file upload now succeeds only when
+  the finalize response acknowledges it. An explicit rejection raises an error.
+  A missing acknowledgement raises one marked `unconfirmed` that carries the
+  registered source ID; check that source before retrying. MCP upload links are
+  frozen in that unconfirmed state.
+
+- **MCP `include_account` validation (#2604).** `server_info` rejects a
+  non-boolean `include_account` instead of coercing it.
+
 ## [0.8.7] - 2026-12-03
 
 ### Added
@@ -3076,7 +3110,8 @@ This is the initial public release of `notebooklm-py`. While core functionality 
 - **Authentication expiry**: CSRF tokens expire after some time. Re-run `notebooklm login` if you encounter auth errors.
 - **Large file uploads**: Files over 50MB may fail or timeout. Split large documents if needed.
 
-[Unreleased]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.7...HEAD
+[Unreleased]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.8...HEAD
+[0.8.8]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.5...v0.8.6
 [0.8.5]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.4...v0.8.5

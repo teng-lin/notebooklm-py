@@ -242,7 +242,7 @@ state-changing, long-running, or file-writing calls.
 ## Generation Notes
 
 Available generators include `audio`, `video`, `slide-deck`, `infographic`, `report`, `mind-map`,
-`data-table`, `quiz`, and `flashcards`. Inspect `notebooklm generate <type> --help` because formats,
+`data-table`, `quiz`, `flashcards`, `comic`. Inspect `notebooklm generate <type> --help` because formats,
 styles, source selection, language, and retry support vary by type.
 
 Keep these non-obvious distinctions:

@@ -384,20 +384,20 @@ using it; reported IDs are reconciliation candidates, not ownership claims.
 
 ### Generate Commands (`notebooklm generate <type>`)
 
-All generate commands (except the synchronous `mind-map`) accept the same uniform polling-flag surface:
+Most generate commands accept the same uniform polling-flag surface. The exceptions are `mind-map`; `audio-shows` and `audio-preview`, which do not accept `--wait`, `--timeout`, `--interval`, `--retry` or `--prompt-file`; and `revise-comic`, which does not accept `-s`:
 - `-n, --notebook ID` to target a specific notebook (also resolved from `NOTEBOOKLM_NOTEBOOK` / active context)
 - `-s, --source ID` to select specific sources (repeatable)
-- `--json` for machine-readable output (returns `task_id` and `status`)
+- `--json` for machine-readable output (returns `task_id` and `status`; `audio-shows` returns `notebook_id` and `shows`, and `audio-preview` returns `notebook_id`, `path`, `duration_seconds` and `mime_type`)
 - `--wait / --no-wait` to block until completion (default: `--no-wait` — returns immediately with a `task_id`)
-- `--timeout SECONDS` to cap the `--wait` budget (defaults: 1200s for audio, 1800s for video, 3600s for cinematic-video, and 300s for quiz/flashcards/slide-deck/infographic/data-table/report/revise-slide). No-op without `--wait`.
+- `--timeout SECONDS` to cap the `--wait` budget (defaults: 1200s for audio, 1800s for video, 3600s for cinematic-video, 600s for comic/revise-comic, and 300s for quiz/flashcards/slide-deck/infographic/data-table/report/revise-slide). No-op without `--wait`.
 - `--interval SECONDS` to tune polling cadence (default: 2). No-op without `--wait`.
 - `--retry N` to automatically retry on rate limits with exponential backoff
 - `--prompt-file PATH` to read the description/query from a file (or `-` for stdin) instead of the command line. Mutually exclusive with the positional argument; useful for long prompts that exceed shell length limits.
 
-Language-aware generate commands (`audio`, `video`, `cinematic-video`, `report`, `infographic`, `slide-deck`, `data-table`, `mind-map`) also support:
+Language-aware generate commands (`audio`, `video`, `cinematic-video`, `report`, `infographic`, `slide-deck`, `data-table`, `mind-map`, `comic`, `audio-shows`, `audio-preview`) also support:
 - `--language LANG` to override output language (precedence: `--language` > `NOTEBOOKLM_HL` env > config > `'en'`)
 
-`quiz` and `flashcards` also accept `--language LANG`, but unlike the commands above they send no language unless the flag is given (`NOTEBOOKLM_HL` and config are not applied). `revise-slide` does not accept `--language`.
+`quiz` and `flashcards` also accept `--language LANG`, but unlike the commands above they send no language unless the flag is given (`NOTEBOOKLM_HL` and config are not applied). `revise-slide` and `revise-comic` do not accept `--language`.
 
 All generation commands construct exact frozen request variants governed by the same neutral
 domain validation used by MCP and REST. The CLI maps its Click-owned inputs directly into most
@@ -408,7 +408,11 @@ embedded in the request, event, or outcome types.
 
 | Command | Arguments | Type-specific options | Example |
 |---------|-----------|-----------------------|---------|
-| `audio [description]` | Instructions | `--format [deep-dive\|brief\|critique\|debate]`, `--length [short\|default\|long]` | `generate audio "Focus on history"` |
+| `audio [description]` | Instructions | `--format [deep-dive\|brief\|critique\|debate\|immersive]`, `--length [short\|default\|long]` (omit for immersive), `--duration-minutes [5\|10\|20\|30\|40]` and `--archetype TEXT` (immersive only; see [Immersive Audio](immersive-audio.md)) | `generate audio "Focus on history"` |
+| `audio-shows` | - | `--language`, `-s` | `generate audio-shows --json` |
+| `audio-preview <premise>` | Show premise | `-o FILE` (required, new path), `--archetype TEXT` | `generate audio-preview "A radio play" -o sample.mp3` |
+| `comic [description]` | Instructions | `--style [default\|watercolor\|kawaii\|fantasy]`, `--length [one-page\|medium\|long]`, `--orientation [landscape\|portrait]` (see [Comics](comics.md)) | `generate comic --style watercolor` |
+| `revise-comic <description>` | Revision prompt | `-a ARTIFACT_ID` and `--page N` (zero-based, both required) | `generate revise-comic "Add a butterfly" -a ID --page 0` |
 | `video [description]` | Instructions | `--format [explainer\|brief\|cinematic\|short]`, `--style [auto\|custom\|classic\|whiteboard\|kawaii\|anime\|watercolor\|retro-print\|heritage\|paper-craft]` (not for `--format cinematic`/`short`), `--style-prompt TEXT` (required with `--style custom`; rejected with `--format cinematic`/`short`) | `generate video "Explainer for kids"` |
 | `cinematic-video [description]` | Instructions | Alias for `video --format cinematic` | `generate cinematic-video "Documentary about quantum physics"` |
 | `slide-deck [description]` | Instructions | `--format [detailed\|presenter]`, `--length [default\|short]` | `generate slide-deck` |
@@ -465,6 +469,7 @@ Every `download` subcommand accepts the same selection / safety / output flag se
 | `cinematic-video [path]` | Output path | Alias for `download video`; cinematic and standard videos share the same artifact type | `download cinematic-video ./documentary.mp4` |
 | `slide-deck [path]` | Output path | `--format [pdf\|pptx]` (default: pdf) | `download slide-deck ./slides.pdf` |
 | `infographic [path]` | Output path | (none) | `download infographic ./info.png` |
+| `comic [path]` | Output path | (none; downloads the PDF) | `download comic ./comic.pdf` |
 | `report [path]` | Output path | (none) | `download report ./report.md` |
 | `mind-map [path]` | Output path | (none) | `download mind-map ./map.json` |
 | `data-table [path]` | Output path | (none) | `download data-table ./data.csv` |
@@ -1358,8 +1363,8 @@ notebooklm generate audio [description] [OPTIONS]
 
 **Options:**
 - `-n, --notebook ID` - Notebook ID (uses current if not set)
-- `--format [deep-dive|brief|critique|debate]` - Podcast format (default: deep-dive)
-- `--length [short|default|long]` - Duration (default: default)
+- `--format [deep-dive|brief|critique|debate|immersive]` - Podcast format (default: deep-dive). See [Immersive Audio](immersive-audio.md) for `--duration-minutes` and `--archetype`
+- `--length [short|default|long]` - Duration (default: default). Omit it with `--format immersive`, which takes `--duration-minutes` instead
 - `--later` - Queue audio for later on Web or Android; the server chooses the time (usually a few hours). Returns `scheduled` and cannot be combined with `--wait`.
 - `--language LANG` - Output language (precedence: `--language` > `NOTEBOOKLM_HL` env > config > `'en'`)
 - `-s, --source ID` - Limit to specific source IDs (repeatable, uses all if not specified)
