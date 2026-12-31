@@ -387,7 +387,7 @@ using it; reported IDs are reconciliation candidates, not ownership claims.
 Most generate commands accept the same uniform polling-flag surface. The exceptions are `mind-map`; `audio-shows` and `audio-preview`, which do not accept `--wait`, `--timeout`, `--interval`, `--retry` or `--prompt-file`; and `revise-comic`, which does not accept `-s`:
 - `-n, --notebook ID` to target a specific notebook (also resolved from `NOTEBOOKLM_NOTEBOOK` / active context)
 - `-s, --source ID` to select specific sources (repeatable)
-- `--json` for machine-readable output (returns `task_id` and `status`)
+- `--json` for machine-readable output (returns `task_id` and `status`; `audio-shows` returns `notebook_id` and `shows`, and `audio-preview` returns `notebook_id`, `path`, `duration_seconds` and `mime_type`)
 - `--wait / --no-wait` to block until completion (default: `--no-wait` — returns immediately with a `task_id`)
 - `--timeout SECONDS` to cap the `--wait` budget (defaults: 1200s for audio, 1800s for video, 3600s for cinematic-video, 600s for comic/revise-comic, and 300s for quiz/flashcards/slide-deck/infographic/data-table/report/revise-slide). No-op without `--wait`.
 - `--interval SECONDS` to tune polling cadence (default: 2). No-op without `--wait`.
@@ -408,7 +408,7 @@ embedded in the request, event, or outcome types.
 
 | Command | Arguments | Type-specific options | Example |
 |---------|-----------|-----------------------|---------|
-| `audio [description]` | Instructions | `--format [deep-dive\|brief\|critique\|debate\|immersive]`, `--length [short\|default\|long]`, `--duration-minutes [5\|10\|20\|30\|40]` and `--archetype TEXT` (immersive only; see [Immersive Audio](immersive-audio.md)) | `generate audio "Focus on history"` |
+| `audio [description]` | Instructions | `--format [deep-dive\|brief\|critique\|debate\|immersive]`, `--length [short\|default\|long]` (omit for immersive), `--duration-minutes [5\|10\|20\|30\|40]` and `--archetype TEXT` (immersive only; see [Immersive Audio](immersive-audio.md)) | `generate audio "Focus on history"` |
 | `audio-shows` | - | `--language`, `-s` | `generate audio-shows --json` |
 | `audio-preview <premise>` | Show premise | `-o FILE` (required, new path), `--archetype TEXT` | `generate audio-preview "A radio play" -o sample.mp3` |
 | `comic [description]` | Instructions | `--style [default\|watercolor\|kawaii\|fantasy]`, `--length [one-page\|medium\|long]`, `--orientation [landscape\|portrait]` (see [Comics](comics.md)) | `generate comic --style watercolor` |
@@ -1364,7 +1364,7 @@ notebooklm generate audio [description] [OPTIONS]
 **Options:**
 - `-n, --notebook ID` - Notebook ID (uses current if not set)
 - `--format [deep-dive|brief|critique|debate|immersive]` - Podcast format (default: deep-dive). See [Immersive Audio](immersive-audio.md) for `--duration-minutes` and `--archetype`
-- `--length [short|default|long]` - Duration (default: default)
+- `--length [short|default|long]` - Duration (default: default). Omit it with `--format immersive`, which takes `--duration-minutes` instead
 - `--later` - Queue audio for later on Web or Android; the server chooses the time (usually a few hours). Returns `scheduled` and cannot be combined with `--wait`.
 - `--language LANG` - Output language (precedence: `--language` > `NOTEBOOKLM_HL` env > config > `'en'`)
 - `-s, --source ID` - Limit to specific source IDs (repeatable, uses all if not specified)
