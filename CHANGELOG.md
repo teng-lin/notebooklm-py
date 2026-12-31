@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Streaming with newer `curl_cffi`.** The `impersonate` extra now requires
+  `curl_cffi` below 0.17.1. Versions 0.17.1 and later rewrote response streaming,
+  so closing a streamed response under `NOTEBOOKLM_TRANSPORT=curl_cffi` raised
+  `AttributeError`. Earlier `notebooklm-py` releases allow those versions; pin
+  `curl_cffi<0.17.1` if you stay on one.
+
 - **Unconfirmed Web uploads (#2596).** A Web file upload now succeeds only when
   the finalize response acknowledges it. An explicit rejection raises an error.
   A missing acknowledgement raises one marked `unconfirmed` that carries the
