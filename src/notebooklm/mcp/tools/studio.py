@@ -348,6 +348,8 @@ def register(mcp: Any) -> None:
             # Construct the typed request before name resolution so shared
             # wrong-kind/value validation still fails before any remote lookup.
             # The canonical IDs are installed immutably after resolution.
+            if artifact_type == "comic" and orientation == "square":
+                raise ValidationError("Comic orientation must be landscape or portrait")
             normalized_instructions = instructions or None
             request = build_generation_request(
                 artifact_type,

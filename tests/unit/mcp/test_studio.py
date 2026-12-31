@@ -2520,3 +2520,11 @@ async def test_comic_generation_and_revision(mcp_call, mock_client):
         {"notebook": NB_ID, "artifact": _ART_FULL, "page_index": 0, "prompt": "add a tree"},
     )
     api.revise_comic.assert_awaited_once_with(NB_ID, _ART_FULL, 0, "add a tree")
+
+
+async def test_comic_rejects_square_orientation(mcp_call, mock_client):
+    with pytest.raises(ToolError, match="orientation must be landscape or portrait"):
+        await mcp_call(
+            "studio_generate",
+            {"notebook": NB_ID, "artifact_type": "comic", "orientation": "square"},
+        )

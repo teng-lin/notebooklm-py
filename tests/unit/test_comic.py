@@ -106,8 +106,10 @@ async def test_revision_requires_new_comic(identity, kind):
     rpc = AsyncMock()
     rpc.rpc_call.return_value = [[identity, "title", kind, None, 1]]
     service = ArtifactGenerationService(rpc=rpc, notebooks=AsyncMock(), note_service=AsyncMock())
-    with pytest.raises(DecodingError):
+    with pytest.raises(DecodingError) as raised:
         await service.revise_slide("nb", "original", 0, "redraw", comic=True)
+    assert raised.value.unconfirmed
+    rpc.rpc_call.assert_awaited_once()
 
 
 @pytest.mark.asyncio

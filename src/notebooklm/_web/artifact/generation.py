@@ -21,6 +21,7 @@ from ..._idempotency import (
     bind_operation_journal_entries,
     call_unconfirmed_on_transport_loss,
     claim_generation_entry,
+    mark_unconfirmed,
 )
 from ..._request_policy import RequestPolicyOwner, request_scoped
 from ..._types.artifacts import _status_from_code
@@ -400,11 +401,15 @@ class ArtifactGenerationService(RequestPolicyOwner):
                 method_id=RPCMethod.REVISE_SLIDE.value,
             )
         method_id = RPCMethod.REVISE_SLIDE.value
-        status = self._parse_generation_result(result, method_id=method_id)
-        if comic:
+        if not comic:
+            return self._parse_generation_result(result, method_id=method_id)
+        try:
+            status = self._parse_generation_result(result, method_id=method_id)
             kind = safe_index(result, 0, 2, method_id=method_id, source="revise_comic")
             if kind != ArtifactTypeCode.COMIC.value or status.task_id == artifact_id:
                 raise DecodingError("Expected a new comic from revision", method_id=method_id)
+        except DecodingError as exc:
+            raise mark_unconfirmed(exc) from None
         return status
 
     async def retry_failed(self, notebook_id: str, artifact_id: str) -> GenerationStatus:

@@ -4694,7 +4694,7 @@
     },
     {
       "kind": "from",
-      "lineno": 25,
+      "lineno": 26,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4703,7 +4703,7 @@
     },
     {
       "kind": "from",
-      "lineno": 26,
+      "lineno": 27,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4712,7 +4712,7 @@
     },
     {
       "kind": "from",
-      "lineno": 27,
+      "lineno": 28,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4721,7 +4721,7 @@
     },
     {
       "kind": "from",
-      "lineno": 43,
+      "lineno": 44,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4730,7 +4730,7 @@
     },
     {
       "kind": "from",
-      "lineno": 44,
+      "lineno": 45,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4739,7 +4739,7 @@
     },
     {
       "kind": "from",
-      "lineno": 50,
+      "lineno": 51,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4748,7 +4748,7 @@
     },
     {
       "kind": "from",
-      "lineno": 51,
+      "lineno": 52,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4757,7 +4757,7 @@
     },
     {
       "kind": "from",
-      "lineno": 55,
+      "lineno": 56,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -4766,7 +4766,7 @@
     },
     {
       "kind": "from",
-      "lineno": 73,
+      "lineno": 74,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.artifact.generation",
@@ -11992,7 +11992,7 @@
       "modules": 76
     },
     "mcp": {
-      "lines": 12402,
+      "lines": 12404,
       "modules": 43
     },
     "root": {
@@ -12016,12 +12016,12 @@
       "modules": 18
     },
     "web": {
-      "lines": 34401,
+      "lines": 34406,
       "modules": 97
     }
   },
   "summary": {
-    "authored_lines": 158128,
+    "authored_lines": 158135,
     "authored_modules": 500,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1319,
