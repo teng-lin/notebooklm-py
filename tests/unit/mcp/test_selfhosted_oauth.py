@@ -9,11 +9,14 @@ register→authorize→login→token→verify flow.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
+import hashlib
 import json
 import logging
 import os
 import re
+import time
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -25,6 +28,7 @@ from fastmcp.server.auth import MultiAuth  # noqa: E402
 from mcp.server.auth.provider import (  # noqa: E402
     AuthorizationParams,
     AuthorizeError,
+    RefreshToken,
     TokenError,
 )
 from mcp.shared.auth import OAuthClientInformationFull  # noqa: E402
@@ -1043,5 +1047,314 @@ def test_resource_binding_rejects_unbound_and_foreign_refresh_tokens() -> None:
         with pytest.raises(TokenError, match="reauthorization"):
             await provider.exchange_refresh_token(client, refresh, scopes=[])
         assert issued.refresh_token in provider.refresh_tokens
+
+    asyncio.run(run())
+
+
+# --------------------------------------------------------- refresh rotation + reuse
+async def _issue_token_pair(
+    provider: SelfHostedOAuthProvider,
+    client: OAuthClientInformationFull,
+    *,
+    scopes: list[str] | None = None,
+) -> tuple[str, str]:
+    """Authorize via /login and exchange the code, returning (access_token, refresh_token)."""
+    if client.client_id not in provider.clients:
+        await provider.register_client(client)
+    params = _params() if scopes is None else _params().model_copy(update={"scopes": scopes})
+    sid = (await provider.authorize(client, params)).split("sid=")[1]
+    with TestClient(Starlette(routes=provider.get_routes("/mcp"))) as http:
+        r = http.post("/login", data={"sid": sid, "password": _PW}, follow_redirects=False)
+    code = r.headers["location"].split("code=")[1].split("&")[0]
+    tok = await provider.exchange_authorization_code(client, provider.auth_codes[code])
+    assert tok.refresh_token is not None
+    return tok.access_token, tok.refresh_token
+
+
+def test_refresh_token_reuse_revokes_family_persists_and_enforces_scopes(tmp_path: Path) -> None:
+    """Multi-hop replay revokes only its grant family, persists across restarts, and checks scopes."""
+
+    async def run() -> None:
+        provider = _provider(tmp_path)
+        c1, c2 = _client("c1"), _client("c2")
+        await provider.register_client(c2)
+        at1, rt1 = await _issue_token_pair(provider, c1, scopes=["read"])
+        other_at, other_rt = await _issue_token_pair(provider, c1)
+        rt1_obj = provider.refresh_tokens[rt1]
+
+        # Forged caller scopes cannot widen stored scopes or consume the token.
+        forged = RefreshToken(token=rt1, client_id="c1", scopes=["read", "admin"])
+        with pytest.raises(TokenError) as scope_err:
+            await provider.exchange_refresh_token(c1, forged, scopes=["read", "admin"])
+        assert scope_err.value.error == "invalid_scope" and rt1 in provider.refresh_tokens
+
+        # Multi-hop rotation: rt1 -> rt2 -> rt3; spent plaintext is absent immediately.
+        tok2 = await provider.exchange_refresh_token(c1, rt1_obj, scopes=["read"])
+        assert tok2.refresh_token is not None and tok2.refresh_token != rt1
+        assert await provider.verify_token(at1) is None
+        raw1 = (tmp_path / "oauth_state.json").read_text(encoding="utf-8")
+        assert rt1 not in raw1 and tok2.refresh_token in raw1
+
+        tok3 = await provider.exchange_refresh_token(
+            c1, provider.refresh_tokens[tok2.refresh_token], ["read"]
+        )
+        assert tok3.refresh_token is not None and tok3.refresh_token != tok2.refresh_token
+
+        # Restart: foreign client cannot revoke c1; c1 replaying rt1 (2 hops old) revokes tok3.
+        restarted = _provider(tmp_path)
+        assert await restarted.load_refresh_token(c2, rt1) is None
+        assert await restarted.verify_token(tok3.access_token) is not None
+        assert await restarted.load_refresh_token(c1, rt1) is None
+        assert await restarted.verify_token(tok3.access_token) is None
+        assert await restarted.load_refresh_token(c1, tok3.refresh_token) is None
+        with pytest.raises(TokenError) as direct_err:
+            await restarted.exchange_refresh_token(c1, rt1_obj, scopes=[])
+        assert direct_err.value.error == "invalid_grant"
+
+        # Revocation is on disk; unrelated grant survives.
+        raw2 = (tmp_path / "oauth_state.json").read_text(encoding="utf-8")
+        assert tok3.access_token not in raw2 and tok3.refresh_token not in raw2
+        reloaded = _provider(tmp_path)
+        assert await reloaded.verify_token(other_at) is not None
+        assert await reloaded.load_refresh_token(c1, other_rt) is not None
+
+    asyncio.run(run())
+
+
+def test_refresh_token_reuse_via_http_token_endpoint_revokes_grant(tmp_path: Path) -> None:
+    """Replaying a rotated refresh token at POST /token revokes the active grant end-to-end."""
+    provider = _provider(tmp_path)
+    cb = "https://app.example.com/cb"
+    verifier = "a-valid-pkce-code-verifier-with-enough-entropy-1234567890"
+    ch = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
+        .rstrip(b"=")
+        .decode("ascii")
+    )
+    with TestClient(Starlette(routes=provider.get_routes("/mcp"))) as http:
+        reg = http.post(
+            "/register",
+            json={
+                "client_name": "pub",
+                "redirect_uris": [cb],
+                "grant_types": ["authorization_code", "refresh_token"],
+                "response_types": ["code"],
+                "token_endpoint_auth_method": "none",
+            },
+        )
+        assert reg.status_code == 201
+        cid = reg.json()["client_id"]
+        authz = http.get(
+            "/authorize",
+            params={
+                "response_type": "code",
+                "client_id": cid,
+                "redirect_uri": cb,
+                "code_challenge": ch,
+                "code_challenge_method": "S256",
+                "state": "s1",
+            },
+            follow_redirects=False,
+        )
+        sid = authz.headers["location"].split("sid=")[1]
+        login = http.post("/login", data={"sid": sid, "password": _PW}, follow_redirects=False)
+        code = login.headers["location"].split("code=")[1].split("&")[0]
+        t1 = http.post(
+            "/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "client_id": cid,
+                "redirect_uri": cb,
+                "code_verifier": verifier,
+            },
+        )
+        rt1 = t1.json()["refresh_token"]
+        t2 = http.post(
+            "/token", data={"grant_type": "refresh_token", "refresh_token": rt1, "client_id": cid}
+        )
+        at2, rt2 = t2.json()["access_token"], t2.json()["refresh_token"]
+        assert t2.status_code == 200 and rt2 != rt1
+        for tok in (rt1, rt2):
+            r = http.post(
+                "/token",
+                data={"grant_type": "refresh_token", "refresh_token": tok, "client_id": cid},
+            )
+            assert r.status_code in (400, 401) and r.json()["error"] == "invalid_grant"
+    assert asyncio.run(_provider(tmp_path).verify_token(at2)) is None
+
+
+def test_expiry_preserves_refresh_on_access_expiry_and_slides_inactivity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Expired access tokens keep their refresh token; refresh tokens use <= sliding expiry."""
+    now = [1_700_000_000.0]
+    monkeypatch.setattr(time, "time", lambda: now[0])
+
+    async def run() -> None:
+        with pytest.raises(ValueError, match="positive"):
+            SelfHostedOAuthProvider(
+                password=_PW, base_url="https://host.example.com", refresh_token_ttl=0
+            )
+        state = tmp_path / "oauth_state.json"
+        provider = SelfHostedOAuthProvider(
+            password=_PW,
+            base_url="https://host.example.com",
+            state_path=state,
+            refresh_token_ttl=7200,
+        )
+        client = _client()
+        at1, rt1 = await _issue_token_pair(provider, client)
+        at_exp = provider.access_tokens[at1].expires_at
+        assert at_exp is not None and provider.refresh_tokens[rt1].expires_at == int(now[0] + 7200)
+
+        # Expired access token removes only at1 (persisted) and leaves rt1 usable to refresh.
+        now[0] = float(at_exp)
+        assert await provider.verify_token(at1) is None
+        assert at1 not in provider.access_tokens and rt1 in provider.refresh_tokens
+        raw = state.read_text(encoding="utf-8")
+        assert at1 not in raw and rt1 in raw
+        tok2 = await provider.exchange_refresh_token(client, provider.refresh_tokens[rt1], [])
+        assert tok2.refresh_token is not None
+        assert provider.refresh_tokens[tok2.refresh_token].expires_at == int(now[0] + 7200)
+        reloaded = SelfHostedOAuthProvider(
+            password=_PW,
+            base_url="https://host.example.com",
+            state_path=state,
+            refresh_token_ttl=7200,
+        )
+        assert await reloaded.verify_token(tok2.access_token) is not None
+        assert rt1 not in reloaded._refresh_families and rt1 not in reloaded._refresh_resources
+
+        # Exact <= boundary expires refresh token and purges it from disk.
+        now[0] += 7200
+        assert await reloaded.load_refresh_token(client, tok2.refresh_token) is None
+        assert await reloaded.verify_token(tok2.access_token) is None
+        assert tok2.refresh_token not in state.read_text(encoding="utf-8")
+
+        # Legacy state without new fields or expires_at loads and rotates cleanly.
+        _, rt3 = await _issue_token_pair(reloaded, client)
+        disk = json.loads(state.read_text(encoding="utf-8"))
+        disk.pop("refresh_families", None)
+        disk.pop("rotated_refresh_tokens", None)
+        disk["refresh_tokens"][rt3]["expires_at"] = None
+        state.write_text(json.dumps(disk), encoding="utf-8")
+        legacy = _provider(tmp_path)
+        tok4 = await legacy.exchange_refresh_token(client, legacy.refresh_tokens[rt3], [])
+        assert tok4.refresh_token is not None
+        assert await legacy.load_refresh_token(client, rt3) is None
+        assert await legacy.verify_token(tok4.access_token) is None
+
+    asyncio.run(run())
+
+
+def test_rotated_digest_cap_fails_closed_for_active_grants(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """At MAX_ROTATED_REFRESH_TOKENS, noisy grants self-revoke; no live grant loses replay history."""
+    from notebooklm.mcp import _oauth as oauth_mod
+
+    monkeypatch.setattr(oauth_mod, "MAX_ROTATED_REFRESH_TOKENS", 2)
+
+    async def run() -> None:
+        provider, client = _provider(tmp_path), _client()
+        _, rt_a = await _issue_token_pair(provider, client)
+        _, rt_b = await _issue_token_pair(provider, client)
+        _, rt_c = await _issue_token_pair(provider, client)
+        tok_a2 = await provider.exchange_refresh_token(client, provider.refresh_tokens[rt_a], [])
+        tok_b2 = await provider.exchange_refresh_token(client, provider.refresh_tokens[rt_b], [])
+        assert tok_a2.refresh_token is not None and tok_b2.refresh_token is not None
+
+        with pytest.raises(TokenError, match="rotation limit"):
+            await provider.exchange_refresh_token(
+                client, provider.refresh_tokens[tok_a2.refresh_token], []
+            )
+        assert await provider.verify_token(tok_a2.access_token) is None
+        assert await provider.verify_token(tok_b2.access_token) is not None
+
+        tok_c2 = await provider.exchange_refresh_token(client, provider.refresh_tokens[rt_c], [])
+        assert tok_c2.refresh_token is not None
+        reloaded = _provider(tmp_path)
+        assert await reloaded.load_refresh_token(client, rt_b) is None
+        assert await reloaded.verify_token(tok_b2.access_token) is None
+        assert await reloaded.verify_token(tok_c2.access_token) is not None
+
+    asyncio.run(run())
+
+
+def test_persistence_failure_and_concurrent_refresh_fail_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Strict persistence errors fail closed; concurrent refresh enforces strict reuse revocation."""
+    from notebooklm.mcp import _oauth as oauth_mod
+
+    async def run() -> None:
+        provider, client = _provider(tmp_path), _client()
+        _, rt_conc = await _issue_token_pair(provider, client)
+        rt_conc_obj = provider.refresh_tokens[rt_conc]
+        res = await asyncio.gather(
+            provider.exchange_refresh_token(client, rt_conc_obj, []),
+            provider.exchange_refresh_token(client, rt_conc_obj, []),
+            return_exceptions=True,
+        )
+        issued = [r for r in res if not isinstance(r, BaseException)]
+        errors = [r for r in res if isinstance(r, TokenError)]
+        assert len(issued) == 1 and len(errors) == 1 and errors[0].error == "invalid_grant"
+        assert await _provider(tmp_path).verify_token(issued[0].access_token) is None
+
+        at1, rt1 = await _issue_token_pair(provider, client)
+        at2, rt2 = await _issue_token_pair(provider, client)
+        monkeypatch.setattr(
+            oauth_mod,
+            "atomic_write_json",
+            lambda _p, _d: (_ for _ in ()).throw(OSError("disk full")),
+        )
+        with pytest.raises(OSError, match="disk full"):
+            await provider.exchange_refresh_token(client, provider.refresh_tokens[rt1], [])
+        assert rt1 not in provider.refresh_tokens and await provider.verify_token(at1) is None
+        with pytest.raises(OSError, match="disk full"):
+            await provider.revoke_token(provider.refresh_tokens[rt2])
+        assert rt2 not in provider.refresh_tokens and await provider.verify_token(at2) is None
+
+    asyncio.run(run())
+
+
+def test_load_state_hardens_consistency_cap_and_logs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """_load_state drops dangling links, enforces digest cap, and avoids logging raw token values."""
+    from notebooklm.mcp import _oauth as oauth_mod
+
+    async def run() -> None:
+        provider, client = _provider(tmp_path), _client()
+        at1, rt1 = await _issue_token_pair(provider, client)
+        state = tmp_path / "oauth_state.json"
+        disk = json.loads(state.read_text(encoding="utf-8"))
+        disk["a2r"]["ghost_at"] = rt1
+        disk["refresh_families"]["ghost_rt"] = "f_ghost"
+        disk["refresh_resources"]["ghost_rt"] = "https://host.example.com/mcp"
+        disk["rotated_refresh_tokens"] = {
+            f"d{i}": {
+                "family_id": disk["refresh_families"][rt1],
+                "client_id": "c1",
+                "expires_at": time.time() + 999,
+            }
+            for i in range(3)
+        }
+        state.write_text(json.dumps(disk), encoding="utf-8")
+        monkeypatch.setattr(oauth_mod, "MAX_ROTATED_REFRESH_TOKENS", 2)
+        reloaded = _provider(tmp_path)
+        assert "ghost_at" not in reloaded._access_to_refresh_map
+        assert "ghost_rt" not in reloaded._refresh_families
+        assert len(reloaded._rotated_refresh_tokens) <= 2
+        assert await reloaded.verify_token(at1) is None
+
+        sentinel = "secret_token_sentinel_999"
+        state.write_text(
+            json.dumps({"access_tokens": {"k": {"token": sentinel}}}), encoding="utf-8"
+        )
+        with caplog.at_level(logging.WARNING):
+            _provider(tmp_path)
+        assert sentinel not in caplog.text
 
     asyncio.run(run())

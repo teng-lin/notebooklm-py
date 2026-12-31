@@ -132,6 +132,10 @@ THROTTLE_WINDOW_SECONDS = 60
 THROTTLE_MAX_FAILURES = 5
 #: Cap the number of distinct IPs tracked for throttling (bound pre-auth memory).
 MAX_THROTTLE_IPS = 2048
+#: Sliding inactivity TTL for refresh tokens (RFC 9700); each rotation resets the window.
+REFRESH_TOKEN_INACTIVITY_TTL_SECONDS = 30 * 24 * 3600
+#: Cap spent refresh-token digests retained for reuse detection (bound memory/state).
+MAX_ROTATED_REFRESH_TOKENS = 4096
 
 
 class _Pending(NamedTuple):
@@ -141,6 +145,14 @@ class _Pending(NamedTuple):
     params: AuthorizationParams
     expiry: float
     attempts: int
+
+
+class _RotatedRefreshToken(NamedTuple):
+    """Spent refresh-token metadata retained to detect RFC 9700 token replay."""
+
+    family_id: str
+    client_id: str
+    expires_at: float
 
 
 @dataclass(frozen=True)
@@ -357,6 +369,11 @@ def _normalize_resource(resource: str | None) -> str:
     return (resource or "").rstrip("/")
 
 
+def _token_digest(token: str) -> str:
+    """Non-reversible SHA-256 digest for tracking spent refresh tokens without plaintext."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 class SelfHostedOAuthProvider(InMemoryOAuthProvider):
     """``InMemoryOAuthProvider`` + a password-gated ``/authorize``, with DoS bounds and
     file-backed persistence of clients + tokens."""
@@ -367,6 +384,7 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
         base_url: str,
         state_path: Path | None = None,
         trust_proxy: bool = False,
+        refresh_token_ttl: int = REFRESH_TOKEN_INACTIVITY_TTL_SECONDS,
     ) -> None:
         """Configure the password gate, resource-bound token state, and optional persistence."""
         super().__init__(
@@ -406,7 +424,12 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
         # The MCP SDK's RefreshToken model has no RFC 8707 resource field yet.
         # Keep the binding beside each refresh token and persist it with the
         # provider state so rotation cannot drop the original audience.
+        if refresh_token_ttl <= 0:
+            raise ValueError("refresh_token_ttl must be positive")
+        self._refresh_token_ttl = refresh_token_ttl
         self._refresh_resources: dict[str, str] = {}
+        self._refresh_families: dict[str, str] = {}
+        self._rotated_refresh_tokens: dict[str, _RotatedRefreshToken] = {}
         self._load_state()
 
     def _kdf(self, password: str) -> bytes:
@@ -616,6 +639,64 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
         for sid in [s for s, (_, _, exp, _) in self._pending.items() if exp < now]:
             self._pending.pop(sid, None)
 
+    # -- token removal + refresh-token rotation / reuse detection --------------
+    def _drop_access_token(self, access_token_str: str) -> None:
+        self.access_tokens.pop(access_token_str, None)
+        paired = self._access_to_refresh_map.pop(access_token_str, None)
+        if paired is not None and self._refresh_to_access_map.get(paired) == access_token_str:
+            self._refresh_to_access_map.pop(paired, None)
+
+    def _drop_refresh_token(self, refresh_token_str: str, *, revoke_family: bool = True) -> None:
+        family_id = self._refresh_families.pop(refresh_token_str, None)
+        self._refresh_resources.pop(refresh_token_str, None)
+        self._revoke_internal(refresh_token_str=refresh_token_str)
+        if revoke_family and family_id is not None:
+            self._revoke_family_in_memory(family_id)
+
+    def _revoke_family_in_memory(self, family_id: str) -> None:
+        for rt in [rt for rt, fid in self._refresh_families.items() if fid == family_id]:
+            self._drop_refresh_token(rt, revoke_family=False)
+        for d in [d for d, r in self._rotated_refresh_tokens.items() if r.family_id == family_id]:
+            self._rotated_refresh_tokens.pop(d, None)
+
+    def _trim_rotated(
+        self, limit: int, now: float, *, incoming_family_id: str | None = None
+    ) -> bool:
+        """Trim spent digests to <= limit without silently dropping any live family history."""
+        active = set(self._refresh_families.values())
+        for d in [
+            d
+            for d, r in self._rotated_refresh_tokens.items()
+            if r.family_id not in active and r.expires_at <= now
+        ]:
+            self._rotated_refresh_tokens.pop(d, None)
+        if len(self._rotated_refresh_tokens) > limit:
+            for d in [
+                d for d, r in self._rotated_refresh_tokens.items() if r.family_id not in active
+            ]:
+                self._rotated_refresh_tokens.pop(d, None)
+        while len(self._rotated_refresh_tokens) > limit:
+            counts: dict[str, int] = {}
+            for rec in self._rotated_refresh_tokens.values():
+                counts[rec.family_id] = counts.get(rec.family_id, 0) + 1
+            if incoming_family_id is not None and incoming_family_id in counts:
+                counts[incoming_family_id] += 1
+            victim = max(counts, key=counts.__getitem__)
+            logger.warning("Rotated refresh-token cap reached; revoking grant family %s", victim)
+            self._revoke_family_in_memory(victim)
+            if victim == incoming_family_id:
+                return False
+        return True
+
+    async def _handle_refresh_reuse(self, client_id: str | None, refresh_token: str) -> bool:
+        rotated = self._rotated_refresh_tokens.get(_token_digest(refresh_token))
+        if rotated is None or rotated.client_id != client_id:
+            return False
+        logger.warning("Refresh token reuse detected for client %s; revoking grant", client_id)
+        self._revoke_family_in_memory(rotated.family_id)
+        await self._save_state(strict=True)
+        return True
+
     # -- persistence (thin wrappers + atomic file) -----------------------------
     async def exchange_authorization_code(
         self, client: OAuthClientInformationFull, authorization_code: AuthorizationCode
@@ -628,9 +709,41 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
             update={"resource": resource}
         )
         if token.refresh_token is not None:
-            self._refresh_resources[token.refresh_token] = resource
+            rt = token.refresh_token
+            self.refresh_tokens[rt] = self.refresh_tokens[rt].model_copy(
+                update={"expires_at": int(time.time() + self._refresh_token_ttl)}
+            )
+            self._refresh_resources[rt] = resource
+            self._refresh_families[rt] = secrets.token_hex(16)
         await self._save_state()
         return token
+
+    async def load_access_token(self, token: str) -> AccessToken | None:  # type: ignore[override, unused-ignore]
+        """Expire only the access token so its paired refresh token stays usable."""
+        token_obj = self.access_tokens.get(token)
+        if token_obj is None:
+            return None
+        if token_obj.expires_at is not None and token_obj.expires_at <= time.time():
+            self._drop_access_token(token_obj.token)
+            await self._save_state()
+            return None
+        return token_obj
+
+    async def load_refresh_token(
+        self, client: OAuthClientInformationFull, refresh_token: str
+    ) -> RefreshToken | None:
+        """Load an active refresh token, purging expired grants and revoking on reuse."""
+        token_obj = self.refresh_tokens.get(refresh_token)
+        if token_obj is not None:
+            if token_obj.client_id != client.client_id:
+                return None
+            if token_obj.expires_at is not None and token_obj.expires_at <= time.time():
+                self._drop_refresh_token(token_obj.token, revoke_family=True)
+                await self._save_state(strict=True)
+                return None
+            return token_obj
+        await self._handle_refresh_reuse(client.client_id, refresh_token)
+        return None
 
     async def exchange_refresh_token(
         self,
@@ -638,34 +751,75 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
         refresh_token: RefreshToken,
         scopes: list[str],
     ) -> OAuthToken:
-        """Rotate a refresh token only when its stored audience matches this MCP server."""
-        resource = self._refresh_resources.get(refresh_token.token)
+        """Rotate a refresh token with audience binding, inactivity expiry, and reuse revocation."""
+        if await self._handle_refresh_reuse(client.client_id, refresh_token.token):
+            raise TokenError("invalid_grant", "Refresh token reuse detected; grant revoked.")
+        stored = self.refresh_tokens.get(refresh_token.token)
+        if stored is None or stored.client_id != client.client_id:
+            raise TokenError("invalid_grant", "Refresh token is invalid or revoked.")
+        now = time.time()
+        if stored.expires_at is not None and stored.expires_at <= now:
+            self._drop_refresh_token(stored.token, revoke_family=True)
+            await self._save_state(strict=True)
+            raise TokenError("invalid_grant", "Refresh token has expired.")
+        resource = self._refresh_resources.get(stored.token)
         if resource is None or _normalize_resource(resource) != self._expected_resource():
             raise TokenError(
                 "invalid_grant",
                 "Refresh token is not bound to this MCP resource; reauthorization is required.",
             )
-        token = await super().exchange_refresh_token(client, refresh_token, scopes)
-        self._refresh_resources.pop(refresh_token.token, None)
+        if not set(scopes).issubset(set(stored.scopes)):
+            raise TokenError("invalid_scope", "Requested scopes exceed authorized scopes.")
+        family_id = self._refresh_families.get(stored.token) or secrets.token_hex(16)
+        if not self._trim_rotated(
+            MAX_ROTATED_REFRESH_TOKENS - 1, now, incoming_family_id=family_id
+        ):
+            await self._save_state(strict=True)
+            raise TokenError(
+                "invalid_grant",
+                "Refresh token rotation limit reached; reauthorization is required.",
+            )
+        token = await super().exchange_refresh_token(client, stored, scopes)
+        self._refresh_families.pop(stored.token, None)
+        self._refresh_resources.pop(stored.token, None)
+        self._rotated_refresh_tokens[_token_digest(stored.token)] = _RotatedRefreshToken(
+            family_id, stored.client_id, now + self._refresh_token_ttl
+        )
         stored_access = self.access_tokens[token.access_token]
         self.access_tokens[token.access_token] = stored_access.model_copy(
             update={"resource": resource}
         )
         if token.refresh_token is not None:
-            self._refresh_resources[token.refresh_token] = resource
-        await self._save_state()
+            rt = token.refresh_token
+            self.refresh_tokens[rt] = self.refresh_tokens[rt].model_copy(
+                update={"expires_at": int(now + self._refresh_token_ttl)}
+            )
+            self._refresh_resources[rt] = resource
+            self._refresh_families[rt] = family_id
+        try:
+            await self._save_state(strict=True)
+        except OSError:
+            if token.refresh_token is not None:
+                self._drop_refresh_token(token.refresh_token, revoke_family=False)
+            self._drop_access_token(token.access_token)
+            raise
         return token
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
-        """Revoke the token and remove its refresh audience before persisting the change."""
+        """Revoke the token and its grant-family metadata, failing closed if persistence fails."""
         if isinstance(token, RefreshToken):
-            self._refresh_resources.pop(token.token, None)
+            if token.token in self.refresh_tokens or token.token in self._refresh_families:
+                self._drop_refresh_token(token.token, revoke_family=True)
+            else:
+                rotated = self._rotated_refresh_tokens.get(_token_digest(token.token))
+                if rotated is not None and rotated.client_id == token.client_id:
+                    self._revoke_family_in_memory(rotated.family_id)
         else:
             paired = self._access_to_refresh_map.get(token.token)
             if paired is not None:
-                self._refresh_resources.pop(paired, None)
-        await super().revoke_token(token)
-        await self._save_state()
+                self._drop_refresh_token(paired, revoke_family=True)
+            self._drop_access_token(token.token)
+        await self._save_state(strict=True)
 
     async def verify_token(self, token: str) -> AccessToken | None:  # type: ignore[override, unused-ignore]
         """Accept a valid access token only for this server’s canonical MCP resource."""
@@ -674,7 +828,7 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
             return None
         return access
 
-    async def _save_state(self) -> None:
+    async def _save_state(self, *, strict: bool = False) -> None:
         """Serialize snapshots and persist OAuth clients, tokens, and audience bindings."""
         if self._state_path is None:
             return
@@ -700,10 +854,19 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
                 "a2r": dict(self._access_to_refresh_map),
                 "r2a": dict(self._refresh_to_access_map),
                 "refresh_resources": dict(self._refresh_resources),
+                "refresh_families": dict(self._refresh_families),
+                "rotated_refresh_tokens": {
+                    d: {
+                        "family_id": r.family_id,
+                        "client_id": r.client_id,
+                        "expires_at": r.expires_at,
+                    }
+                    for d, r in self._rotated_refresh_tokens.items()
+                },
             }
-            await anyio.to_thread.run_sync(self._write_state_file, data)
+            await anyio.to_thread.run_sync(self._write_state_file, data, strict)
 
-    def _write_state_file(self, data: dict[str, Any]) -> None:
+    def _write_state_file(self, data: dict[str, Any], strict: bool = False) -> None:
         """Blocking mkdir + atomic write. Runs OFF the event loop via a worker.
 
         Kept separate from :meth:`_save_state` so the fsync-under-filelock work
@@ -724,8 +887,10 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
             else:
                 parent.mkdir(parents=True, exist_ok=True)
             atomic_write_json(self._state_path, data)  # POSIX-atomic, 0600, filelock
-        except OSError as exc:  # disk error must not crash an active server
+        except OSError as exc:
             logger.warning("Could not persist OAuth state to %s: %s", self._state_path, exc)
+            if strict:
+                raise
 
     def _load_state(self) -> None:
         """Validate persisted state into local values before replacing live token maps."""
@@ -747,18 +912,40 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
             refresh_tokens = {
                 k: RefreshToken.model_validate(v) for k, v in data.get("refresh_tokens", {}).items()
             }
-            a2r = dict(data.get("a2r", {}))
-            r2a = dict(data.get("r2a", {}))
+            a2r = {
+                str(a): str(r)
+                for a, r in data.get("a2r", {}).items()
+                if a in access_tokens and r in refresh_tokens
+            }
+            r2a = {
+                str(r): str(a)
+                for r, a in data.get("r2a", {}).items()
+                if r in refresh_tokens and a in access_tokens
+            }
             refresh_resources = {
-                str(token): str(resource)
-                for token, resource in data.get("refresh_resources", {}).items()
+                str(t): str(res)
+                for t, res in data.get("refresh_resources", {}).items()
+                if t in refresh_tokens
+            }
+            refresh_families = {
+                str(t): str(fid)
+                for t, fid in data.get("refresh_families", {}).items()
+                if t in refresh_tokens
+            }
+            rotated_refresh_tokens = {
+                str(d): _RotatedRefreshToken(
+                    str(rec["family_id"]), str(rec["client_id"]), float(rec["expires_at"])
+                )
+                for d, rec in data.get("rotated_refresh_tokens", {}).items()
             }
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             # A malformed/truncated/wrong-shape file must NOT be a hard startup failure
             # (a valid-JSON non-dict makes `.get`/`.items` raise AttributeError/TypeError;
             # ValidationError ⊂ ValueError) — just start empty (re-register + re-login).
             logger.warning(
-                "Ignoring unreadable OAuth state %s (re-auth required): %s", self._state_path, exc
+                "Ignoring unreadable OAuth state %s (re-auth required): %s",
+                self._state_path,
+                type(exc).__name__,
             )
             return
         # All parsed cleanly → apply atomically.
@@ -769,6 +956,9 @@ class SelfHostedOAuthProvider(InMemoryOAuthProvider):
         )
         self._access_to_refresh_map, self._refresh_to_access_map = a2r, r2a
         self._refresh_resources = refresh_resources
+        self._refresh_families = refresh_families
+        self._rotated_refresh_tokens = rotated_refresh_tokens
+        self._trim_rotated(MAX_ROTATED_REFRESH_TOKENS, time.time())
 
     def __repr__(self) -> str:  # never surface the password digest
         """Identify the provider and client count without exposing password or token state."""
