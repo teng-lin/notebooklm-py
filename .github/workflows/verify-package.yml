@@ -103,7 +103,8 @@ jobs:
     if: >-
       github.repository == 'teng-lin/notebooklm-py' &&
       needs.resolve-target.outputs.is_standard == 'true'
-    runs-on: ubuntu-latest
+    # Pinned: the locked Playwright cannot install Chromium on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: protected-readonly
     concurrency:
