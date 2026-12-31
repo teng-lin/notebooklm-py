@@ -12042,7 +12042,7 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23337,
+      "lines": 23341,
       "modules": 76
     },
     "mcp": {
@@ -12050,7 +12050,7 @@
       "modules": 43
     },
     "root": {
-      "lines": 28748,
+      "lines": 28750,
       "modules": 94
     },
     "rpc": {
@@ -12070,12 +12070,12 @@
       "modules": 19
     },
     "web": {
-      "lines": 34413,
+      "lines": 34414,
       "modules": 98
     }
   },
   "summary": {
-    "authored_lines": 157979,
+    "authored_lines": 157986,
     "authored_modules": 501,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1325,

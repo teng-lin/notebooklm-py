@@ -267,6 +267,7 @@ class WebArtifactsAPI(RequestPolicyOwner, ArtifactsAPI):
             RPCMethod.SUGGEST_PROMPTS,
             immersive_params(notebook_id, sources, language),
             allow_null=True,
+            raise_on_null_status=True,
             source_path=f"/notebook/{notebook_id}",
         )
         return decode_shows(reply)

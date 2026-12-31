@@ -93,11 +93,12 @@ def test_preview():
 
 
 @pytest.mark.parametrize("option", ["instructions", "archetype"])
-def test_android_immersive_rejects_non_text(option):
+@pytest.mark.parametrize("policy", [WEB_CREATION_POLICY, ANDROID_CREATION_POLICY])
+def test_immersive_rejects_non_text(option, policy):
     from dataclasses import replace
 
     with pytest.raises(ValidationError, match=option):
-        normalize_creation(replace(audio(), **{option: object()}), ANDROID_CREATION_POLICY)
+        normalize_creation(replace(audio(), **{option: object()}), policy)
 
 
 @pytest.mark.parametrize("payload", [None, [], [None], [[]]])
