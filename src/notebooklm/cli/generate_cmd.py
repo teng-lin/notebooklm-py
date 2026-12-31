@@ -517,7 +517,9 @@ def audio_shows(ctx, notebook_id, language, source_ids, json_output, client_auth
     async def _list_audio_shows():
         async with resolve_client_factory(ctx)(client_auth) as client:
             nb = await resolve_notebook_id(
-                client, require_notebook(notebook_id), json_output=json_output
+                client,
+                require_notebook(notebook_id, json_output=json_output),
+                json_output=json_output,
             )
             sources = await resolve_source_ids(client, nb, source_ids, json_output=json_output)
             shows = await client.artifacts.suggest_immersive_shows(
@@ -545,20 +547,34 @@ def audio_preview(
     ctx, premise, archetype, output, notebook_id, language, source_ids, json_output, client_auth
 ):
     """Generate a quota-consuming preview clip from a show premise."""
-    if output.exists():
-        output_error("Choose a new output path for the preview", "VALIDATION_ERROR", json_output, 1)
 
     async def _write_audio_preview():
         async with resolve_client_factory(ctx)(client_auth) as client:
             nb = await resolve_notebook_id(
-                client, require_notebook(notebook_id), json_output=json_output
+                client,
+                require_notebook(notebook_id, json_output=json_output),
+                json_output=json_output,
             )
             sources = await resolve_source_ids(client, nb, source_ids, json_output=json_output)
-            clip = await client.artifacts.generate_immersive_preview(
-                nb, ImmersiveShow("", premise, archetype), sources, resolve_language(language)
-            )
-            with output.open("xb") as handle:
-                handle.write(clip.audio)
+            try:
+                handle = output.open("xb")
+            except OSError as exc:
+                output_error(
+                    f"Cannot create preview file: {exc}", "VALIDATION_ERROR", json_output, 1
+                )
+            try:
+                with handle:
+                    clip = await client.artifacts.generate_immersive_preview(
+                        nb,
+                        ImmersiveShow("", premise, archetype),
+                        sources,
+                        resolve_language(language),
+                    )
+                    handle.write(clip.audio)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    output.unlink()
+                raise
             if json_output:
                 json_output_response(
                     {

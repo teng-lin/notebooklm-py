@@ -165,6 +165,7 @@ def normalize_creation(
     if isinstance(request, raw.AudioCreationRequest):
         immersive = request.audio_format == AudioFormat.IMMERSIVE
         minutes = request.duration_minutes
+        instructions = _text(request.instructions, "instructions", policy)
         if immersive:
             if request.audio_length is not None:
                 raise ValidationError(
@@ -174,7 +175,9 @@ def normalize_creation(
                 minutes = 5
             if type(minutes) is not int or minutes not in (5, 10, 20, 30, 40):
                 raise ValidationError("duration_minutes must be 5, 10, 20, 30 or 40")
-            if request.instructions and len(request.instructions) > 5000:
+            if instructions is not None and (
+                not isinstance(instructions, str) or len(instructions) > 5000
+            ):
                 raise ValidationError("Immersive audio instructions cannot exceed 5000 characters")
         elif minutes is not None or request.archetype is not None:
             raise ValidationError("duration_minutes and archetype require immersive audio")
@@ -182,14 +185,14 @@ def normalize_creation(
             nb,
             sources,
             _language(request.language, policy),
-            _text(request.instructions, "instructions", policy),
+            instructions,
             _code(request.audio_format, AudioFormat.DEEP_DIVE, "audio_format", strict=strict),
             None
             if immersive
             else _code(request.audio_length, AudioLength.DEFAULT, "audio_length", strict=strict),
             request.later,
             minutes,
-            request.archetype,
+            _text(request.archetype, "archetype", policy),
         )
     if isinstance(request, raw.VideoCreationRequest):
         prompt = (

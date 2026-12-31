@@ -2504,7 +2504,9 @@ async def test_immersive_show_and_preview(mcp_call, mock_client):
     api.generate_immersive_preview = AsyncMock(
         return_value=ImmersivePreview(b"IDs", "audio/mpeg", 23)
     )
-    result = await mcp_call("studio_immersive_audio", {"notebook": NB_ID})
+    source = "12345678-1234-1234-1234-123456789abc"
+    result = await mcp_call("studio_immersive_audio", {"notebook": NB_ID, "source_ids": source})
+    api.suggest_immersive_shows.assert_awaited_once_with(NB_ID, [source], "en")
     assert result.structured_content["shows"][0]["premise"] == "test"
     api.generate_immersive_preview.assert_not_called()
     result = await mcp_call(

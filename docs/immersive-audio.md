@@ -20,8 +20,11 @@ if shows:
     preview = await client.artifacts.generate_immersive_preview(notebook_id, show)
     # preview.audio contains MP3 bytes. To make the full episode:
     job = await client.artifacts.generate_audio(
-        notebook_id, audio_format=AudioFormat.IMMERSIVE,
-        duration_minutes=5, instructions=show.premise, archetype=show.archetype,
+        notebook_id,
+        audio_format=AudioFormat.IMMERSIVE,
+        duration_minutes=5,
+        instructions=show.premise,
+        archetype=show.archetype,
     )
 ```
 
@@ -36,3 +39,5 @@ Live testing on 2026-12-30 confirmed mode 12 of GeneratePromptSuggestions and Ge
 ## Android preview transport
 
 A live Android call to `GenerateImmersiveAudioPreview` returned an MP3 clip with a duration. The request uses project, source IDs, premise, archetype, language and optional show details in fields 2–7. Omit the ordinary request context. The reply carries audio, MIME type and duration in fields 1–3. These are local wire projections because the remote message names are unconfirmed. The call consumes quota and must not be replayed automatically.
+
+Treat the show archetype as an opaque string returned by `audio-shows`. MCP defaults to English. A preview response includes the whole MP3 encoded as base64 and may be hundreds of kilobytes.

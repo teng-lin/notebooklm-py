@@ -90,3 +90,11 @@ def test_preview():
     for value in (None, [""], ["%%%"]):
         with pytest.raises(DecodingError):
             decode_preview(value)
+
+
+@pytest.mark.parametrize("option", ["instructions", "archetype"])
+def test_android_immersive_rejects_non_text(option):
+    from dataclasses import replace
+
+    with pytest.raises(ValidationError, match=option):
+        normalize_creation(replace(audio(), **{option: object()}), ANDROID_CREATION_POLICY)

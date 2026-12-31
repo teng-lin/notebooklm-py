@@ -481,7 +481,13 @@ class ArtifactsAPI(ABC):
         language: str | None = "en",
     ) -> ImmersivePreview:
         """Generate a short clip for a suggested show or a custom premise."""
-        if not show.premise.strip() or len(show.premise) > 5000:
+        if show.archetype is not None and not isinstance(show.archetype, str):
+            raise ValidationError("archetype must be a string or None")
+        if (
+            not isinstance(show.premise, str)
+            or not show.premise.strip()
+            or len(show.premise) > 5000
+        ):
             raise ValidationError("Preview premise must contain 1 to 5000 characters")
         async with self._operation_scope("artifacts.generate_immersive_preview"):
             sources = await self._resolve_source_ids(notebook_id, source_ids)

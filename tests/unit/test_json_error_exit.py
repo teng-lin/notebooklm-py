@@ -737,6 +737,12 @@ JSON_ERROR_CASES: list[tuple[str, list[str], object]] = [
         ],
         None,
     ),
+    ("audio_shows_missing_notebook", ["generate", "audio-shows", "--json"], None),
+    (
+        "audio_preview_missing_notebook",
+        ["generate", "audio-preview", "story", "-o", "clip.mp3", "--json"],
+        None,
+    ),
     (
         "generate_audio_language_invalid_json",
         [
@@ -967,3 +973,38 @@ def test_download_flag_conflict_text_mode_raises_click_usage_error(
     assert not result.stdout.strip().startswith("{"), (
         f"text mode must not emit JSON on stdout; got: {result.stdout!r}"
     )
+
+
+@pytest.mark.parametrize("case", ["exists", "missing_parent", "rpc_error"])
+def test_audio_preview_output_reservation(case, runner, mock_auth_env, tmp_path):
+    from notebooklm.exceptions import ValidationError
+
+    client = _make_client()
+    preview = client.artifacts.generate_immersive_preview = AsyncMock(
+        side_effect=ValidationError("failed")
+    )
+    dest = tmp_path / "clip.mp3"
+    if case == "exists":
+        dest.write_bytes(b"original")
+    if case == "missing_parent":
+        dest = tmp_path / "missing" / "clip.mp3"
+    result = _run_with_mock_client(
+        runner,
+        [
+            "generate",
+            "audio-preview",
+            "story",
+            "-n",
+            "abc123def456ghi789jkl",
+            "--json",
+            "-o",
+            str(dest),
+        ],
+        client,
+    )
+    _assert_json_error_contract(result, case)
+    assert preview.await_count == (1 if case == "rpc_error" else 0)
+    if case == "exists":
+        assert dest.read_bytes() == b"original"
+    else:
+        assert not dest.exists()

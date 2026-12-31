@@ -237,6 +237,7 @@ def register(mcp: Any) -> None:
         with mcp_errors():
             client = await get_client(ctx)
             nb = await resolve_notebook(client, notebook, strict=True)
+            source_ids = coerce_list(source_ids)
             sources = (
                 await resolve_sources(client, nb, source_ids, strict=True) if source_ids else None
             )
