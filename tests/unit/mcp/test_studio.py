@@ -2508,7 +2508,7 @@ async def test_comic_generation_and_revision(mcp_call, mock_client):
             "artifact_type": "comic",
             "comic_style": "watercolor",
             "comic_length": "one-page",
-            "comic_orientation": "portrait",
+            "orientation": "portrait",
         },
     )
     options = api.generate_comic.await_args.kwargs

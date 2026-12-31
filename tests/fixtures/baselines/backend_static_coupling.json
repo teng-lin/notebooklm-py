@@ -11992,7 +11992,7 @@
       "modules": 76
     },
     "mcp": {
-      "lines": 12403,
+      "lines": 12402,
       "modules": 43
     },
     "root": {
@@ -12021,7 +12021,7 @@
     }
   },
   "summary": {
-    "authored_lines": 158111,
+    "authored_lines": 158110,
     "authored_modules": 500,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1319,

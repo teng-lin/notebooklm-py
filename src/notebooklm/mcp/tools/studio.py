@@ -248,7 +248,6 @@ def register(mcp: Any) -> None:
         report_format: Literal["briefing-doc", "study-guide", "blog-post", "custom"] | None = None,
         comic_style: Literal["default", "watercolor", "kawaii", "fantasy"] | None = None,
         comic_length: Literal["one-page", "medium", "long"] | None = None,
-        comic_orientation: Literal["landscape", "portrait"] | None = None,
         audio_format: Literal["deep-dive", "brief", "critique", "debate"] | None = None,
         audio_length: Literal["short", "default", "long"] | None = None,
         quantity: Literal["fewer", "standard", "more"] | None = None,
@@ -305,7 +304,7 @@ def register(mcp: Any) -> None:
           kawaii|anime|watercolor|retro-print|heritage|paper-craft, ``style_prompt``:
           free-text custom-style prompt — requires ``style=custom``).
         * ``cinematic-video`` — AI-generated documentary video.
-        * ``comic`` — illustrated PDF with comic_style, comic_length and comic_orientation.
+        * ``comic`` — illustrated PDF with comic_style, comic_length and orientation (landscape or portrait).
         * ``slide-deck``   — slide deck (``deck_format``: detailed|presenter,
           ``deck_length``: default|short).
         * ``quiz`` / ``flashcards`` — study aids (``quantity``:
@@ -361,7 +360,7 @@ def register(mcp: Any) -> None:
                     "report_format": report_format,
                     "comic_style": comic_style,
                     "comic_length": comic_length,
-                    "comic_orientation": comic_orientation,
+                    "comic_orientation": orientation if artifact_type == "comic" else None,
                     "audio_format": audio_format,
                     "audio_length": audio_length,
                     "quantity": quantity,
@@ -371,7 +370,7 @@ def register(mcp: Any) -> None:
                     "style_prompt": style_prompt,
                     "deck_format": deck_format,
                     "deck_length": deck_length,
-                    "orientation": orientation,
+                    "orientation": None if artifact_type == "comic" else orientation,
                     "detail": detail,
                     "map_kind": map_kind,
                 },

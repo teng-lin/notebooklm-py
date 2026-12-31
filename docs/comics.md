@@ -14,8 +14,11 @@ Revision creates a separate artifact. Page indexes start at zero. The service ma
 from notebooklm import ComicLength, ComicStyle
 
 job = await client.artifacts.generate_comic(
-    notebook_id, instructions="Follow one seed", style=ComicStyle.WATERCOLOR,
-    length=ComicLength.ONE_PAGE, portrait=True,
+    notebook_id,
+    instructions="Follow one seed",
+    style=ComicStyle.WATERCOLOR,
+    length=ComicLength.ONE_PAGE,
+    portrait=True,
 )
 ready = await client.artifacts.wait_for_completion(notebook_id, job.task_id, timeout=600)
 if ready.status == "completed":
@@ -23,7 +26,7 @@ if ready.status == "completed":
     await client.artifacts.download_comic(notebook_id, "cover.png", job.task_id, page_index=0)
 ```
 
-MCP supports `studio_generate` with `artifact_type="comic"`, `comic_style`, `comic_length` and `comic_orientation`. Use `studio_revise_comic` for one page and `studio_download` for the PDF.
+MCP supports `studio_generate` with `artifact_type="comic"`, `comic_style`, `comic_length` and `orientation`. Use `studio_revise_comic` for one page and `studio_download` for the PDF.
 
 ## Wire evidence
 
