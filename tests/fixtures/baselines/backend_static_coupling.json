@@ -12042,7 +12042,7 @@
       "modules": 33
     },
     "cli": {
-      "lines": 23330,
+      "lines": 23337,
       "modules": 76
     },
     "mcp": {
@@ -12075,7 +12075,7 @@
     }
   },
   "summary": {
-    "authored_lines": 157967,
+    "authored_lines": 157974,
     "authored_modules": 501,
     "class_local_edges": 0,
     "cross_subsystem_edges": 1325,

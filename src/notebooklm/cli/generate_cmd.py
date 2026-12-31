@@ -562,8 +562,10 @@ def audio_preview(
                 output_error(
                     f"Cannot create preview file: {exc}", "VALIDATION_ERROR", json_output, 1
                 )
+            reserved = None
             try:
                 with handle:
+                    reserved = os.fstat(handle.fileno())
                     clip = await client.artifacts.generate_immersive_preview(
                         nb,
                         ImmersiveShow("", premise, archetype),
@@ -571,9 +573,14 @@ def audio_preview(
                         resolve_language(language),
                     )
                     handle.write(clip.audio)
+                if not os.path.samestat(output.lstat(), reserved):
+                    output_error(
+                        "Preview destination was replaced", "VALIDATION_ERROR", json_output, 1
+                    )
             except BaseException:
                 with contextlib.suppress(OSError):
-                    output.unlink()
+                    if reserved is not None and os.path.samestat(output.lstat(), reserved):
+                        output.unlink()
                 raise
             if json_output:
                 json_output_response(

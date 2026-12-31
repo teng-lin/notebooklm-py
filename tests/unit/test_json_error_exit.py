@@ -13,6 +13,7 @@ asserts both halves of the contract for at least one realistic failure mode.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Generator
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -1008,3 +1009,40 @@ def test_audio_preview_output_reservation(case, runner, mock_auth_env, tmp_path)
         assert dest.read_bytes() == b"original"
     else:
         assert not dest.exists()
+
+
+@pytest.mark.skipif(
+    os.name == "nt", reason="Windows locks the open destination against replacement"
+)
+@pytest.mark.parametrize("rpc_failure", [True, False])
+def test_audio_preview_preserves_replacement(runner, mock_auth_env, tmp_path, rpc_failure):
+    from notebooklm import ImmersivePreview
+    from notebooklm.exceptions import ValidationError
+
+    client = _make_client()
+    dest = tmp_path / "clip.mp3"
+
+    async def replace_during_preview(*args):
+        dest.unlink()
+        dest.write_bytes(b"replacement")
+        if rpc_failure:
+            raise ValidationError("failed")
+        return ImmersivePreview(b"ID3", "audio/mpeg", 2)
+
+    client.artifacts.generate_immersive_preview = replace_during_preview
+    result = _run_with_mock_client(
+        runner,
+        [
+            "generate",
+            "audio-preview",
+            "story",
+            "-n",
+            "abc123def456ghi789jkl",
+            "--json",
+            "-o",
+            str(dest),
+        ],
+        client,
+    )
+    _assert_json_error_contract(result, "replaced preview")
+    assert dest.read_bytes() == b"replacement"
