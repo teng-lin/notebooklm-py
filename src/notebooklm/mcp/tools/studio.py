@@ -235,6 +235,8 @@ def register(mcp: Any) -> None:
         from ...types import ImmersiveShow
 
         with mcp_errors():
+            if not is_supported_language(language):
+                raise ValidationError(f"Unsupported language {language!r}")
             client = await get_client(ctx)
             nb = await resolve_notebook(client, notebook, strict=True)
             source_ids = coerce_list(source_ids)

@@ -2524,3 +2524,13 @@ async def test_immersive_show_and_preview(mcp_call, mock_client):
         },
     )
     assert api.generate_audio.await_args.kwargs["duration_minutes"] == 10
+
+
+async def test_immersive_preview_rejects_bad_language_before_rpc(mcp_call, mock_client):
+    preview = mock_client.artifacts.generate_immersive_preview = AsyncMock()
+    with pytest.raises(ToolError, match="VALIDATION"):
+        await mcp_call(
+            "studio_immersive_audio",
+            {"notebook": NB_ID, "language": "klingon", "preview_premise": "test"},
+        )
+    preview.assert_not_called()

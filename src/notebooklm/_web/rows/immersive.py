@@ -19,6 +19,8 @@ def _text(row: Any, index: int) -> str | None:
 
 
 def decode_shows(result: Any) -> list[ImmersiveShow]:
+    if result is None or result == [] or result == [None]:
+        return []
     rows = _slot(result, 0)
     if not isinstance(rows, list):
         raise DecodingError("Expected a list of suggested shows")

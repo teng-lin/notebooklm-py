@@ -98,3 +98,8 @@ def test_android_immersive_rejects_non_text(option):
 
     with pytest.raises(ValidationError, match=option):
         normalize_creation(replace(audio(), **{option: object()}), ANDROID_CREATION_POLICY)
+
+
+@pytest.mark.parametrize("payload", [None, [], [None], [[]]])
+def test_empty_suggestions(payload):
+    assert decode_shows(payload) == []

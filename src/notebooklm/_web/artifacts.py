@@ -266,6 +266,7 @@ class WebArtifactsAPI(RequestPolicyOwner, ArtifactsAPI):
         reply = await self._rpc.rpc_call(
             RPCMethod.SUGGEST_PROMPTS,
             immersive_params(notebook_id, sources, language),
+            allow_null=True,
             source_path=f"/notebook/{notebook_id}",
         )
         return decode_shows(reply)
