@@ -234,6 +234,9 @@ GOLDEN_COVERAGE: dict[RPCMethod, tuple[GoldenPointer, ...]] = {
         (_USAGE_VCR, "TestUsageVCR::test_pro_usage"),
     ),
     # --- artifacts ---
+    RPCMethod.GENERATE_IMMERSIVE_PREVIEW: (
+        ("tests/integration/test_immersive_preview_vcr.py", "test_immersive_preview_replay"),
+    ),
     RPCMethod.CREATE_ARTIFACT: (
         (_GOLDEN_EXPANSION, "TestArtifactsWriteGoldenDecoded::test_generate_report_decoded_golden"),
     ),

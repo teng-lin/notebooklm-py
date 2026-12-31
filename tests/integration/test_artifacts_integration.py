@@ -3266,3 +3266,22 @@ class TestGenerateLanguageCompatibility:
         body = _decoded_request_body(httpx_mock.get_requests()[request_index])
         assert '"ko"' in body
         assert '"ja"' not in body
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [None, [3]])
+async def test_immersive_suggestions_distinguish_empty_and_rejected(
+    auth_tokens, httpx_mock, status
+):
+    from notebooklm.exceptions import RPCError
+
+    chunk = json.dumps(
+        ["wrb.fr", RPCMethod.SUGGEST_PROMPTS.value, None, None, None, status, "generic"]
+    )
+    httpx_mock.add_response(text=f")]}}'\n{len(chunk)}\n{chunk}\n")
+    async with NotebookLMClient(auth_tokens) as client:
+        if status is None:
+            assert await client.artifacts.suggest_immersive_shows("nb", ["src"]) == []
+        else:
+            with pytest.raises(RPCError):
+                await client.artifacts.suggest_immersive_shows("nb", ["src"])

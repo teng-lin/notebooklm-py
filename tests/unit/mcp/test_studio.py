@@ -2494,3 +2494,43 @@ async def test_strict_studio_download_prefix_artifact_id_rejected(
         )
     assert "NOTEBOOKLM_MCP_STRICT_IDS" in str(excinfo.value)
     mock_client.artifacts.list.assert_not_called()
+
+
+async def test_immersive_show_and_preview(mcp_call, mock_client):
+    from notebooklm import ImmersivePreview, ImmersiveShow
+
+    api = mock_client.artifacts
+    api.suggest_immersive_shows = AsyncMock(return_value=[ImmersiveShow("show", "test")])
+    api.generate_immersive_preview = AsyncMock(
+        return_value=ImmersivePreview(b"IDs", "audio/mpeg", 23)
+    )
+    source = "12345678-1234-1234-1234-123456789abc"
+    result = await mcp_call("studio_immersive_audio", {"notebook": NB_ID, "source_ids": source})
+    api.suggest_immersive_shows.assert_awaited_once_with(NB_ID, [source], "en")
+    assert result.structured_content["shows"][0]["premise"] == "test"
+    api.generate_immersive_preview.assert_not_called()
+    result = await mcp_call(
+        "studio_immersive_audio", {"notebook": NB_ID, "preview_premise": "test"}
+    )
+    assert result.structured_content["audio_base64"] == "SURz"
+    api.generate_audio = AsyncMock(return_value=FakeStatus(task_id=TASK_ID))
+    await mcp_call(
+        "studio_generate",
+        {
+            "notebook": NB_ID,
+            "artifact_type": "audio",
+            "audio_format": "immersive",
+            "duration_minutes": 10,
+        },
+    )
+    assert api.generate_audio.await_args.kwargs["duration_minutes"] == 10
+
+
+async def test_immersive_preview_rejects_bad_language_before_rpc(mcp_call, mock_client):
+    preview = mock_client.artifacts.generate_immersive_preview = AsyncMock()
+    with pytest.raises(ToolError, match="VALIDATION"):
+        await mcp_call(
+            "studio_immersive_audio",
+            {"notebook": NB_ID, "language": "klingon", "preview_premise": "test"},
+        )
+    preview.assert_not_called()

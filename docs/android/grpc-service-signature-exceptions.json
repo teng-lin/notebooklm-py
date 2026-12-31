@@ -9,6 +9,14 @@
       "reason_code": "remote_fqn_unrecovered",
       "evidence": "docs/android/usage-quota-evidence.md#android-static-and-route-recovery",
       "replay_safe": true
+    },
+    {
+      "path": "/google.internal.labs.tailwind.orchestration.v1.LabsTailwindOrchestrationService/GenerateImmersiveAudioPreview",
+      "request_codec": "notebooklm._android.proto.notebooklm.internal.android.wire.v1.artifacts_pb2.WireAudioPreviewRequest",
+      "response_codec": "notebooklm._android.proto.notebooklm.internal.android.wire.v1.artifacts_pb2.WireAudioPreviewResponse",
+      "reason_code": "remote_fqn_unrecovered",
+      "evidence": "docs/immersive-audio.md#android-preview-transport",
+      "replay_safe": false
     }
   ]
 }

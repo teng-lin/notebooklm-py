@@ -284,6 +284,7 @@ CODE_MAP_EXCEPTIONS: Mapping[str, str] = {
 }
 
 FACADE_GENERATE_EXTRAS: Mapping[str, str] = {
+    "generate_immersive_preview": "Returns bytes directly without creating an artifact.",
     "generate_study_guide": "convenience wrapper delegating to "
     "generate_report(ReportFormat.STUDY_GUIDE); not a GenerationKind of its own",
 }
@@ -515,6 +516,7 @@ def test_cli_generate_group_has_a_leaf_per_kind() -> None:
     _assert_parity(
         _check_kind_table(
             generate_group.commands,
+            extras={"audio-shows": "show suggestions only", "audio-preview": "preview bytes only"},
             table=f"the 'generate' Click group ({LOC['generate group']})",
         )
     )

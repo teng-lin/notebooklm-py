@@ -220,6 +220,7 @@ class AudioFormat(int, Enum):
     BRIEF = 2
     CRITIQUE = 3
     DEBATE = 4
+    IMMERSIVE = 6
 
 
 class AudioLength(int, Enum):

@@ -135,6 +135,7 @@ _GENERATION_OPTION_SPECS: Mapping[
                             "brief": AudioFormat.BRIEF,
                             "critique": AudioFormat.CRITIQUE,
                             "debate": AudioFormat.DEBATE,
+                            "immersive": AudioFormat.IMMERSIVE,
                         }
                     ),
                     AudioFormat.DEEP_DIVE,
@@ -383,7 +384,27 @@ class AudioGenerationRequest(_DeferredGenerationRequest):
     language: OptionalText = UNSET
     instructions: OptionalText = UNSET
     audio_format: AudioFormat = AudioFormat.DEEP_DIVE
-    audio_length: AudioLength = AudioLength.DEFAULT
+    audio_length: AudioLength | None = AudioLength.DEFAULT
+    duration_minutes: int | None = None
+    archetype: str | None = None
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.audio_format == AudioFormat.IMMERSIVE:
+            if self.audio_length is not None:
+                raise ValidationError(
+                    "Immersive audio uses duration_minutes instead of audio_length"
+                )
+            if self.duration_minutes is not None and self.duration_minutes not in (
+                5,
+                10,
+                20,
+                30,
+                40,
+            ):
+                raise ValidationError("duration_minutes must be 5, 10, 20, 30 or 40")
+        elif self.duration_minutes is not None or self.archetype is not None:
+            raise ValidationError("duration_minutes and archetype require immersive audio")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -691,6 +712,8 @@ def build_generation_request(
     max_retries: int = 0,
     option_values: Mapping[GenerationOptionName, object] | None = None,
     audio_format: AudioFormat | None | UnsetType = UNSET,
+    duration_minutes: int | None = None,
+    archetype: str | None = None,
     audio_length: AudioLength | None | UnsetType = UNSET,
     video_format: VideoFormat | None | UnsetType = UNSET,
     video_style: VideoStyle | None | UnsetType = UNSET,
@@ -734,6 +757,14 @@ def build_generation_request(
         ),
     )
 
+    if kind != "audio" and (duration_minutes is not None or archetype is not None):
+        raise ValidationError("duration_minutes and archetype require immersive audio")
+    if (
+        normalized.get("audio_format") == AudioFormat.IMMERSIVE
+        and audio_length in (None, UNSET)
+        and (option_values or {}).get("audio_length") is None
+    ):
+        normalized["audio_length"] = None
     if kind == "audio":
         return AudioGenerationRequest(
             notebook_id=notebook_id,
@@ -742,6 +773,8 @@ def build_generation_request(
             instructions=instructions,
             audio_format=normalized["audio_format"],  # type: ignore[arg-type]
             audio_length=normalized["audio_length"],  # type: ignore[arg-type]
+            duration_minutes=duration_minutes,
+            archetype=archetype,
             later=later,
             wait=wait,
             timeout=timeout,

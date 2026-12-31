@@ -60,6 +60,7 @@ EXPECTED_TOOLS: frozenset[str] = frozenset(
         "note_save",
         # Studio (7)
         "studio_list",
+        "studio_immersive_audio",
         "studio_generate",
         "studio_status",
         "studio_download",

@@ -539,10 +539,10 @@ def test_service_descriptor_and_generated_stub_expose_all_admitted_paths() -> No
 def test_adapter_paths_equal_descriptor_plus_path_only_exceptions() -> None:
     entries = _manifest_entries()
     exception_paths = {entry["path"] for entry in entries}
-    assert len(entries) == 1
+    assert len(entries) == 2
     assert _adapter_paths() == _descriptor_paths() | exception_paths
     assert _descriptor_paths().isdisjoint(exception_paths)
-    assert len(_adapter_paths()) == 61
+    assert len(_adapter_paths()) == 62
     assert len(_descriptor_paths()) == 60
     assert sum(path.startswith(f"/{ORCHESTRATION_SERVICE}/") for path in _descriptor_paths()) == 58
     assert sum(path.startswith(f"/{SHARING_SERVICE}/") for path in _descriptor_paths()) == 2
@@ -569,7 +569,11 @@ def _import_codec(path: str) -> type[Any]:
 
 
 def test_path_only_exceptions_are_narrow_importable_and_byte_pinned() -> None:
-    (entry,) = _manifest_entries()
+    for entry in _manifest_entries():
+        _check_path_exception(entry)
+
+
+def _check_path_exception(entry: dict[str, Any]) -> None:
     assert set(entry) == {
         "path",
         "request_codec",
@@ -579,20 +583,32 @@ def test_path_only_exceptions_are_narrow_importable_and_byte_pinned() -> None:
         "replay_safe",
     }
     assert entry["reason_code"] in {"remote_fqn_unrecovered"}
-    assert entry["replay_safe"] is True
+    assert entry["replay_safe"] is entry["path"].endswith("/GetAccount")
     assert ANDROID_RETRY_MANIFEST[entry["path"]] is entry["replay_safe"]
     assert entry["path"] not in {row["path"] for row in _parser_override_entries()}
 
     request_codec = _import_codec(entry["request_codec"])
     response_codec = _import_codec(entry["response_codec"])
-    fixture = json.loads(
-        (REPO_ROOT / "tests/fixtures/android/usage_wire.json").read_text(encoding="utf-8")
-    )
-    assert request_codec().SerializeToString().hex() == fixture["get_account_request_hex"]
-    response_wire = bytes.fromhex(fixture["get_account_response_hex"])
-    response = response_codec.FromString(response_wire)
-    assert response.SerializeToString() == response_wire
-    assert response.account.premium_user_info.compute_metering_enabled is True
+    if entry["path"].endswith("/GenerateImmersiveAudioPreview"):
+        request = request_codec(project_id="n", premise="p", language="en")
+        request.source_ids.add(id="s")
+        assert request.SerializeToString().hex() == "12016e1a030a01732201703202656e"
+        wire = bytes.fromhex("0a03494433120a617564696f2f6d7065671a020802")
+        preview = response_codec.FromString(wire)
+        assert preview.audio == b"ID3"
+        assert preview.mime_type == "audio/mpeg"
+        assert preview.duration.seconds == 2
+        assert preview.SerializeToString() == wire
+    else:
+        assert entry["path"].endswith("/GetAccount")
+        fixture = json.loads(
+            (REPO_ROOT / "tests/fixtures/android/usage_wire.json").read_text(encoding="utf-8")
+        )
+        assert request_codec().SerializeToString().hex() == fixture["get_account_request_hex"]
+        response_wire = bytes.fromhex(fixture["get_account_response_hex"])
+        response = response_codec.FromString(response_wire)
+        assert response.SerializeToString() == response_wire
+        assert response.account.premium_user_info.compute_metering_enabled is True
 
     document, separator, anchor = entry["evidence"].partition("#")
     assert separator and anchor

@@ -81,6 +81,7 @@ MUTATING_SKIP_LIST: frozenset[str] = frozenset(
         "DELETE_SOURCE",
         # Generates a new artifact (audio/video/quiz/report/…) — expensive
         # write op. Tested via --full setup using flashcards (fastest path).
+        "GENERATE_IMMERSIVE_PREVIEW",
         "CREATE_ARTIFACT",
         # Permanently deletes an artifact — write op, --full only.
         "DELETE_ARTIFACT",

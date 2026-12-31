@@ -103,6 +103,12 @@ def creation_api(backend, monkeypatch):
 CASES = [
     (
         "audio",
+        {"audio_format": AudioFormat.IMMERSIVE},
+        n.NormalizedAudio,
+        {"format_code": 6, "duration_minutes": 5, "length_code": None},
+    ),
+    (
+        "audio",
         {},
         n.NormalizedAudio,
         {"format_code": AudioFormat.DEEP_DIVE.value, "length_code": AudioLength.DEFAULT.value},
@@ -198,7 +204,7 @@ async def test_normalized_values_reach_both_real_protocol_hooks(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("family", [row[0] for row in CASES[:9]])
+@pytest.mark.parametrize("family", list(dict.fromkeys(row[0] for row in CASES)))
 @pytest.mark.parametrize("sources", [None, []])
 async def test_source_omission_and_empty_are_backend_policy(backend, creation_api, family, sources):
     api, observed, terminal, notebooks = creation_api

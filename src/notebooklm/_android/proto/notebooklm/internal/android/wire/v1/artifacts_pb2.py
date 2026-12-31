@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from notebooklm._android.proto.google.internal.labs.tailwind.orchestration.v1 import chat_pb2 as google_dot_internal_dot_labs_dot_tailwind_dot_orchestration_dot_v1_dot_chat__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n3notebooklm/internal/android/wire/v1/artifacts.proto\x12#notebooklm.internal.android.wire.v1\x1a\x39google/internal/labs/tailwind/orchestration/v1/chat.proto\"Y\n\"WireTableArtifactGenerationOptions\x12\x1c\n\x14user_steering_prompt\x18\x01 \x01(\t\x12\x15\n\rlanguage_code\x18\x02 \x01(\t\"\xc7\x01\n\x11WireTableArtifact\x12M\n\x08\x64ocument\x18\x01 \x01(\x0b\x32;.google.internal.labs.tailwind.orchestration.v1.TailwindDoc\x12\x63\n\x12generation_options\x18\x02 \x01(\x0b\x32G.notebooklm.internal.android.wire.v1.WireTableArtifactGenerationOptions\"d\n\x1bWireArtifactTableProjection\x12\x45\n\x05table\x18\x13 \x01(\x0b\x32\x36.notebooklm.internal.android.wire.v1.WireTableArtifact\"0\n\x1dWireDeferredGenerationOptions\x12\x0f\n\x07\x65nabled\x18\x01 \x01(\x08\"\x87\x01\n$WireCreateArtifactDeferredProjection\x12_\n\x13\x64\x65\x66\x65rred_generation\x18\x07 \x01(\x0b\x32\x42.notebooklm.internal.android.wire.v1.WireDeferredGenerationOptions\">\n,WireAudioOverviewGenerationOptionsProjection\x12\x0e\n\x06\x66ormat\x18\x07 \x01(\x05\"B\n*WireInfographicGenerationOptionsProjection\x12\x14\n\x0c\x64\x65tail_level\x18\x05 \x01(\x05\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n3notebooklm/internal/android/wire/v1/artifacts.proto\x12#notebooklm.internal.android.wire.v1\x1a\x39google/internal/labs/tailwind/orchestration/v1/chat.proto\"Y\n\"WireTableArtifactGenerationOptions\x12\x1c\n\x14user_steering_prompt\x18\x01 \x01(\t\x12\x15\n\rlanguage_code\x18\x02 \x01(\t\"\xc7\x01\n\x11WireTableArtifact\x12M\n\x08\x64ocument\x18\x01 \x01(\x0b\x32;.google.internal.labs.tailwind.orchestration.v1.TailwindDoc\x12\x63\n\x12generation_options\x18\x02 \x01(\x0b\x32G.notebooklm.internal.android.wire.v1.WireTableArtifactGenerationOptions\"d\n\x1bWireArtifactTableProjection\x12\x45\n\x05table\x18\x13 \x01(\x0b\x32\x36.notebooklm.internal.android.wire.v1.WireTableArtifact\"0\n\x1dWireDeferredGenerationOptions\x12\x0f\n\x07\x65nabled\x18\x01 \x01(\x08\"\x87\x01\n$WireCreateArtifactDeferredProjection\x12_\n\x13\x64\x65\x66\x65rred_generation\x18\x07 \x01(\x0b\x32\x42.notebooklm.internal.android.wire.v1.WireDeferredGenerationOptions\"k\n,WireAudioOverviewGenerationOptionsProjection\x12\x11\n\tarchetype\x18\x08 \x01(\t\x12\x18\n\x10\x64uration_minutes\x18\t \x01(\x05\x12\x0e\n\x06\x66ormat\x18\x07 \x01(\x05\"B\n*WireInfographicGenerationOptionsProjection\x12\x14\n\x0c\x64\x65tail_level\x18\x05 \x01(\x05\"\x1f\n\x11WireAudioSourceId\x12\n\n\x02id\x18\x01 \x01(\t\"\xa1\x01\n\x1aWireShowSuggestionsRequest\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12J\n\nsource_ids\x18\x03 \x03(\x0b\x32\x36.notebooklm.internal.android.wire.v1.WireAudioSourceId\x12\x11\n\tconfig_id\x18\x04 \x01(\x05\x12\x10\n\x08language\x18\x07 \x01(\t\"G\n\x0fWirePreviewSpec\x12\x13\n\x0b\x64\x65scription\x18\x01 \x01(\t\x12\x10\n\x08speakers\x18\x02 \x01(\t\x12\r\n\x05sound\x18\x03 \x01(\t\"i\n\x10WireShowMetadata\x12\x11\n\tarchetype\x18\x01 \x01(\t\x12\x42\n\x04spec\x18\x02 \x01(\x0b\x32\x34.notebooklm.internal.android.wire.v1.WirePreviewSpec\"s\n\x08WireShow\x12\r\n\x05title\x18\x01 \x01(\t\x12\x0f\n\x07premise\x18\x02 \x01(\t\x12G\n\x08metadata\x18\x04 \x01(\x0b\x32\x35.notebooklm.internal.android.wire.v1.WireShowMetadata\"[\n\x1bWireShowSuggestionsResponse\x12<\n\x05shows\x18\x01 \x03(\x0b\x32-.notebooklm.internal.android.wire.v1.WireShow\"\xf3\x01\n\x17WireAudioPreviewRequest\x12\x12\n\nproject_id\x18\x02 \x01(\t\x12J\n\nsource_ids\x18\x03 \x03(\x0b\x32\x36.notebooklm.internal.android.wire.v1.WireAudioSourceId\x12\x0f\n\x07premise\x18\x04 \x01(\t\x12\x11\n\tarchetype\x18\x05 \x01(\t\x12\x10\n\x08language\x18\x06 \x01(\t\x12\x42\n\x04spec\x18\x07 \x01(\x0b\x32\x34.notebooklm.internal.android.wire.v1.WirePreviewSpec\"5\n\x13WirePreviewDuration\x12\x0f\n\x07seconds\x18\x01 \x01(\x03\x12\r\n\x05nanos\x18\x02 \x01(\x05\"\x88\x01\n\x18WireAudioPreviewResponse\x12\r\n\x05\x61udio\x18\x01 \x01(\x0c\x12\x11\n\tmime_type\x18\x02 \x01(\t\x12J\n\x08\x64uration\x18\x03 \x01(\x0b\x32\x38.notebooklm.internal.android.wire.v1.WirePreviewDurationb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -43,7 +43,25 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_WIRECREATEARTIFACTDEFERREDPROJECTION']._serialized_start=597
   _globals['_WIRECREATEARTIFACTDEFERREDPROJECTION']._serialized_end=732
   _globals['_WIREAUDIOOVERVIEWGENERATIONOPTIONSPROJECTION']._serialized_start=734
-  _globals['_WIREAUDIOOVERVIEWGENERATIONOPTIONSPROJECTION']._serialized_end=796
-  _globals['_WIREINFOGRAPHICGENERATIONOPTIONSPROJECTION']._serialized_start=798
-  _globals['_WIREINFOGRAPHICGENERATIONOPTIONSPROJECTION']._serialized_end=864
+  _globals['_WIREAUDIOOVERVIEWGENERATIONOPTIONSPROJECTION']._serialized_end=841
+  _globals['_WIREINFOGRAPHICGENERATIONOPTIONSPROJECTION']._serialized_start=843
+  _globals['_WIREINFOGRAPHICGENERATIONOPTIONSPROJECTION']._serialized_end=909
+  _globals['_WIREAUDIOSOURCEID']._serialized_start=911
+  _globals['_WIREAUDIOSOURCEID']._serialized_end=942
+  _globals['_WIRESHOWSUGGESTIONSREQUEST']._serialized_start=945
+  _globals['_WIRESHOWSUGGESTIONSREQUEST']._serialized_end=1106
+  _globals['_WIREPREVIEWSPEC']._serialized_start=1108
+  _globals['_WIREPREVIEWSPEC']._serialized_end=1179
+  _globals['_WIRESHOWMETADATA']._serialized_start=1181
+  _globals['_WIRESHOWMETADATA']._serialized_end=1286
+  _globals['_WIRESHOW']._serialized_start=1288
+  _globals['_WIRESHOW']._serialized_end=1403
+  _globals['_WIRESHOWSUGGESTIONSRESPONSE']._serialized_start=1405
+  _globals['_WIRESHOWSUGGESTIONSRESPONSE']._serialized_end=1496
+  _globals['_WIREAUDIOPREVIEWREQUEST']._serialized_start=1499
+  _globals['_WIREAUDIOPREVIEWREQUEST']._serialized_end=1742
+  _globals['_WIREPREVIEWDURATION']._serialized_start=1744
+  _globals['_WIREPREVIEWDURATION']._serialized_end=1797
+  _globals['_WIREAUDIOPREVIEWRESPONSE']._serialized_start=1800
+  _globals['_WIREAUDIOPREVIEWRESPONSE']._serialized_end=1936
 # @@protoc_insertion_point(module_scope)
