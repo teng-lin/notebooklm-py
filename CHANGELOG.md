@@ -26,16 +26,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Notebook ID in generation and polling JSON (#2604).** Studio generation,
-  `artifact poll` and `artifact wait` JSON output report the resolved
-  `notebook_id`, so you can check which notebook was used.
+- **Notebook ID in generation and polling JSON (#2604).** Studio generation
+  (except `generate mind-map`), `artifact poll` and `artifact wait` JSON output
+  report the resolved `notebook_id`, so you can check which notebook was used.
 
 ### Fixed
 
 - **Unconfirmed Web uploads (#2596).** A Web file upload now succeeds only when
-  the finalize response acknowledges it. Otherwise the error is marked
-  `unconfirmed` and carries the registered source ID; check that source before
-  retrying. MCP upload links are frozen in that state.
+  the finalize response acknowledges it. An explicit rejection raises an error.
+  A missing acknowledgement raises one marked `unconfirmed` that carries the
+  registered source ID; check that source before retrying. MCP upload links are
+  frozen in that unconfirmed state.
 
 - **MCP `include_account` validation (#2604).** `server_info` rejects a
   non-boolean `include_account` instead of coercing it.

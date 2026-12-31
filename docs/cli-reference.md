@@ -384,20 +384,20 @@ using it; reported IDs are reconciliation candidates, not ownership claims.
 
 ### Generate Commands (`notebooklm generate <type>`)
 
-All generate commands (except the synchronous `mind-map`) accept the same uniform polling-flag surface:
+Most generate commands accept the same uniform polling-flag surface. The exceptions are `mind-map`; `audio-shows` and `audio-preview`, which do not accept `--wait`, `--timeout`, `--interval`, `--retry` or `--prompt-file`; and `revise-comic`, which does not accept `-s`:
 - `-n, --notebook ID` to target a specific notebook (also resolved from `NOTEBOOKLM_NOTEBOOK` / active context)
 - `-s, --source ID` to select specific sources (repeatable)
 - `--json` for machine-readable output (returns `task_id` and `status`)
 - `--wait / --no-wait` to block until completion (default: `--no-wait` — returns immediately with a `task_id`)
-- `--timeout SECONDS` to cap the `--wait` budget (defaults: 1200s for audio, 1800s for video, 3600s for cinematic-video, and 300s for quiz/flashcards/slide-deck/infographic/data-table/report/revise-slide). No-op without `--wait`.
+- `--timeout SECONDS` to cap the `--wait` budget (defaults: 1200s for audio, 1800s for video, 3600s for cinematic-video, 600s for comic/revise-comic, and 300s for quiz/flashcards/slide-deck/infographic/data-table/report/revise-slide). No-op without `--wait`.
 - `--interval SECONDS` to tune polling cadence (default: 2). No-op without `--wait`.
 - `--retry N` to automatically retry on rate limits with exponential backoff
 - `--prompt-file PATH` to read the description/query from a file (or `-` for stdin) instead of the command line. Mutually exclusive with the positional argument; useful for long prompts that exceed shell length limits.
 
-Language-aware generate commands (`audio`, `video`, `cinematic-video`, `report`, `infographic`, `slide-deck`, `data-table`, `mind-map`) also support:
+Language-aware generate commands (`audio`, `video`, `cinematic-video`, `report`, `infographic`, `slide-deck`, `data-table`, `mind-map`, `comic`, `audio-shows`, `audio-preview`) also support:
 - `--language LANG` to override output language (precedence: `--language` > `NOTEBOOKLM_HL` env > config > `'en'`)
 
-`quiz` and `flashcards` also accept `--language LANG`, but unlike the commands above they send no language unless the flag is given (`NOTEBOOKLM_HL` and config are not applied). `revise-slide` does not accept `--language`.
+`quiz` and `flashcards` also accept `--language LANG`, but unlike the commands above they send no language unless the flag is given (`NOTEBOOKLM_HL` and config are not applied). `revise-slide` and `revise-comic` do not accept `--language`.
 
 All generation commands construct exact frozen request variants governed by the same neutral
 domain validation used by MCP and REST. The CLI maps its Click-owned inputs directly into most
